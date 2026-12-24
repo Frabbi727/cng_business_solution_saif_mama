@@ -1,0 +1,19 @@
+<?php
+
+use App\Livewire\Cng\BuyPage;
+use App\Livewire\Cng\EditPurchasePage;
+use App\Livewire\Cng\EditUnitCostPage;
+use App\Livewire\Cng\StockPage;
+use App\Livewire\Cng\UnitPage;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('cng')->name('cng.')->group(function () {
+    Route::livewire('/stock', StockPage::class)->name('stock');
+    Route::livewire('/stock/{cngUnit}', UnitPage::class)->whereNumber('cngUnit')->name('stock.show');
+
+    Route::middleware('can:owner')->group(function () {
+        Route::livewire('/buy', BuyPage::class)->name('buy');
+        Route::livewire('/purchases/{purchase}', EditPurchasePage::class)->whereNumber('purchase')->name('purchases.edit');
+        Route::livewire('/costs/{cngUnitCost}', EditUnitCostPage::class)->whereNumber('cngUnitCost')->name('costs.edit');
+    });
+});

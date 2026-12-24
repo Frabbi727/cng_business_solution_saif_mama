@@ -77,6 +77,24 @@ class Money
     }
 
     /**
+     * Divide into equal parts of whole paisa. The last part takes the rounding.
+     *
+     * @return list<string>
+     */
+    public static function split(string $total, int $parts): array
+    {
+        if ($parts === 0) {
+            return [];
+        }
+
+        $share = bcdiv($total, (string) $parts, 2);
+        $shares = array_fill(0, $parts, $share);
+        $shares[$parts - 1] = bcsub($total, bcmul($share, (string) ($parts - 1), 2), 2);
+
+        return $shares;
+    }
+
+    /**
      * For the screen: ৳3,20,000, with paisa only when there is some.
      */
     public static function format(string $amount): string

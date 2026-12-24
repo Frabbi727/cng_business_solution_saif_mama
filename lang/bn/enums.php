@@ -58,6 +58,8 @@ return [
         'day_close' => 'দিন শেষের হিসাব',
         'customer' => 'কাস্টমার',
         'supplier' => 'সাপ্লায়ার',
+        'purchase' => 'কেনা',
+        'cng_unit_cost' => 'সিএনজির খরচ',
     ],
     'money_account_type' => [
         'cash' => 'ক্যাশ',
@@ -71,5 +73,10 @@ return [
         'deposit_paid' => 'জামানত দেওয়া',
         'deposit_back' => 'জামানত ফেরত',
         'other_income' => 'অন্য আয়',
+    ],
+    'unit_status' => [
+        'in_stock' => 'স্টকে আছে',
+        'sold' => 'বিক্রি হয়েছে',
+        'cancelled' => 'মুছে ফেলা',
     ],
 ];

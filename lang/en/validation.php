@@ -78,5 +78,13 @@ return [
         'nid' => 'NID',
         'guarantor_name' => 'guarantor name',
         'guarantor_phone' => 'guarantor phone',
+        'supplier' => 'supplier',
+        'invoice_no' => 'invoice number',
+        'units' => 'CNGs',
+        'goods_total' => 'price of the goods',
+        'extra_cost' => 'transport and other cost',
+        'extra_paid_from' => 'other cost paid from',
+        'paid_from' => 'paid from',
+        'chassis_no' => 'chassis number',
     ],
 ];

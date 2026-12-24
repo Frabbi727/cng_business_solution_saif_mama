@@ -8,6 +8,12 @@ namespace App\Enums;
 enum OperationType: string
 {
     case MoneyEntry = 'money_entry';
+    case Purchase = 'purchase';
+    case UnitCost = 'unit_cost';
+    case SupplierPayment = 'supplier_payment';
+    case CngSale = 'cng_sale';
+    case CustomerPayment = 'customer_payment';
+    case ContractChange = 'contract_change';
     case Correction = 'correction';
     case Deletion = 'deletion';
     case DayClose = 'day_close';

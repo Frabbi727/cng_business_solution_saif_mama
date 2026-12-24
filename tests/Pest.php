@@ -1,14 +1,21 @@
 <?php
 
+use App\Actions\Cng\BuyCng;
+use App\Actions\DocumentCorrection;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
 use App\Enums\AccountCode;
 use App\Enums\OperationType;
 use App\Models\Account;
+use App\Models\Brand;
+use App\Models\CngModel;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
+use App\Models\Purchase;
+use App\Models\Supplier;
 use App\Services\LedgerService;
 use App\Services\OperationRunner;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -80,6 +87,72 @@ function changeTestDocument(TestDocument $document, array $values): TestDocument
     });
 
     return $document;
+}
+
+/**
+ * One CNG as typed on the buy page, with its own chassis and engine number.
+ *
+ * @param  array<string, mixed>  $change
+ * @return array<string, mixed>
+ */
+function cngRow(array $change = []): array
+{
+    static $next = 0;
+    $next++;
+    $brand = Brand::query()->firstOrCreate(['name' => 'Bajaj'], ['used_for' => 'cng', 'is_active' => true]);
+    $model = CngModel::query()->firstOrCreate(['brand_id' => $brand->id, 'name' => 'RE'], ['is_active' => true]);
+
+    return [...['brand_id' => $brand->id, 'model_id' => $model->id, 'color_id' => '', 'chassis_no' => "CHASSIS{$next}", 'engine_no' => "ENGINE{$next}", 'price' => '1000', 'extra_share' => ''], ...$change];
+}
+
+/**
+ * @param  list<array<string, mixed>>  $units
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function purchaseForm(array $units, array $data = []): array
+{
+    $line = [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']];
+
+    return [...['date' => '2026-12-02', 'supplier_id' => '', 'invoice_no' => '', 'note' => '', 'units' => $units, 'extra_cost' => '', 'extra_lines' => $line, 'paid_now' => '', 'paid_lines' => $line], ...$data];
+}
+
+/**
+ * @param  list<array<string, mixed>>  $units
+ * @param  array<string, mixed>  $data
+ */
+function buyCng(array $units, array $data = [], bool $acceptBelowZero = true): Purchase
+{
+    $data['supplier_id'] ??= Supplier::factory()->create()->id;
+
+    return app(BuyCng::class)->handle((string) Str::uuid(), purchaseForm($units, $data), $acceptBelowZero);
+}
+
+/**
+ * Change a document, or delete it with null, the way the owner does after seeing the preview.
+ *
+ * @param  class-string<DocumentCorrection>  $correction
+ * @param  array<string, mixed>|null  $data
+ */
+function correctDocument(string $correction, Model $document, ?array $data): Model
+{
+    $seen = app($correction)->preview($document->getKey(), $data, 'ভুল')->lastOperationId;
+
+    return app($correction)->handle((string) Str::uuid(), $seen, $document->getKey(), $data, 'ভুল');
+}
+
+/**
+ * Every balance in the books, per account and per customer or supplier.
+ *
+ * @return array<string, string>
+ */
+function bookBalances(): array
+{
+    return DB::table('journal_lines')->join('accounts', 'accounts.id', '=', 'account_id')
+        ->groupByRaw('code, customer_id, supplier_id')->havingRaw('sum(debit - credit) <> 0')
+        ->orderByRaw('code, customer_id, supplier_id')
+        ->selectRaw("concat_ws('/', code, customer_id, supplier_id) as name, sum(debit - credit)::text as balance")
+        ->pluck('balance', 'name')->all();
 }
 
 // Tap the button of the question that is on the screen now.

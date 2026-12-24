@@ -7,17 +7,19 @@ use App\Enums\MoneyEntryType;
 use App\Ledger\EntryDraft;
 use App\Ledger\EntryLine;
 use App\Ledger\HasEntries;
+use App\Models\Concerns\CanBeCancelled;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Money that is not a sale, purchase or expense: owner money, transfers, deposits and other income.
  */
 class MoneyEntry extends Model implements HasEntries
 {
+    use CanBeCancelled;
+
     protected $guarded = ['id'];
 
     /**
@@ -31,11 +33,10 @@ class MoneyEntry extends Model implements HasEntries
     protected function casts(): array
     {
         return [
+            ...$this->documentCasts(),
             'type' => MoneyEntryType::class,
-            'date' => 'immutable_date',
             'amount' => 'decimal:2',
             'fee' => 'decimal:2',
-            'cancelled_at' => 'immutable_datetime',
         ];
     }
 
@@ -53,37 +54,6 @@ class MoneyEntry extends Model implements HasEntries
     public function toMoneyAccount(): BelongsTo
     {
         return $this->belongsTo(MoneyAccount::class);
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function creator(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'created_by');
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function canceller(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'cancelled_by');
-    }
-
-    /**
-     * @throws ValidationException
-     */
-    public function refuseIfCancelled(): void
-    {
-        if ($this->isCancelled()) {
-            throw ValidationException::withMessages(['item' => __('money.already_deleted')]);
-        }
-    }
-
-    public function isCancelled(): bool
-    {
-        return $this->cancelled_at !== null;
     }
 
     public function entryDrafts(): array

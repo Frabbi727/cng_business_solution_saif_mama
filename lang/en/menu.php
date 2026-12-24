@@ -19,4 +19,7 @@ return [
     'people' => 'People',
     'people_customers' => 'Customers',
     'people_suppliers' => 'Suppliers',
+    'cng' => 'CNG',
+    'cng_buy' => 'Buy CNG',
+    'cng_stock' => 'CNG stock',
 ];

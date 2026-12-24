@@ -2,9 +2,11 @@
 
 namespace App\Services;
 
+use App\Models\CngUnitCost;
 use App\Models\JournalLine;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
+use App\Models\Purchase;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -74,6 +76,10 @@ class ReportService
      */
     private function loadSources(MorphTo $source): void
     {
-        $source->morphWith([MoneyEntry::class => ['moneyAccount', 'toMoneyAccount']]);
+        $source->morphWith([
+            MoneyEntry::class => ['moneyAccount', 'toMoneyAccount'],
+            Purchase::class => ['supplier'],
+            CngUnitCost::class => ['unit'],
+        ]);
     }
 }

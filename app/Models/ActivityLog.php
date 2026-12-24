@@ -22,7 +22,7 @@ class ActivityLog extends Model
     /** Fields that hold an enum value, and the texts that name it. */
     private const ENUM_FIELDS = ['role' => 'user_role', 'interest_mode' => 'interest_mode', 'used_for' => 'brand_use'];
 
-    private const MONEY_FIELDS = ['amount', 'fee'];
+    private const MONEY_FIELDS = ['amount', 'fee', 'goods_total', 'extra_cost'];
 
     protected $guarded = [];
 

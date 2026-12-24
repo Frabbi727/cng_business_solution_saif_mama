@@ -19,4 +19,7 @@ return [
     'people' => 'মানুষ',
     'people_customers' => 'কাস্টমার',
     'people_suppliers' => 'সাপ্লায়ার',
+    'cng' => 'সিএনজি',
+    'cng_buy' => 'সিএনজি কিনুন',
+    'cng_stock' => 'সিএনজি স্টক',
 ];

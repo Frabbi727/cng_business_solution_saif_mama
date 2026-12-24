@@ -48,4 +48,9 @@ return [
         'switched_on' => 'Switched on: :name',
         'switched_off' => 'Switched off: :name',
     ],
+    'document' => [
+        'created' => 'Added: :type :name, :amount',
+        'updated' => 'Changed: :type :name, :amount',
+        'deleted' => 'Deleted: :type :name, :amount',
+    ],
 ];

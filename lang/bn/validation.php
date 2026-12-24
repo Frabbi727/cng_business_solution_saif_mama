@@ -78,5 +78,13 @@ return [
         'nid' => 'এনআইডি',
         'guarantor_name' => 'জামিনদারের নাম',
         'guarantor_phone' => 'জামিনদারের ফোন',
+        'supplier' => 'সাপ্লায়ার',
+        'invoice_no' => 'চালান নম্বর',
+        'units' => 'সিএনজি',
+        'goods_total' => 'মালের দাম',
+        'extra_cost' => 'গাড়ি ভাড়া ও অন্য খরচ',
+        'extra_paid_from' => 'খরচ দেওয়া হয়েছে',
+        'paid_from' => 'টাকা দেওয়া হয়েছে',
+        'chassis_no' => 'চেসিস নম্বর',
     ],
 ];

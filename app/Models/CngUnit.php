@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\UnitStatus;
+use App\Support\Money;
+use App\Support\VehicleNumber;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * One CNG. Its cost and status are worked out by UnitReplay.
+ */
+class CngUnit extends Model
+{
+    protected $guarded = ['id'];
+
+    /** Costs are for the owner, so they never leave the server with the model. */
+    protected $hidden = ['purchase_price', 'extra_share', 'total_cost'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return ['status' => UnitStatus::class, 'purchase_price' => 'decimal:2', 'extra_share' => 'decimal:2', 'total_cost' => 'decimal:2'];
+    }
+
+    /**
+     * @return BelongsTo<Purchase, $this>
+     */
+    public function purchase(): BelongsTo
+    {
+        return $this->belongsTo(Purchase::class);
+    }
+
+    /**
+     * @return BelongsTo<Brand, $this>
+     */
+    public function brand(): BelongsTo
+    {
+        return $this->belongsTo(Brand::class);
+    }
+
+    /**
+     * @return BelongsTo<CngModel, $this>
+     */
+    public function cngModel(): BelongsTo
+    {
+        return $this->belongsTo(CngModel::class, 'model_id');
+    }
+
+    /**
+     * @return BelongsTo<CngColor, $this>
+     */
+    public function color(): BelongsTo
+    {
+        return $this->belongsTo(CngColor::class);
+    }
+
+    /**
+     * @return HasMany<CngUnitCost, $this>
+     */
+    public function costs(): HasMany
+    {
+        return $this->hasMany(CngUnitCost::class);
+    }
+
+    /**
+     * Brand, model and colour.
+     */
+    public function name(): string
+    {
+        return collect([$this->brand->name, $this->cngModel->name, $this->color?->name])->filter()->join(' ');
+    }
+
+    /**
+     * For the owner's activity log: the name, both numbers and what it cost.
+     */
+    public function describe(): string
+    {
+        $cost = Money::format($this->purchase_price).(Money::isZero($this->extra_share) ? '' : ' + '.Money::format($this->extra_share));
+
+        return "{$this->name()}, {$this->chassis_no} / {$this->engine_no}, {$cost}";
+    }
+
+    /**
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $typed): void
+    {
+        $key = VehicleNumber::key($typed);
+
+        if ($key === '') {
+            return;
+        }
+
+        $like = '%'.addcslashes($key, '%_\\').'%';
+        $query->where(fn (Builder $query) => $query->whereLike('chassis_key', $like)->orWhereLike('engine_key', $like));
+    }
+}

@@ -48,4 +48,9 @@ return [
         'switched_on' => 'চালু করা হয়েছে: :name',
         'switched_off' => 'বন্ধ করা হয়েছে: :name',
     ],
+    'document' => [
+        'created' => 'যোগ হয়েছে: :type :name, :amount',
+        'updated' => 'বদলানো হয়েছে: :type :name, :amount',
+        'deleted' => 'মুছে ফেলা হয়েছে: :type :name, :amount',
+    ],
 ];

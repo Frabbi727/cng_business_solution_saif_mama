@@ -58,6 +58,8 @@ return [
         'day_close' => 'Day close',
         'customer' => 'Customer',
         'supplier' => 'Supplier',
+        'purchase' => 'Purchase',
+        'cng_unit_cost' => 'CNG cost',
     ],
     'money_account_type' => [
         'cash' => 'Cash',
@@ -71,5 +73,10 @@ return [
         'deposit_paid' => 'Deposit given',
         'deposit_back' => 'Deposit came back',
         'other_income' => 'Other income',
+    ],
+    'unit_status' => [
+        'in_stock' => 'In stock',
+        'sold' => 'Sold',
+        'cancelled' => 'Deleted',
     ],
 ];

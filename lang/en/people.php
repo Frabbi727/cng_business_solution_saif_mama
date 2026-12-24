@@ -25,4 +25,6 @@ return [
     'total_baki' => 'Total baki',
     'dena' => 'We owe',
     'advance' => 'Advance paid',
+    'supplier' => 'Supplier',
+    'choose_supplier' => 'Choose a supplier.',
 ];

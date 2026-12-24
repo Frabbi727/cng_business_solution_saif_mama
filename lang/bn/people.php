@@ -25,4 +25,6 @@ return [
     'total_baki' => 'মোট বাকি',
     'dena' => 'দেনা',
     'advance' => 'অগ্রিম দেওয়া',
+    'supplier' => 'সাপ্লায়ার',
+    'choose_supplier' => 'সাপ্লায়ার বেছে নিন।',
 ];

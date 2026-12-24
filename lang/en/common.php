@@ -15,4 +15,5 @@ return [
     'yes' => 'Yes',
     'no' => 'No',
     'none' => 'None',
+    'choose' => 'Choose',
 ];

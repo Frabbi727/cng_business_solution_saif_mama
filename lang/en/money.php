@@ -111,4 +111,9 @@ return [
     'check_document_missing' => 'Posting number :id belongs to nothing.',
     'check_close_differs' => 'The day close of :date does not match for :name.',
     'saved_earlier' => 'An entry of :amount was already saved by your earlier tap. What you changed after that was not saved. If the amount is wrong, correct that entry.',
+    'account_twice' => 'Choose each account only once.',
+    'lines_differ' => 'The amounts must add up to :total.',
+    'remove_account' => 'Remove this account',
+    'add_another_account' => 'Pay from one more account',
+    'saved_before' => 'This was already saved by an earlier tap, before you changed it. Check the saved entry first.',
 ];

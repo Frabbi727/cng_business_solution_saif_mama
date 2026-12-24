@@ -17,4 +17,16 @@ class Day
 
         return CarbonImmutable::parse($day);
     }
+
+    /**
+     * What is wrong with the date of a new entry. Null when it can be used.
+     */
+    public static function problem(?CarbonImmutable $day): ?string
+    {
+        return match (true) {
+            $day === null => __('money.wrong_date'),
+            $day->isFuture() => __('money.future_date'),
+            default => null,
+        };
+    }
 }

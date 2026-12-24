@@ -8,6 +8,7 @@ require __DIR__.'/auth.php';
 
 Route::middleware('auth')->group(function () {
     require __DIR__.'/home.php';
+    require __DIR__.'/cng.php';
     require __DIR__.'/people.php';
     require __DIR__.'/money.php';
     require __DIR__.'/activity.php';
