@@ -41,7 +41,7 @@ function noisyPicture(string $type, int $width, int $height, ?int $bytes = null)
 
 function saveLogo(UploadedFile $file)
 {
-    return Livewire::test(ShopPage::class)->set('logo', $file)->call('save')->call('confirmed');
+    return Livewire::test(ShopPage::class)->set('logo', $file)->call('save')->confirmNow();
 }
 
 it('shrinks a 10 MB photo to 200 KB or less', function () {
@@ -87,7 +87,7 @@ it('removes the old file when the logo is replaced or taken away', function () {
     saveLogo(noisyPicture('png', 300, 300));
     expect(Storage::disk('public')->allFiles('logos'))->toBe([ShopSetting::current()->logo_path]);
 
-    Livewire::test(ShopPage::class)->call('askToRemoveLogo')->call('confirmed');
+    Livewire::test(ShopPage::class)->call('askToRemoveLogo')->confirmNow();
     expect(ShopSetting::current()->logo_path)->toBeNull()
         ->and(Storage::disk('public')->allFiles('logos'))->toBe([]);
 });
@@ -99,7 +99,7 @@ it('shows the logo on bills only when there is one and it is switched on', funct
     saveLogo(noisyPicture('png', 300, 300));
     expect($header())->toContain('<img');
 
-    Livewire::test(ShopPage::class)->set('form.show_logo', false)->call('save')->call('confirmed');
+    Livewire::test(ShopPage::class)->set('form.show_logo', false)->call('save')->confirmNow();
     expect($header())->not->toContain('<img');
 });
 
@@ -113,7 +113,7 @@ it('saves shop details only after confirming, and logs old and new', function ()
     expect(ShopSetting::current()->name)->not->toBe('মামা সিএনজি');
 
     $oldName = ShopSetting::current()->name;
-    $page->call('confirmed');
+    $page->confirmNow();
 
     $log = ActivityLog::sole();
     expect(ShopSetting::current())->name->toBe('মামা সিএনজি')->address->toBe('Mirpur 10, Dhaka')
@@ -132,7 +132,7 @@ it('saves the money rules', function () {
     Livewire::test(MoneyRulesPage::class)
         ->assertSet('form.interest_mode', 'per_year')->assertSet('form.parts_credit_allowed', true)
         ->set('form.interest_rate', '12.5')->set('form.interest_mode', 'whole_contract')->set('form.parts_credit_allowed', false)
-        ->call('save')->assertHasNoErrors()->call('confirmed');
+        ->call('save')->assertHasNoErrors()->confirmNow();
 
     expect(ShopSetting::current())->interest_rate->toBe('12.50')
         ->interest_mode->toBe(InterestMode::WholeContract)
@@ -154,7 +154,7 @@ it('stops a page the owner left open after they lose the role', function () {
     $page = Livewire::test(ShopPage::class)->set('form.name', 'New')->call('save');
     auth()->user()->forceFill(['role' => 'salesman'])->save();
 
-    $page->call('confirmed')->assertForbidden();
+    $page->confirmNow()->assertForbidden();
     expect(ShopSetting::current()->name)->not->toBe('New');
 });
 

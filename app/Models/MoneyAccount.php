@@ -49,6 +49,19 @@ class MoneyAccount extends Model
     }
 
     /**
+     * Accounts that are on, and any other that holds money, for example after an old entry was corrected.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function inUse(Builder $query): void
+    {
+        $query->where(fn (Builder $query) => $query->where('is_active', true)->orWhereRaw(
+            'exists (select 1 from journal_lines where journal_lines.account_id = money_accounts.account_id having sum(debit - credit) <> 0)',
+        ));
+    }
+
+    /**
      * @return BelongsTo<Account, $this>
      */
     public function account(): BelongsTo

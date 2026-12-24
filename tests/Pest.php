@@ -12,6 +12,7 @@ use App\Services\OperationRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Livewire\Features\SupportTesting\Testable;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)
@@ -53,3 +54,7 @@ function addMoneyAccount(string $name = 'bKash', string $type = 'mobile'): Money
 {
     return app(SaveMoneyAccount::class)->handle(['name' => $name, 'type' => $type, 'bank_name' => $name]);
 }
+
+// Tap the button of the question that is on the screen now.
+Testable::macro('confirmNow', fn (): Testable => $this->call('confirmed', (string) $this->get('confirmToken')));
+Testable::macro('confirmPreviewNow', fn (): Testable => $this->call('confirmPreview', $this->get('correctionId')));

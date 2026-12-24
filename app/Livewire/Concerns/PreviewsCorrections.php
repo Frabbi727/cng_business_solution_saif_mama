@@ -30,6 +30,13 @@ trait PreviewsCorrections
     public bool $previewRefreshed = false;
 
     /**
+     * Take over what someone else changed since the form was filled, but keep the fields this user changed.
+     *
+     * Returns true when there was something to take over.
+     */
+    abstract protected function takeNewerValues(): bool;
+
+    /**
      * @param  array<string, mixed>|null  $form  Null to delete.
      */
     abstract protected function runPreview(?array $form, string $reason): CorrectionPreview;
@@ -42,12 +49,22 @@ trait PreviewsCorrections
     abstract protected function runCorrection(string $requestId, int $seenOperationId, ?array $form, string $reason): void;
 
     /**
-     * @param  array<string, mixed>|null  $form
+     * Preview the form as it is now, or the deletion.
      */
-    protected function showPreview(?array $form, string $reason, bool $refreshed = false): void
+    protected function showPreview(bool $deletes, string $reason, bool $refreshed = false): void
     {
         $this->closePreview();
-        $this->preview = get_object_vars($this->withFormErrors(fn (): CorrectionPreview => $this->runPreview($form, $reason)));
+        $refreshed = $this->takeNewerValues() || $refreshed;
+
+        do {
+            $form = $deletes ? null : $this->form;
+            $preview = $this->withFormErrors(fn (): CorrectionPreview => $this->runPreview($form, $reason));
+            // Someone may have saved in the moment before the preview ran.
+            $changedMeanwhile = $this->takeNewerValues();
+            $refreshed = $refreshed || $changedMeanwhile;
+        } while ($changedMeanwhile);
+
+        $this->preview = get_object_vars($preview);
         $this->previewedForm = $form;
         $this->previewedReason = $reason;
         $this->correctionId = (string) Str::uuid();
@@ -64,9 +81,12 @@ trait PreviewsCorrections
         $this->closePreview();
     }
 
-    public function confirmPreview(): void
+    /**
+     * The token is the id of the preview on the screen, so a second tap cannot accept a newer one.
+     */
+    public function confirmPreview(string $token): void
     {
-        if ($this->preview === null) {
+        if ($this->preview === null || $token !== $this->correctionId) {
             return;
         }
 
@@ -75,7 +95,7 @@ trait PreviewsCorrections
                 $this->runCorrection($this->correctionId, $this->preview['lastOperationId'], $this->previewedForm, $this->previewedReason);
             });
         } catch (StalePreviewException) {
-            $this->showPreview($this->previewedForm, $this->previewedReason, refreshed: true);
+            $this->showPreview($this->previewedForm === null, $this->previewedReason, refreshed: true);
 
             return;
         }

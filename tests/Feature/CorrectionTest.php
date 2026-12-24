@@ -203,7 +203,7 @@ it('previews and saves a correction through the page', function () {
         ->assertSeeHtmlInOrder(['<dialog', $this->cash->name, '৳1,000', '৳700']);
     expect($entry->fresh()->amount)->toBe('1000.00');
 
-    $page->call('confirmPreview')->assertHasNoErrors()->assertSet('preview', null);
+    $page->confirmPreviewNow()->assertHasNoErrors()->assertSet('preview', null);
     expect($entry->fresh()->amount)->toBe('700.00');
 });
 
@@ -221,10 +221,10 @@ it('shows a fresh preview when something changed in between', function () {
     $page = Livewire::test(EditEntryPage::class, ['moneyEntry' => $entry])->set('form.amount', '700')->set('form.reason', 'ভুল')->call('previewChange');
     recordMoney('owner_in', '50');
 
-    $page->call('confirmPreview')->assertSee(__('money.preview_refreshed'))->assertSee('৳750');
+    $page->confirmPreviewNow()->assertSee(__('money.preview_refreshed'))->assertSee('৳750');
     expect($entry->fresh()->amount)->toBe('1000.00');
 
-    $page->call('confirmPreview');
+    $page->confirmPreviewNow();
     expect($this->cash->balance())->toBe('750.00');
 });
 
@@ -232,7 +232,7 @@ it('drops the preview when the form changes', function () {
     $entry = recordMoney('owner_in', '1000');
 
     Livewire::test(EditEntryPage::class, ['moneyEntry' => $entry])->set('form.amount', '700')->set('form.reason', 'ভুল')->call('previewChange')
-        ->set('form.amount', '800')->assertSet('preview', null)->call('confirmPreview');
+        ->set('form.amount', '800')->assertSet('preview', null)->confirmPreviewNow();
     expect($entry->fresh()->amount)->toBe('1000.00');
 });
 
@@ -240,7 +240,7 @@ it('deletes through the page', function () {
     $entry = recordMoney('owner_in', '1000');
 
     Livewire::test(EditEntryPage::class, ['moneyEntry' => $entry])->set('form.reason', 'ভুল')->call('previewDelete')->assertHasNoErrors()
-        ->call('confirmPreview')->assertSee(__('money.already_deleted'))->assertSee('ভুল');
+        ->confirmPreviewNow()->assertSee(__('money.already_deleted'))->assertSee('ভুল');
     expect($entry->fresh()->isCancelled())->toBeTrue();
 });
 
@@ -262,4 +262,40 @@ it('refuses a salesman', function () {
         ->and(fn () => deleteEntry($entry))->toThrow(AuthorizationException::class)
         ->and(fn () => app(DeleteMoneyEntry::class)->preview($entry->id, 'x'))->toThrow(AuthorizationException::class)
         ->and(fn () => app(CorrectMoneyEntry::class)->preview($entry->id, formOf($entry), 'x'))->toThrow(AuthorizationException::class);
+});
+
+it('keeps what another tab corrected while this form was open', function () {
+    $entry = recordMoney('owner_in', '1000', ['note' => 'পুরনো']);
+    $page = Livewire::test(EditEntryPage::class, ['moneyEntry' => $entry]);
+    correct($entry, ['amount' => '700']);
+
+    $page->set('form.note', 'নতুন')->set('form.reason', 'ভুল')->call('previewChange')
+        ->assertSee(__('money.preview_refreshed'))->assertSet('form.amount', '700.00')->confirmPreviewNow();
+    expect($entry->fresh())->amount->toBe('700.00')->note->toBe('নতুন');
+});
+
+it('keeps what another tab corrected after this preview', function () {
+    $entry = recordMoney('owner_in', '1000', ['note' => 'পুরনো']);
+    $page = Livewire::test(EditEntryPage::class, ['moneyEntry' => $entry])->set('form.amount', '800')->set('form.reason', 'ভুল')->call('previewChange');
+    correct($entry, ['note' => 'নতুন']);
+
+    $page->confirmPreviewNow()->assertSee(__('money.preview_refreshed'))->confirmPreviewNow();
+    expect($entry->fresh())->amount->toBe('800.00')->note->toBe('নতুন');
+});
+
+it('previews a changed note, date and account, not only amounts', function () {
+    $entry = recordMoney('owner_in', '1000', ['note' => 'পুরনো']);
+
+    Livewire::test(EditEntryPage::class, ['moneyEntry' => $entry])->set('form.note', 'নতুন')->set('form.date', '2026-12-19')->set('form.reason', 'ভুল')
+        ->call('previewChange')->assertSeeHtmlInOrder(['<dialog', '20/12/2026', '19/12/2026', 'পুরনো', 'নতুন']);
+});
+
+it('ignores a tap meant for an earlier preview', function () {
+    $entry = recordMoney('owner_in', '1000');
+    $page = Livewire::test(EditEntryPage::class, ['moneyEntry' => $entry])->set('form.amount', '700')->set('form.reason', 'ভুল')->call('previewChange');
+    $firstTap = $page->get('correctionId');
+    recordMoney('owner_in', '50');
+
+    $page->call('confirmPreview', $firstTap)->call('confirmPreview', $firstTap);
+    expect($entry->fresh()->amount)->toBe('1000.00')->and($page->get('preview'))->not->toBeNull();
 });

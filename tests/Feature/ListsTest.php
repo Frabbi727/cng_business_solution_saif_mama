@@ -115,23 +115,23 @@ it('does not delete an item in use, but can switch it off', function () {
 it('works through the page, asking before each change', function () {
     $page = Livewire::test(ListsPage::class)->set('tab', 'units')->set('form.name', 'Bottle')->call('save');
     expect(Unit::count())->toBe(0);
-    $page->call('confirmed')->assertSet('form.name', '')->assertSee('Bottle');
+    $page->confirmNow()->assertSet('form.name', '')->assertSee('Bottle');
 
     $id = Unit::sole()->id;
-    $page->call('edit', $id)->assertSet('form.name', 'Bottle')->set('form.name', 'Big bottle')->call('save')->call('confirmed');
+    $page->call('edit', $id)->assertSet('form.name', 'Bottle')->set('form.name', 'Big bottle')->call('save')->confirmNow();
     expect(Unit::sole()->name)->toBe('Big bottle');
 
-    $page->call('askToToggle', $id)->call('confirmed');
+    $page->call('askToToggle', $id)->confirmNow();
     expect(Unit::sole()->is_active)->toBeFalse();
 
-    $page->call('askToDelete', $id)->call('confirmed');
+    $page->call('askToDelete', $id)->confirmNow();
     expect(Unit::count())->toBe(0);
 });
 
 it('shows a clear message on the page for a duplicate', function () {
     saveItem(ListType::Units, ['name' => 'Bottle']);
 
-    Livewire::test(ListsPage::class)->set('tab', 'units')->set('form.name', 'BOTTLE')->call('save')->call('confirmed')->assertHasErrors('form.name');
+    Livewire::test(ListsPage::class)->set('tab', 'units')->set('form.name', 'BOTTLE')->call('save')->confirmNow()->assertHasErrors('form.name');
 });
 
 it('finds items by name and shows 25 at a time', function () {
@@ -171,7 +171,7 @@ it('forgets the question when the owner moves to another tab or item', function 
     $brand = saveItem(ListType::Brands, ['name' => 'Bajaj', 'used_for' => 'cng']);
 
     $page = Livewire::test(ListsPage::class)->set('tab', 'units')->call('askToDelete', $unit->id);
-    $move($page, $unit->id)->assertSet('confirmMessage', null)->call('confirmed');
+    $move($page, $unit->id)->assertSet('confirmMessage', null)->confirmNow();
 
     expect($unit->fresh())->not->toBeNull()->and($brand->fresh())->not->toBeNull();
 })->with([
@@ -180,7 +180,7 @@ it('forgets the question when the owner moves to another tab or item', function 
 ]);
 
 it('saves exactly what the question showed', function () {
-    Livewire::test(ListsPage::class)->set('tab', 'units')->set('form.name', 'Bottle')->call('save')->set('form.name', 'Something else')->call('confirmed');
+    Livewire::test(ListsPage::class)->set('tab', 'units')->set('form.name', 'Bottle')->call('save')->set('form.name', 'Something else')->confirmNow();
 
     expect(Unit::pluck('name')->all())->toBe(['Bottle']);
 });
@@ -190,12 +190,12 @@ it('switches to the state that was agreed, even when someone else did it first',
     $page = Livewire::test(ListsPage::class)->set('tab', 'units')->call('askToToggle', $unit->id);
     $unit->update(['is_active' => false]);
 
-    $page->call('confirmed');
+    $page->confirmNow();
     expect($unit->fresh()->is_active)->toBeFalse();
 });
 
 it('logs only what the item really has', function (string $tab, array $expected) {
-    Livewire::test(ListsPage::class)->set('tab', $tab)->set('form.name', 'New one')->call('save')->call('confirmed');
+    Livewire::test(ListsPage::class)->set('tab', $tab)->set('form.name', 'New one')->call('save')->confirmNow();
 
     expect(ActivityLog::sole()->new_values)->toEqual($expected);
 })->with([['units', ['name' => 'New one']], ['brands', ['name' => 'New one', 'used_for' => 'both']]]);

@@ -4,9 +4,11 @@ namespace App\Services;
 
 use App\Enums\AccountCode;
 use App\Enums\AccountType;
+use App\Enums\LogAction;
 use App\Enums\OperationType;
 use App\Exceptions\StalePreviewException;
 use App\Models\Account;
+use App\Models\ActivityLog;
 use App\Models\DayCloseCount;
 use App\Models\Operation;
 use App\Support\BanglaText;
@@ -41,13 +43,14 @@ class CorrectionService
             $firstDay = CarbonImmutable::create(1900);
             [$balances, $profits, $dayEnds, $closes] = [$this->balances(), $this->profits(), $this->warnings->dayEnds($firstDay), $this->closes()];
 
-            $this->operations->run((string) Str::uuid(), $type, fn (): mixed => $this->checked($work));
+            $operation = $this->operations->run((string) Str::uuid(), $type, fn (): mixed => $this->checked($work));
 
             return new CorrectionPreview(
                 $this->changedBalances($balances, $this->balances()),
                 $this->changedProfits($profits, $this->profits()),
                 $this->warnings->newlyBelowZero($dayEnds, $this->warnings->dayEnds($firstDay)),
                 $this->changedCloses($closes, $this->closes()),
+                $this->changedDetails($operation),
                 $lastOperationId,
             );
         } finally {
@@ -179,6 +182,21 @@ class CorrectionService
         ], $months);
 
         return array_values(array_filter($rows, fn (array $row): bool => $row['before'] !== $row['after']));
+    }
+
+    /**
+     * What the log says about the document itself. A deletion changes no field.
+     *
+     * @return list<array{label: string, old: string, new: string}>
+     */
+    private function changedDetails(Operation $operation): array
+    {
+        return ActivityLog::query()
+            ->where('operation_id', $operation->id)
+            ->where('action', LogAction::Updated)
+            ->where('subject_type', $operation->subject_type)
+            ->where('subject_id', $operation->subject_id)
+            ->first()?->changes() ?? [];
     }
 
     /**

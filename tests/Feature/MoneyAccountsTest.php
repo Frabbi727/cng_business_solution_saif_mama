@@ -29,7 +29,7 @@ it('starts with one cash account', function () {
 
 it('adds an account with its own place in the books', function () {
     Livewire::test(AccountsPage::class)->set('form.name', 'bKash')->set('form.type', 'mobile')->call('save')->assertHasNoErrors()
-        ->call('confirmed')->assertSee('bKash');
+        ->confirmNow()->assertSee('bKash');
 
     $account = MoneyAccount::firstWhere('name', 'bKash');
     expect($account->account->code)->toBe('1001')->and($account->account->name)->toBe('bKash')

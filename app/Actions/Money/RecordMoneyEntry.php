@@ -38,7 +38,7 @@ class RecordMoneyEntry
             $this->logger->record(LogAction::Created, $entry, 'log.money_entry.created', $entry->logSummary(), [], $entry->logValues());
 
             return $entry;
-        });
+        }, $data);
 
         return $operation->subject;
     }

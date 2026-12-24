@@ -5,6 +5,7 @@ namespace App\Livewire\Concerns;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Enums\MoneyEntryType;
 use App\Exceptions\BelowZeroException;
+use App\Exceptions\RequestAlreadySavedException;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Services\DayCloseService;
@@ -22,6 +23,10 @@ trait RecordsMoneyEntry
     /** One id per entry, so a repeated tap cannot save it twice. */
     #[Locked]
     public string $requestId = '';
+
+    /** An entry that an earlier tap had already saved with other values. */
+    #[Locked]
+    public ?int $savedEarlierId = null;
 
     /** @var array<string, mixed> */
     public array $form = [];
@@ -47,6 +52,7 @@ trait RecordsMoneyEntry
 
         $missed = app(DayCloseService::class)->isClosed($data['date']) ? __('money.missed_before_count').' ' : '';
 
+        $this->savedEarlierId = null;
         $this->askToConfirm($missed.__($data['type']->confirmKey(), [
             'amount' => Money::format($data['amount']),
             'fee' => Money::format($data['fee']),
@@ -65,6 +71,11 @@ trait RecordsMoneyEntry
             $this->withFormErrors(fn (): MoneyEntry => app(RecordMoneyEntry::class)->handle($requestId, $form, $acceptBelowZero));
         } catch (BelowZeroException $exception) {
             $this->askToConfirm(__('money.confirm_below_zero', ['accounts' => implode(', ', $exception->accountNames)]), 'store', [$requestId, $form, true]);
+
+            return;
+        } catch (RequestAlreadySavedException $exception) {
+            $this->savedEarlierId = $exception->operation->subject_id;
+            $this->startEntry(MoneyEntryType::from($form['type']));
 
             return;
         }

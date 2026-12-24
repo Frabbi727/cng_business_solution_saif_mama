@@ -54,5 +54,5 @@
             {{ $items->links('components.pagination') }}
         </x-card>
     </div>
-    <x-confirm-dialog :message="$confirmMessage" />
+    <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

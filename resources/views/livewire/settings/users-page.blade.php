@@ -45,5 +45,5 @@
             @endforeach
         </ul>
     </x-card>
-    <x-confirm-dialog :message="$confirmMessage" />
+    <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

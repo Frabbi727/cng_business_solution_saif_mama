@@ -1,7 +1,7 @@
 {{-- Pair with the App\Livewire\Concerns\PreviewsCorrections trait. --}}
-@props(['preview', 'deletes' => false, 'refreshed' => false])
+@props(['preview', 'token', 'deletes' => false, 'refreshed' => false])
 @if ($preview)
-    <dialog wire:key="preview-{{ md5(json_encode([$preview, $deletes])) }}" wire:ignore.self x-data x-init="$el.showModal()"
+    <dialog wire:key="preview-{{ $token }}" wire:ignore.self x-data x-init="$el.showModal()"
         x-on:cancel.prevent="$wire.closePreview()" aria-labelledby="preview-title"
         class="m-auto max-h-[calc(100dvh-2rem)] w-[min(36rem,calc(100vw-2rem))] overflow-y-auto rounded-xl p-6 backdrop:bg-black/50">
         <h2 id="preview-title" class="text-lg font-semibold">{{ $deletes ? __('money.preview_delete') : __('money.preview_change') }}</h2>
@@ -11,12 +11,15 @@
         @if ($preview['belowZero'])
             <p role="alert" class="mt-3 rounded-lg bg-act-pay/10 px-4 py-3 font-medium text-act-pay">{{ __('money.preview_below_zero', ['accounts' => implode(', ', $preview['belowZero'])]) }}</p>
         @endif
-        @if ($preview['balances'] || $preview['profits'] || $preview['closes'])
+        @if ($preview['details'] || $preview['balances'] || $preview['profits'] || $preview['closes'])
             <table class="mt-4 w-full text-left">
                 <thead class="text-sm text-mute">
                     <tr><th class="pb-1 font-medium">{{ __('money.what_changes') }}</th><th class="pb-1 text-right font-medium">{{ __('money.now') }}</th><th class="pb-1 text-right font-medium">{{ __('money.after') }}</th></tr>
                 </thead>
                 <tbody>
+                    @foreach ($preview['details'] as $row)
+                        <tr class="border-t border-line align-top"><th scope="row" class="py-2 pr-3 font-medium">{{ $row['label'] }}</th><td class="py-2 pl-2 text-right break-words">{{ $row['old'] }}</td><td class="py-2 pl-2 text-right font-semibold break-words">{{ $row['new'] }}</td></tr>
+                    @endforeach
                     @foreach ($preview['balances'] as $row)
                         <tr class="border-t border-line align-top"><th scope="row" class="py-2 pr-3 font-medium break-words">{{ $row['name'] }}</th><td class="py-2 pl-2 text-right tabular-nums">{{ App\Support\Money::format($row['before']) }}</td><td class="py-2 pl-2 text-right font-semibold tabular-nums">{{ App\Support\Money::format($row['after']) }}</td></tr>
                     @endforeach
@@ -28,12 +31,13 @@
                     @endforeach
                 </tbody>
             </table>
-        @else
-            <p class="mt-3">{{ __('money.no_money_changes') }}</p>
         @endif
+        @unless ($preview['balances'] || $preview['profits'] || $preview['closes'])
+            <p class="mt-3">{{ __('money.no_money_changes') }}</p>
+        @endunless
         <div class="mt-6 flex flex-wrap justify-end gap-3">
             <x-button variant="plain" wire:click="closePreview" autofocus>{{ __('common.cancel') }}</x-button>
-            <x-button :variant="$deletes ? 'danger' : 'primary'" wire:click="confirmPreview">{{ $deletes ? __('money.delete_now') : __('money.change_now') }}</x-button>
+            <x-button :variant="$deletes ? 'danger' : 'primary'" wire:click="confirmPreview('{{ $token }}')">{{ $deletes ? __('money.delete_now') : __('money.change_now') }}</x-button>
         </div>
     </dialog>
 @endif

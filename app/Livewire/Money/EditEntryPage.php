@@ -26,6 +26,10 @@ class EditEntryPage extends Component
     /** @var array<string, mixed> */
     public array $form = [];
 
+    /** @var array<string, string> the entry as it was when the form was filled */
+    #[Locked]
+    public array $filledWith = [];
+
     public function mount(MoneyEntry $moneyEntry): void
     {
         $this->entryId = $moneyEntry->id;
@@ -34,27 +38,54 @@ class EditEntryPage extends Component
 
     private function fillForm(MoneyEntry $entry): void
     {
-        $this->form = [
+        $this->filledWith = $this->fieldsOf($entry);
+        $this->form = [...$this->filledWith, 'reason' => ''];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function fieldsOf(MoneyEntry $entry): array
+    {
+        return [
             'date' => $entry->date->toDateString(),
             'money_account_id' => (string) $entry->money_account_id,
             'to_money_account_id' => (string) $entry->to_money_account_id,
             'amount' => $entry->amount,
             'fee' => Money::isZero($entry->fee) ? '' : $entry->fee,
             'note' => (string) $entry->note,
-            'reason' => '',
         ];
+    }
+
+    protected function takeNewerValues(): bool
+    {
+        $now = $this->fieldsOf(MoneyEntry::query()->findOrFail($this->entryId));
+
+        if ($now === $this->filledWith) {
+            return false;
+        }
+
+        foreach ($now as $field => $value) {
+            if (($this->form[$field] ?? null) === $this->filledWith[$field]) {
+                $this->form[$field] = $value;
+            }
+        }
+
+        $this->filledWith = $now;
+
+        return true;
     }
 
     public function previewChange(): void
     {
         $this->resetErrorBag();
-        $this->showPreview($this->form, (string) ($this->form['reason'] ?? ''));
+        $this->showPreview(false, (string) ($this->form['reason'] ?? ''));
     }
 
     public function previewDelete(): void
     {
         $this->resetErrorBag();
-        $this->showPreview(null, (string) ($this->form['reason'] ?? ''));
+        $this->showPreview(true, (string) ($this->form['reason'] ?? ''));
     }
 
     protected function runPreview(?array $form, string $reason): CorrectionPreview

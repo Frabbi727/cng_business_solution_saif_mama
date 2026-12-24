@@ -123,10 +123,10 @@ it('asks once, asks again below zero, then saves', function () {
     $page = Livewire::test(OwnerMoneyPage::class)->set('form.amount', '1,500')->set('form.note', 'বাজার')->call('save')->assertHasNoErrors();
     expect($page->get('confirmMessage'))->toContain('৳1,500')->and(MoneyEntry::count())->toBe(0);
 
-    $page->call('confirmed');
+    $page->confirmNow();
     expect($page->get('confirmMessage'))->toContain($this->cash->name)->and(MoneyEntry::count())->toBe(0);
 
-    $page->call('confirmed')->assertSet('confirmMessage', null)->assertSet('form.amount', '');
+    $page->confirmNow()->assertSet('confirmMessage', null)->assertSet('form.amount', '');
     expect(MoneyEntry::sole())->amount->toBe('1500.00')->note->toBe('বাজার')->and(MoneyEntry::sole()->type->value)->toBe('owner_out');
 });
 
@@ -143,7 +143,7 @@ it('saves once when the same request arrives twice', function () {
 it('gives the next entry on the same page its own request', function () {
     $page = Livewire::test(OwnerMoneyPage::class)->set('form.type', 'owner_in');
     foreach (['100', '200'] as $amount) {
-        $page->set('form.amount', $amount)->call('save')->call('confirmed');
+        $page->set('form.amount', $amount)->call('save')->confirmNow();
     }
 
     expect($this->cash->balance())->toBe('300.00');
@@ -154,7 +154,7 @@ it('transfers through the page', function () {
     $bkash = addMoneyAccount();
 
     Livewire::test(TransferPage::class)->set('form.money_account_id', (string) $this->cash->id)->set('form.to_money_account_id', (string) $bkash->id)
-        ->set('form.amount', '400')->set('form.fee', '5')->call('save')->assertHasNoErrors()->call('confirmed');
+        ->set('form.amount', '400')->set('form.fee', '5')->call('save')->assertHasNoErrors()->confirmNow();
 
     expect($bkash->balance())->toBe('400.00')->and($this->cash->balance())->toBe('595.00');
 });
@@ -186,4 +186,27 @@ it('refuses a salesman', function () {
         Livewire::test($page)->assertForbidden();
     }
     expect(fn () => recordMoney('owner_in', '5'))->toThrow(AuthorizationException::class);
+});
+
+it('does not take a double tap as agreement to go below zero', function () {
+    $page = Livewire::test(OwnerMoneyPage::class)->set('form.amount', '500')->call('save');
+    $firstTap = $page->get('confirmToken');
+
+    $page->call('confirmed', $firstTap)->call('confirmed', $firstTap);
+    expect(MoneyEntry::count())->toBe(0)->and($page->get('confirmMessage'))->toContain($this->cash->name);
+});
+
+it('says so when an earlier tap was saved with another amount', function () {
+    $page = Livewire::test(OwnerMoneyPage::class)->set('form.type', 'owner_in')->set('form.amount', '500');
+    // The first save reached the books, but its answer never reached the page.
+    app(RecordMoneyEntry::class)->handle($page->get('requestId'), $page->get('form'));
+
+    $page->set('form.amount', '600')->call('save')->confirmNow();
+    $entry = MoneyEntry::sole();
+    expect($entry->amount)->toBe('500.00');
+    $page->assertSee(__('money.saved_earlier', ['amount' => '৳500']))->assertSee(route('money.entries.edit', $entry))
+        ->assertNotDispatched('toast');
+
+    $page->set('form.amount', '20')->call('save')->confirmNow()->assertDontSee(__('money.saved_earlier', ['amount' => '৳500']));
+    expect(MoneyEntry::count())->toBe(2);
 });

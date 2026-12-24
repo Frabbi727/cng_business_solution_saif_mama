@@ -37,7 +37,7 @@ class Home extends Component
         return view('livewire.home', [
             'menu' => Menu::for(Auth::user()),
             'problems' => $lastCheck?->sentences() ?? [],
-            'accounts' => $isOwner ? MoneyAccount::active()->with('account')->orderBy('id')->get() : collect(),
+            'accounts' => $isOwner ? MoneyAccount::inUse()->with('account')->orderBy('id')->get() : collect(),
         ])->title(__('menu.home'));
     }
 }

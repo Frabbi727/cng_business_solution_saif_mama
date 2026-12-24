@@ -72,7 +72,7 @@ class DayCloseService
 
         $rows = $errors = [];
 
-        foreach (MoneyAccount::active()->with('account')->orderBy('id')->get() as $account) {
+        foreach (MoneyAccount::inUse()->with('account')->orderBy('id')->get() as $account) {
             $text = trim((string) ($typed[$account->id] ?? ''));
 
             if ($text === '' && $account->type !== MoneyAccountType::Cash) {

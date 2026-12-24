@@ -3,6 +3,7 @@
 use App\Actions\Money\CloseDay;
 use App\Actions\Money\CorrectMoneyEntry;
 use App\Actions\Money\ReopenDay;
+use App\Actions\Money\SetMoneyAccountActive;
 use App\Enums\AccountCode;
 use App\Enums\LogAction;
 use App\Exceptions\StalePreviewException;
@@ -185,11 +186,11 @@ it('closes and reopens through the page', function () {
         ->set("form.counts.{$this->cash->id}", '900')->call('close')->assertHasNoErrors();
     expect($page->get('confirmMessage'))->toContain($this->cash->name)->toContain('৳100')->and(DayClose::count())->toBe(0);
 
-    $page->call('confirmed')->assertSee(__('money.day_already_closed'));
+    $page->confirmNow()->assertSee(__('money.day_already_closed'));
     $close = DayClose::sole();
     expect(differences($close))->toBe(['-100.00']);
 
-    $page->call('askToReopen', $close->id)->call('confirmed');
+    $page->call('askToReopen', $close->id)->confirmNow();
     expect($close->fresh()->reopened_at)->not->toBeNull()->and($this->cash->balance())->toBe('1000.00');
 });
 
@@ -197,9 +198,9 @@ it('asks again with new figures when something was saved in between', function (
     $page = Livewire::test(DayClosePage::class)->set("form.counts.{$this->cash->id}", '900')->call('close');
     recordMoney('owner_in', '1000', ['date' => '2026-12-25']);
 
-    $page->call('confirmed');
+    $page->confirmNow();
     expect(DayClose::count())->toBe(0)->and($page->get('confirmMessage'))->toContain('৳100')->toContain(__('money.preview_refreshed'));
-    $page->call('confirmed');
+    $page->confirmNow();
     expect(differences(DayClose::sole()))->toBe(['-100.00']);
 });
 
@@ -235,4 +236,19 @@ it('refuses a salesman', function () {
     Livewire::test(DayClosePage::class)->assertForbidden();
     expect(fn () => closeDay('2026-12-25', [$this->cash->id => '0']))->toThrow(AuthorizationException::class)
         ->and(fn () => reopenDay($close))->toThrow(AuthorizationException::class);
+});
+
+it('still shows and counts a switched-off account that holds money again', function () {
+    $bkash = addMoneyAccount();
+    recordMoney('owner_in', '50', ['date' => '2026-12-05', 'money_account_id' => $bkash->id]);
+    $close = closeDay('2026-12-05', [$this->cash->id => '0', $bkash->id => '0']);
+    app(SetMoneyAccountActive::class)->handle($bkash->id, false);
+    $this->get(route('home'))->assertDontSee('bKash');
+
+    reopenDay($close);
+    $this->get(route('home'))->assertSee('bKash')->assertSee('৳50');
+    Livewire::test(DayClosePage::class)->set('form.date', '2026-12-05')->assertSee('bKash');
+
+    expect(differences(closeDay('2026-12-05', [$this->cash->id => '0', $bkash->id => '0'])))->toBe(['0.00', '-50.00'])
+        ->and($bkash->balance())->toBe('0.00');
 });

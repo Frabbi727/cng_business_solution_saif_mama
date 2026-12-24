@@ -1,4 +1,5 @@
 <div>
+    <x-saved-earlier :id="$savedEarlierId" />
     <x-card class="max-w-2xl">
         @if (count($accounts) < 2)
             <x-empty>{{ __('money.need_two_accounts') }}</x-empty>
@@ -10,5 +11,5 @@
             </form>
         @endif
     </x-card>
-    <x-confirm-dialog :message="$confirmMessage" />
+    <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

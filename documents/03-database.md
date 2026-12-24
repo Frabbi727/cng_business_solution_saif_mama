@@ -12,7 +12,7 @@ Allowed stored balances: `parts.qty_on_hand`, `parts.stock_value`, `cng_units.to
 ## Ledger
 **accounts**: `code` unique, `name`, `type` (asset, liability, equity, income, expense)
 
-**operations**: `request_id` uuid unique, `type`, `user_id`, `subject_type`, `subject_id`, `created_at`. One tap on Save is one operation. A repeated tap returns the first result. Only one operation runs at a time (`pg_advisory_xact_lock`).
+**operations**: `request_id` uuid unique, `type`, `user_id`, `subject_type`, `subject_id`, `input_hash`, `created_at`. One tap on Save is one operation. A repeated tap returns the first result; the same request with other values is refused. Only one operation runs at a time (`pg_advisory_xact_lock`).
 
 **journal_entries**: `operation_id`, `date`, `event` (e.g. `transfer`), `source_type`, `source_id`, `reverses_id` nullable unique → journal_entries, `created_at`. Notes and names stay on the business row and the operation.
 

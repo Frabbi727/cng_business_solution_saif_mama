@@ -94,7 +94,7 @@ class DayClosePage extends Component
      */
     private function accountsOn(CarbonImmutable $day): Collection
     {
-        return MoneyAccount::active()->with('account')->orderBy('id')->get()->map(fn (MoneyAccount $account): array => [
+        return MoneyAccount::inUse()->with('account')->orderBy('id')->get()->map(fn (MoneyAccount $account): array => [
             'account' => $account,
             'mustCount' => $account->type === MoneyAccountType::Cash,
             ...app(ReportService::class)->statement($account, $day, $day),

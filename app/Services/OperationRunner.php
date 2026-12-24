@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\OperationType;
+use App\Exceptions\RequestAlreadySavedException;
 use App\Models\Operation;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -23,16 +24,21 @@ class OperationRunner
      * Do the work, or return the first result when this request was already done.
      *
      * @param  Closure(): (Model|null|mixed)  $work  A returned model becomes the operation's subject.
+     * @param  array<string, mixed>  $input  What the user typed, to notice when a request comes back with other values.
+     *
+     * @throws RequestAlreadySavedException
      */
-    public function run(string $requestId, OperationType $type, Closure $work): Operation
+    public function run(string $requestId, OperationType $type, Closure $work, array $input = []): Operation
     {
         if ($this->current !== null) {
             throw new LogicException('An operation is already running.');
         }
 
         try {
-            return DB::transaction(function () use ($requestId, $type, $work): Operation {
+            return DB::transaction(function () use ($requestId, $type, $work, $input): Operation {
                 self::lock();
+                ksort($input);
+                $hash = $input === [] ? null : hash('sha256', json_encode($input));
                 $done = Operation::query()->where('request_id', $requestId)->first();
 
                 if ($done !== null) {
@@ -40,10 +46,14 @@ class OperationRunner
                         throw new LogicException('This request id was used for something else.');
                     }
 
+                    if ($done->input_hash !== $hash) {
+                        throw new RequestAlreadySavedException($done);
+                    }
+
                     return $done;
                 }
 
-                $this->current = Operation::query()->create(['request_id' => $requestId, 'type' => $type, 'user_id' => Auth::id()]);
+                $this->current = Operation::query()->create(['request_id' => $requestId, 'type' => $type, 'user_id' => Auth::id(), 'input_hash' => $hash]);
                 $result = $work();
 
                 if ($result instanceof Model) {

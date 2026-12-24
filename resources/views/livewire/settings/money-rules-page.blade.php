@@ -7,5 +7,5 @@
             <x-button type="submit" class="self-start">{{ __('common.save') }}</x-button>
         </form>
     </x-card>
-    <x-confirm-dialog :message="$confirmMessage" />
+    <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Concerns;
 
+use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 
 /**
@@ -17,6 +18,10 @@ trait ConfirmsActions
     #[Locked]
     public ?string $confirmAction = null;
 
+    /** Names the question on the screen, so a tap can only answer the question it was meant for. */
+    #[Locked]
+    public string $confirmToken = '';
+
     /** @var list<mixed> */
     #[Locked]
     public array $confirmArguments = [];
@@ -29,10 +34,16 @@ trait ConfirmsActions
         $this->confirmMessage = $message;
         $this->confirmAction = $action;
         $this->confirmArguments = $arguments;
+        $this->confirmToken = Str::random(16);
     }
 
-    public function confirmed(): void
+    public function confirmed(string $token): void
     {
+        // A second tap on a slow connection arrives after the next question is already up.
+        if ($token !== $this->confirmToken) {
+            return;
+        }
+
         $action = $this->confirmAction;
         $arguments = $this->confirmArguments;
         $this->cancelConfirmation();
@@ -44,7 +55,7 @@ trait ConfirmsActions
 
     public function cancelConfirmation(): void
     {
-        $this->reset('confirmMessage', 'confirmAction', 'confirmArguments');
+        $this->reset('confirmMessage', 'confirmAction', 'confirmArguments', 'confirmToken');
     }
 
     protected function notify(string $message): void

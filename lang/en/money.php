@@ -110,4 +110,5 @@ return [
     'check_document_differs' => ':type number :id does not match its accounts.',
     'check_document_missing' => 'Posting number :id belongs to nothing.',
     'check_close_differs' => 'The day close of :date does not match for :name.',
+    'saved_earlier' => 'An entry of :amount was already saved by your earlier tap. What you changed after that was not saved. If the amount is wrong, correct that entry.',
 ];

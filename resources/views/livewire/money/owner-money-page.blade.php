@@ -1,4 +1,5 @@
 <div>
+    <x-saved-earlier :id="$savedEarlierId" />
     <x-card class="max-w-2xl">
         <form wire:submit="save" class="flex flex-col gap-4">
             <fieldset>
@@ -16,5 +17,5 @@
             <x-button type="submit" class="self-start">{{ __('common.save') }}</x-button>
         </form>
     </x-card>
-    <x-confirm-dialog :message="$confirmMessage" />
+    <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

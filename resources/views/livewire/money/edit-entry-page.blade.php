@@ -24,5 +24,5 @@
         </x-card>
     @endunless
     <a href="{{ route('money.entries') }}" class="inline-flex min-h-11 items-center self-start font-medium text-brand-dark underline">{{ __('money.back_to_entries') }}</a>
-    <x-correction-preview :$preview :deletes="$previewedForm === null" :refreshed="$previewRefreshed" />
+    <x-correction-preview :$preview :token="$correctionId" :deletes="$previewedForm === null" :refreshed="$previewRefreshed" />
 </div>

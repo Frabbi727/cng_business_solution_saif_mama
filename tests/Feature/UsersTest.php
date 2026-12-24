@@ -29,7 +29,7 @@ function addSession(User $user, string $id): void
 it('adds a salesman who can log in', function () {
     Livewire::test(UsersPage::class)
         ->set('form.name', 'Karim')->set('form.phone', '+880 1712-345678')->set('form.role', 'salesman')->set('form.password', 'karim-pass')
-        ->call('save')->assertHasNoErrors()->call('confirmed')
+        ->call('save')->assertHasNoErrors()->confirmNow()
         ->assertSee('Karim')->assertSet('form.password', '');
 
     $karim = User::firstWhere('phone', '01712345678');
@@ -50,7 +50,7 @@ it('refuses a wrong or repeated mobile number and a short password', function (s
 it('changes a user without touching the password, and logs old and new', function () {
     $karim = User::factory()->salesman()->create(['name' => 'Karim', 'password' => 'karim-pass']);
 
-    Livewire::test(UsersPage::class)->call('edit', $karim->id)->set('form.name', 'Karim Mia')->call('save')->assertHasNoErrors()->call('confirmed');
+    Livewire::test(UsersPage::class)->call('edit', $karim->id)->set('form.name', 'Karim Mia')->call('save')->assertHasNoErrors()->confirmNow();
 
     expect($karim->fresh()->name)->toBe('Karim Mia')->and(Hash::check('karim-pass', $karim->fresh()->password))->toBeTrue()
         ->and(ActivityLog::sole())->old_values->toBe(['name' => 'Karim'])->new_values->toBe(['name' => 'Karim Mia']);
@@ -85,10 +85,10 @@ it('switches a user off, ends their sessions, and back on', function () {
     $karim = User::factory()->salesman()->create();
     addSession($karim, 'karim-phone');
 
-    Livewire::test(UsersPage::class)->call('askToToggle', $karim->id)->call('confirmed');
+    Livewire::test(UsersPage::class)->call('askToToggle', $karim->id)->confirmNow();
     expect($karim->fresh()->is_active)->toBeFalse()->and(DB::table('sessions')->count())->toBe(0);
 
-    Livewire::test(UsersPage::class)->call('askToToggle', $karim->id)->call('confirmed');
+    Livewire::test(UsersPage::class)->call('askToToggle', $karim->id)->confirmNow();
     expect($karim->fresh()->is_active)->toBeTrue()->and(ActivityLog::count())->toBe(2);
 });
 
@@ -98,7 +98,7 @@ it('ends the user\'s other sessions when the password is reset', function () {
     addSession($this->owner, 'owner-laptop');
 
     Livewire::test(UsersPage::class)->call('startReset', $karim->id)->set('newPassword', 'brand-new-1')->call('resetPassword')->assertHasNoErrors()
-        ->call('confirmed')->assertSet('newPassword', '');
+        ->confirmNow()->assertSet('newPassword', '');
 
     expect(Hash::check('brand-new-1', $karim->fresh()->password))->toBeTrue()
         ->and($karim->fresh()->remember_token)->not->toBe('old-token')
@@ -140,7 +140,7 @@ it('forgets the question when the owner opens another user', function (string $o
 
     Livewire::test(UsersPage::class)->call('edit', $first->id)->set('form.name', 'Changed')->call('save')
         ->call($open, $second->id)->assertSet('confirmMessage', null)
-        ->call('confirmed')->assertNotDispatched('toast');
+        ->confirmNow()->assertNotDispatched('toast');
 
     expect($first->fresh()->name)->toBe('Karim')->and($second->fresh()->name)->toBe('Rahim');
 })->with(['edit', 'startReset']);
@@ -149,7 +149,7 @@ it('saves exactly the user details the question showed', function () {
     $karim = User::factory()->create(['name' => 'Karim', 'role' => 'salesman']);
 
     Livewire::test(UsersPage::class)->call('edit', $karim->id)->set('form.name', 'Karim Mia')->call('save')
-        ->set('form.role', 'super_admin')->call('confirmed');
+        ->set('form.role', 'super_admin')->confirmNow();
 
     expect($karim->fresh())->name->toBe('Karim Mia')->role->toBe(UserRole::Salesman);
 });

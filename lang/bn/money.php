@@ -110,4 +110,5 @@ return [
     'check_document_differs' => ':type নম্বর :id এর সাথে হিসাব মিলছে না।',
     'check_document_missing' => 'হিসাব নম্বর :id কোনো লেনদেনের সাথে যুক্ত নয়।',
     'check_close_differs' => ':date দিন শেষের হিসাবে :name মিলছে না।',
+    'saved_earlier' => 'আগের বারেই :amount এর হিসাব সেভ হয়ে গেছে। এরপর যা বদলেছেন তা সেভ হয়নি। টাকা ভুল থাকলে ওই হিসাবটি ঠিক করুন।',
 ];
