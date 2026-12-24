@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Users\SaveUser;
 use App\Enums\LogAction;
 use App\Livewire\ActivityLogPage;
 use App\Models\ActivityLog;
@@ -180,3 +181,9 @@ it('refuses a salesman', function () {
     $this->get('/activity-log')->assertForbidden();
     Livewire::test(ActivityLogPage::class)->assertForbidden();
 });
+
+it('finds Bangla names whichever way they were typed', function (string $saved, string $typed) {
+    app(SaveUser::class)->handle(['name' => $saved, 'phone' => '01712345678', 'role' => 'salesman', 'password' => 'long-enough']);
+
+    expect(shownNames(Livewire::test(ActivityLogPage::class)->set('search', $typed)))->toHaveCount(1);
+})->with([["বড়\u{09DC}", "\u{09A1}\u{09BC}"], ["ব\u{09A1}\u{09BC}", "ব\u{09DC}"], ["ব\u{09DC}", "ব\u{09DC}"]]);

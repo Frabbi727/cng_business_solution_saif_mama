@@ -37,7 +37,7 @@ it('adds, renames, switches off and deletes an item in every list', function (Li
     saveItem($list, [...$data, 'name' => 'Second'], $item->id);
     expect($item->fresh()->name)->toBe('Second');
 
-    app(ToggleListItem::class)->handle($list, $item->id);
+    app(ToggleListItem::class)->handle($list, $item->id, false);
     expect($item->fresh()->is_active)->toBeFalse();
 
     app(DeleteListItem::class)->handle($list, $item->id);
@@ -108,7 +108,7 @@ it('does not delete an item in use, but can switch it off', function () {
     expect(fn () => app(DeleteListItem::class)->handle(ListType::Brands, $brand->id))->toThrow(ValidationException::class);
     expect(ActivityLog::where('action', LogAction::Deleted)->exists())->toBeFalse();
 
-    app(ToggleListItem::class)->handle(ListType::Brands, $brand->id);
+    app(ToggleListItem::class)->handle(ListType::Brands, $brand->id, false);
     expect(Brand::active()->count())->toBe(0)->and(CngModel::count())->toBe(1);
 });
 
@@ -152,7 +152,7 @@ it('refuses a salesman', function () {
     $this->get(route('settings.lists'))->assertForbidden();
     Livewire::test(ListsPage::class)->assertForbidden();
     expect(fn () => saveItem(ListType::Units, ['name' => 'X']))->toThrow(AuthorizationException::class)
-        ->and(fn () => app(ToggleListItem::class)->handle(ListType::Units, 1))->toThrow(AuthorizationException::class)
+        ->and(fn () => app(ToggleListItem::class)->handle(ListType::Units, 1, false))->toThrow(AuthorizationException::class)
         ->and(fn () => app(DeleteListItem::class)->handle(ListType::Units, 1))->toThrow(AuthorizationException::class);
 });
 
@@ -165,3 +165,43 @@ it('starts with common units and expense categories, and never brings back delet
     $this->seed(DatabaseSeeder::class);
     expect(Unit::where('name', 'পিস')->exists())->toBeFalse();
 });
+
+it('forgets the question when the owner moves to another tab or item', function (Closure $move) {
+    $unit = saveItem(ListType::Units, ['name' => 'Piece']);
+    $brand = saveItem(ListType::Brands, ['name' => 'Bajaj', 'used_for' => 'cng']);
+
+    $page = Livewire::test(ListsPage::class)->set('tab', 'units')->call('askToDelete', $unit->id);
+    $move($page, $unit->id)->assertSet('confirmMessage', null)->call('confirmed');
+
+    expect($unit->fresh())->not->toBeNull()->and($brand->fresh())->not->toBeNull();
+})->with([
+    'tab' => [fn ($page, $id) => $page->set('tab', 'brands')],
+    'edit' => [fn ($page, $id) => $page->call('edit', $id)],
+]);
+
+it('saves exactly what the question showed', function () {
+    Livewire::test(ListsPage::class)->set('tab', 'units')->set('form.name', 'Bottle')->call('save')->set('form.name', 'Something else')->call('confirmed');
+
+    expect(Unit::pluck('name')->all())->toBe(['Bottle']);
+});
+
+it('switches to the state that was agreed, even when someone else did it first', function () {
+    $unit = saveItem(ListType::Units, ['name' => 'Piece']);
+    $page = Livewire::test(ListsPage::class)->set('tab', 'units')->call('askToToggle', $unit->id);
+    $unit->update(['is_active' => false]);
+
+    $page->call('confirmed');
+    expect($unit->fresh()->is_active)->toBeFalse();
+});
+
+it('logs only what the item really has', function (string $tab, array $expected) {
+    Livewire::test(ListsPage::class)->set('tab', $tab)->set('form.name', 'New one')->call('save')->call('confirmed');
+
+    expect(ActivityLog::sole()->new_values)->toEqual($expected);
+})->with([['units', ['name' => 'New one']], ['brands', ['name' => 'New one', 'used_for' => 'both']]]);
+
+it('finds Bangla names whichever way the keyboard writes the letters', function (string $typed) {
+    saveItem(ListType::ExpenseCategories, ['name' => 'দোকান ভাড়া']);
+
+    Livewire::test(ListsPage::class)->set('tab', 'expense_categories')->set('search', $typed)->assertViewHas('items', fn ($items) => $items->total() === 1);
+})->with(['one character' => "ভা\u{09DC}া", 'two characters' => "ভা\u{09A1}\u{09BC}া"]);

@@ -6,6 +6,7 @@ use App\Enums\LogAction;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Support\BanglaText;
 use App\Support\PhoneNumber;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -18,7 +19,7 @@ class CreateOwner extends Command
 {
     public function handle(ActivityLogger $logger): int
     {
-        $name = trim((string) $this->ask('Name'));
+        $name = trim(BanglaText::normalize((string) $this->ask('Name')));
         $phone = PhoneNumber::normalize((string) $this->ask('Mobile number'));
         $password = (string) $this->secret('Password (at least 8 characters)');
         $again = (string) $this->secret('Type the password again');

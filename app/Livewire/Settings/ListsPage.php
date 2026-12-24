@@ -12,6 +12,7 @@ use App\Livewire\Concerns\OwnerOnly;
 use App\Models\Brand;
 use App\Models\ListItem;
 use App\Models\PartCategory;
+use App\Support\BanglaText;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
@@ -53,7 +54,7 @@ class ListsPage extends Component
     public function edit(int $id): void
     {
         $item = $this->find($id);
-        $this->resetErrorBag();
+        $this->stopEditing();
         $this->editingId = $id;
         $this->form = [
             'name' => $item->name,
@@ -64,6 +65,7 @@ class ListsPage extends Component
 
     public function stopEditing(): void
     {
+        $this->cancelConfirmation();
         $this->resetErrorBag();
         $this->editingId = null;
         $this->form = self::EMPTY_FORM;
@@ -75,20 +77,23 @@ class ListsPage extends Component
 
         $this->askToConfirm($this->editingId === null
             ? __('settings.confirm_add_item', ['name' => $this->form['name'], 'list' => $this->list()->label()])
-            : __('settings.confirm_change_item', ['old' => $this->find($this->editingId)->name, 'name' => $this->form['name']]), 'store');
+            : __('settings.confirm_change_item', ['old' => $this->find($this->editingId)->name, 'name' => $this->form['name']]), 'store', [$this->list()->value, $this->editingId, $this->form]);
     }
 
-    protected function store(): void
+    /**
+     * @param  array{name: string, parent_id: int|string|null, used_for: string}  $form
+     */
+    protected function store(string $list, ?int $id, array $form): void
     {
         try {
-            app(SaveListItem::class)->handle($this->list(), $this->form, $this->editingId);
+            app(SaveListItem::class)->handle(ListType::from($list), $form, $id);
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(
                 collect($exception->errors())->mapWithKeys(fn (array $messages, string $field): array => ["form.{$field}" => $messages])->all(),
             );
         }
 
-        $parent = $this->editingId === null ? $this->form['parent_id'] : '';
+        $parent = $id === null ? $form['parent_id'] : '';
         $this->stopEditing();
         $this->form['parent_id'] = $parent;
         $this->notify(__('settings.saved'));
@@ -97,23 +102,23 @@ class ListsPage extends Component
     public function askToToggle(int $id): void
     {
         $item = $this->find($id);
-        $this->askToConfirm(__($item->is_active ? 'settings.confirm_switch_off' : 'settings.confirm_switch_on', ['name' => $item->name]), 'toggle', [$id]);
+        $this->askToConfirm(__($item->is_active ? 'settings.confirm_switch_off' : 'settings.confirm_switch_on', ['name' => $item->name]), 'toggle', [$this->list()->value, $id, ! $item->is_active]);
     }
 
-    protected function toggle(int $id): void
+    protected function toggle(string $list, int $id, bool $active): void
     {
-        app(ToggleListItem::class)->handle($this->list(), $id);
+        app(ToggleListItem::class)->handle(ListType::from($list), $id, $active);
         $this->notify(__('settings.saved'));
     }
 
     public function askToDelete(int $id): void
     {
-        $this->askToConfirm(__('settings.confirm_delete', ['name' => $this->find($id)->name]), 'delete', [$id]);
+        $this->askToConfirm(__('settings.confirm_delete', ['name' => $this->find($id)->name]), 'delete', [$this->list()->value, $id]);
     }
 
-    protected function delete(int $id): void
+    protected function delete(string $list, int $id): void
     {
-        app(DeleteListItem::class)->handle($this->list(), $id);
+        app(DeleteListItem::class)->handle(ListType::from($list), $id);
 
         if ($this->editingId === $id) {
             $this->stopEditing();
@@ -152,7 +157,7 @@ class ListsPage extends Component
         }
 
         if (trim($this->search) !== '') {
-            $query->whereLike("{$table}.name", '%'.addcslashes(trim($this->search), '%_\\').'%');
+            $query->whereLike("{$table}.name", '%'.addcslashes(BanglaText::normalize(trim($this->search)), '%_\\').'%');
         }
 
         return $query->orderBy("{$table}.name")->orderBy("{$table}.id")->paginate(25);

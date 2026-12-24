@@ -133,3 +133,23 @@ it('refuses a salesman', function () {
         ->and(fn () => app(SetUserActive::class)->handle($this->owner->id, false))->toThrow(AuthorizationException::class)
         ->and(fn () => app(ResetUserPassword::class)->handle($this->owner->id, 'long-enough'))->toThrow(AuthorizationException::class);
 });
+
+it('forgets the question when the owner opens another user', function (string $open) {
+    $first = User::factory()->create(['name' => 'Karim']);
+    $second = User::factory()->create(['name' => 'Rahim']);
+
+    Livewire::test(UsersPage::class)->call('edit', $first->id)->set('form.name', 'Changed')->call('save')
+        ->call($open, $second->id)->assertSet('confirmMessage', null)
+        ->call('confirmed')->assertNotDispatched('toast');
+
+    expect($first->fresh()->name)->toBe('Karim')->and($second->fresh()->name)->toBe('Rahim');
+})->with(['edit', 'startReset']);
+
+it('saves exactly the user details the question showed', function () {
+    $karim = User::factory()->create(['name' => 'Karim', 'role' => 'salesman']);
+
+    Livewire::test(UsersPage::class)->call('edit', $karim->id)->set('form.name', 'Karim Mia')->call('save')
+        ->set('form.role', 'super_admin')->call('confirmed');
+
+    expect($karim->fresh())->name->toBe('Karim Mia')->role->toBe(UserRole::Salesman);
+});

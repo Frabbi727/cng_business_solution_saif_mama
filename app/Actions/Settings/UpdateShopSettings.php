@@ -6,6 +6,7 @@ use App\Enums\LogAction;
 use App\Models\ShopSetting;
 use App\Services\ActivityLogger;
 use App\Services\LogoProcessor;
+use App\Support\BanglaText;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -23,7 +24,7 @@ class UpdateShopSettings
     {
         Gate::authorize('owner');
 
-        $data = array_map(fn (mixed $value): mixed => is_string($value) ? (trim($value) === '' ? null : trim($value)) : $value, $data);
+        $data = array_map(fn (mixed $value): mixed => is_string($value) ? (trim($value) === '' ? null : trim(BanglaText::normalize($value))) : $value, $data);
         $newLogo = $logo === null ? null : $this->logos->process($logo);
 
         if ($newLogo !== null || $removeLogo) {

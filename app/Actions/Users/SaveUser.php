@@ -6,6 +6,7 @@ use App\Enums\LogAction;
 use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Support\BanglaText;
 use App\Support\PhoneNumber;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -68,7 +69,7 @@ class SaveUser
      */
     public function validate(array $data, ?int $id = null): array
     {
-        $data['name'] = trim((string) ($data['name'] ?? ''));
+        $data['name'] = trim(BanglaText::normalize((string) ($data['name'] ?? '')));
         $data['phone'] = PhoneNumber::normalize((string) ($data['phone'] ?? ''));
 
         return Validator::make($data, [

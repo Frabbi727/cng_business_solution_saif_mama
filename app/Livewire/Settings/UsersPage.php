@@ -47,6 +47,7 @@ class UsersPage extends Component
 
     public function stop(): void
     {
+        $this->cancelConfirmation();
         $this->resetErrorBag();
         $this->editingId = null;
         $this->resettingId = null;
@@ -61,12 +62,15 @@ class UsersPage extends Component
         $this->askToConfirm(__($this->editingId === null ? 'settings.confirm_add_user' : 'settings.confirm_change_user', [
             'name' => $data['name'],
             'role' => UserRole::from($data['role'])->label(),
-        ]), 'store');
+        ]), 'store', [$this->form, $this->editingId]);
     }
 
-    protected function store(): void
+    /**
+     * @param  array{name: string, phone: string, role: string, password: string}  $form
+     */
+    protected function store(array $form, ?int $id): void
     {
-        $this->withFormErrors(fn (): User => app(SaveUser::class)->handle($this->form, $this->editingId));
+        $this->withFormErrors(fn (): User => app(SaveUser::class)->handle($form, $id));
         $this->stop();
         $this->notify(__('settings.saved'));
     }
@@ -91,12 +95,12 @@ class UsersPage extends Component
     {
         $user = User::query()->findOrFail($this->resettingId);
         $this->validate(['newPassword' => User::PASSWORD_RULES], attributes: ['newPassword' => __('validation.attributes.password')]);
-        $this->askToConfirm(__('settings.confirm_reset', ['name' => $user->name]), 'storePassword');
+        $this->askToConfirm(__('settings.confirm_reset', ['name' => $user->name]), 'storePassword', [$user->id, $this->newPassword]);
     }
 
-    protected function storePassword(): void
+    protected function storePassword(int $id, #[\SensitiveParameter] string $password): void
     {
-        app(ResetUserPassword::class)->handle($this->resettingId, $this->newPassword);
+        app(ResetUserPassword::class)->handle($id, $password);
         $this->stop();
         $this->notify(__('settings.saved'));
     }

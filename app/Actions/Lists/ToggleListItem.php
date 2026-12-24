@@ -16,22 +16,26 @@ class ToggleListItem
     /**
      * Switch an item off, which hides it from new entries, or back on.
      */
-    public function handle(ListType $list, int $id): ListItem
+    public function handle(ListType $list, int $id, bool $active): ListItem
     {
         Gate::authorize('owner');
 
-        return DB::transaction(function () use ($list, $id): ListItem {
+        return DB::transaction(function () use ($list, $id, $active): ListItem {
             $item = $list->model()::query()->lockForUpdate()->findOrFail($id);
-            $wasActive = $item->is_active;
-            $item->update(['is_active' => ! $wasActive]);
+
+            if ($item->is_active === $active) {
+                return $item;
+            }
+
+            $item->update(['is_active' => $active]);
 
             $this->logger->record(
                 LogAction::Updated,
                 $item,
-                $wasActive ? 'log.list.switched_off' : 'log.list.switched_on',
+                $active ? 'log.list.switched_on' : 'log.list.switched_off',
                 ['list' => 'trans:'.$list->labelKey(), 'name' => $item->name],
-                ['is_active' => $wasActive],
-                ['is_active' => ! $wasActive],
+                ['is_active' => ! $active],
+                ['is_active' => $active],
             );
 
             return $item;

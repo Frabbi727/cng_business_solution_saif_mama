@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\ExpenseCategory;
 use App\Models\Unit;
+use App\Support\BanglaText;
 use Illuminate\Database\Seeder;
 
 /**
@@ -24,7 +25,7 @@ class StartingListsSeeder extends Seeder
             }
 
             foreach ($names as $name) {
-                $model::query()->create(['name' => \Normalizer::normalize($name, \Normalizer::FORM_C), 'is_active' => true]);
+                $model::query()->create(['name' => BanglaText::normalize($name), 'is_active' => true]);
             }
         }
     }

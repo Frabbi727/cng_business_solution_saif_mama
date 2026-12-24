@@ -9,6 +9,7 @@ use App\Models\Brand;
 use App\Models\ListItem;
 use App\Models\PartCategory;
 use App\Services\ActivityLogger;
+use App\Support\BanglaText;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +18,6 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
-use Normalizer;
 
 class SaveListItem
 {
@@ -70,7 +70,7 @@ class SaveListItem
 
         $this->logger->record(LogAction::Created, $item, 'log.list.created', $this->describe($list, $item), [], array_filter([
             'name' => $item->name,
-            'used_for' => $data['used_for'] ?? null,
+            'used_for' => $attributes['used_for'] ?? null,
             'parent' => $parent?->name,
         ]));
 
@@ -128,12 +128,9 @@ class SaveListItem
         return $parent;
     }
 
-    /**
-     * Bangla letters such as য় can be typed as one or two characters, so keep one form.
-     */
     private function cleanName(string $name): string
     {
-        return Str::squish(Normalizer::normalize($name, Normalizer::FORM_C) ?: $name);
+        return Str::squish(BanglaText::normalize($name));
     }
 
     /**

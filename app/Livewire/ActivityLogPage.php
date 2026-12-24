@@ -7,6 +7,7 @@ use App\Livewire\Concerns\OwnerOnly;
 use App\Livewire\Concerns\WithFilters;
 use App\Models\ActivityLog;
 use App\Models\User;
+use App\Support\BanglaText;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -49,7 +50,7 @@ class ActivityLogPage extends Component
         return $query
             ->when($this->action !== '', fn (Builder $query) => $query->where('action', $this->action))
             ->when($this->itemType !== '', fn (Builder $query) => $query->where('subject_type', $this->itemType))
-            ->when(trim($this->search) !== '', fn (Builder $query) => $this->search($query, trim($this->search)));
+            ->when(trim($this->search) !== '', fn (Builder $query) => $this->search($query, BanglaText::normalize(trim($this->search))));
     }
 
     /**
@@ -61,7 +62,7 @@ class ActivityLogPage extends Component
     {
         $like = '%'.addcslashes($words, '%_\\').'%';
         $sentences = collect(Arr::dot(['log' => __('log')]))
-            ->filter(fn (string $sentence): bool => mb_stripos($sentence, $words) !== false)
+            ->filter(fn (string $sentence): bool => mb_stripos(BanglaText::normalize($sentence), $words) !== false)
             ->keys();
 
         $query->where(function (Builder $query) use ($like, $sentences): void {
