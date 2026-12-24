@@ -2,6 +2,7 @@
 
 use App\Enums\LogAction;
 use App\Http\Middleware\EnsureActiveUser;
+use App\Http\Middleware\SetLocale;
 use App\Services\ActivityLogger;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -16,7 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [EnsureActiveUser::class]);
+        $middleware->web(append: [SetLocale::class, EnsureActiveUser::class]);
         $middleware->redirectUsersTo('/home');
     })
     ->withExceptions(function (Exceptions $exceptions): void {

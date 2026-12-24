@@ -1,13 +1,10 @@
-<form wire:submit="login">
+<form wire:submit="login" class="flex flex-col gap-4">
+    <h1 class="text-2xl font-semibold">{{ __('auth.login') }}</h1>
     @if (session('status'))
-        <p role="status">{{ session('status') }}</p>
+        <p role="status" class="rounded-lg bg-page px-4 py-3">{{ session('status') }}</p>
     @endif
-    <label for="phone">{{ __('auth.phone_label') }}</label>
-    <input id="phone" type="tel" wire:model="phone" autocomplete="username" autofocus>
-    @error('phone') <p role="alert">{{ $message }}</p> @enderror
-    <label for="password">{{ __('auth.password_label') }}</label>
-    <input id="password" type="password" wire:model="password" autocomplete="current-password">
-    @error('password') <p role="alert">{{ $message }}</p> @enderror
-    <label><input type="checkbox" wire:model="remember"> {{ __('auth.remember') }}</label>
-    <button type="submit">{{ __('auth.login') }}</button>
+    <x-field name="phone" type="tel" :label="__('auth.phone_label')" autocomplete="username" autofocus />
+    <x-field name="password" type="password" :label="__('auth.password_label')" autocomplete="current-password" />
+    <label class="flex min-h-11 items-center gap-3"><input type="checkbox" wire:model="remember" class="size-5 accent-brand"> {{ __('auth.remember') }}</label>
+    <x-button type="submit">{{ __('auth.login') }}</x-button>
 </form>

@@ -4,6 +4,96 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Hind Siliguri', 'Bangla Sangam MN', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
+
+    /* CNG green, from the approved mockup */
+    --color-brand: #087a55;
+    --color-brand-dark: #07513c;
+    --color-brand-soft: #0d6a50;
+    --color-brand-pale: #e4f5ec;
+    --color-sun: #ffd23f;
+    --color-sun-ink: #1d2b10;
+    --color-page: #f1f6f2;
+    --color-ink: #14281f;
+    --color-mute: #53685e;
+    --color-line: #d5e2da;
+    --color-focus: #d98a00;
+    --color-act-buy: #087a55;
+    --color-act-sell: #c2410c;
+    --color-act-receive: #1d5fbf;
+    --color-act-pay: #a3324f;
+    --color-act-expense: #7a4bb5;
+    --color-act-owner: #8a5a00;
+}
+
+@custom-variant mini (.menu-mini &);
+
+@layer base {
+    body {
+        @apply bg-page text-ink antialiased;
+    }
+
+    [x-cloak] {
+        display: none !important;
+    }
+
+    button:not(:disabled),
+    summary {
+        cursor: pointer;
+    }
+
+    :focus-visible {
+        outline: 3px solid var(--color-focus);
+        outline-offset: 2px;
+    }
+}
+
+/* The menu is a column on a computer and a drawer on a phone. */
+@layer components {
+    .side-menu {
+        @apply fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col overflow-y-auto bg-brand-dark text-brand-pale lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0;
+        visibility: hidden;
+        transition: transform 0.2s, visibility 0.2s;
+    }
+
+    .menu-open .side-menu {
+        @apply translate-x-0;
+        visibility: visible;
+    }
+
+    .menu-shade {
+        @apply fixed inset-0 z-30 hidden bg-black/50;
+    }
+
+    .menu-open .menu-shade {
+        @apply block lg:hidden;
+    }
+
+    @variant lg {
+        .side-menu {
+            visibility: visible;
+        }
+
+        .menu-mini .side-menu {
+            @apply w-16;
+        }
+
+        .menu-mini .menu-text {
+            @apply sr-only;
+        }
+    }
+
+    .menu-link {
+        @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-brand-soft;
+    }
+
+    .menu-link[aria-current='page'] {
+        @apply bg-sun font-semibold text-sun-ink;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .side-menu {
+        transition: none !important;
+    }
 }

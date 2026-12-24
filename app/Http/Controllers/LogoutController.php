@@ -14,9 +14,12 @@ class LogoutController extends Controller
     {
         $logger->record(LogAction::Logout, $request->user(), 'log.auth.logout');
 
+        $locale = $request->user()->locale;
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        $request->session()->put('locale', $locale);
 
         return redirect()->route('login');
     }
