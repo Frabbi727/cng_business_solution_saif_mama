@@ -5,6 +5,10 @@
             <div><dt class="text-sm text-mute">{{ __('cng.engine_no') }}</dt><dd class="font-medium break-words">{{ $unit->engine_no }}</dd></div>
             <div><dt class="text-sm text-mute">{{ __('cng.status') }}</dt><dd class="font-medium">{{ $unit->status->label() }}</dd></div>
         </dl>
+        @foreach ($unit->contracts as $contract)
+            <p wire:key="sale-{{ $contract->id }}" class="mt-3"><a href="{{ route('cng.contracts.show', $contract) }}" class="text-brand-dark underline">{{ $contract->contract_no }}, {{ $contract->customer->name }}</a> <span class="text-sm text-mute">{{ $contract->status->label() }}</span></p>
+        @endforeach
+        @if ($unit->status === App\Enums\UnitStatus::InStock)<div class="mt-4"><x-button :href="route('cng.sell', ['unit' => $unit->id])">{{ __('menu.cng_sell') }}</x-button></div>@endif
     </x-card>
     @if ($isOwner)
         <x-card :title="__('cng.cost_of_this')">

@@ -43,6 +43,7 @@ return [
         'last_month' => 'গত মাস',
         'this_year' => 'এই বছর',
         'own' => 'নিজের তারিখ',
+        'all' => 'সব',
     ],
     'item_type' => [
         'brand' => 'ব্র্যান্ড',
@@ -61,6 +62,8 @@ return [
         'purchase' => 'কেনা',
         'cng_unit_cost' => 'সিএনজির খরচ',
         'supplier_payment' => 'সাপ্লায়ারের টাকা',
+        'contract' => 'চুক্তি',
+        'cng_unit' => 'সিএনজি',
     ],
     'money_account_type' => [
         'cash' => 'ক্যাশ',
@@ -93,5 +96,11 @@ return [
     'discount_type' => [
         'flat' => 'টাকা',
         'percent' => 'শতাংশ',
+    ],
+    'contract_status' => [
+        'active' => 'চলছে',
+        'closed' => 'শেষ',
+        'returned' => 'সিএনজি ফেরত',
+        'cancelled' => 'মুছে ফেলা',
     ],
 ];

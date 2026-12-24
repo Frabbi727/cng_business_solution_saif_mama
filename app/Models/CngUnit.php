@@ -70,6 +70,16 @@ class CngUnit extends Model
     }
 
     /**
+     * Every sale of this CNG. A returned one can be sold again.
+     *
+     * @return HasMany<Contract, $this>
+     */
+    public function contracts(): HasMany
+    {
+        return $this->hasMany(Contract::class);
+    }
+
+    /**
      * Brand, model and colour.
      */
     public function name(): string

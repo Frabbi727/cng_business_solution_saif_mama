@@ -66,7 +66,7 @@ class UnitPage extends Component
     public function render(): View
     {
         $isOwner = Gate::allows('owner');
-        $unit = CngUnit::query()->with(['brand', 'cngModel', 'color'])->findOrFail($this->unitId);
+        $unit = CngUnit::query()->with(['brand', 'cngModel', 'color', 'contracts' => fn ($query) => $query->with('customer')->standing()->orderBy('sequence')])->findOrFail($this->unitId);
 
         return view('livewire.cng.unit-page', [
             'unit' => $isOwner ? $unit->load(['purchase.supplier', 'costs' => fn ($query) => $query->orderBy('sequence')]) : $unit,

@@ -43,6 +43,7 @@ return [
         'last_month' => 'Last month',
         'this_year' => 'This year',
         'own' => 'Own dates',
+        'all' => 'All',
     ],
     'item_type' => [
         'brand' => 'Brand',
@@ -61,6 +62,8 @@ return [
         'purchase' => 'Purchase',
         'cng_unit_cost' => 'CNG cost',
         'supplier_payment' => 'Supplier payment',
+        'contract' => 'Contract',
+        'cng_unit' => 'CNG',
     ],
     'money_account_type' => [
         'cash' => 'Cash',
@@ -93,5 +96,11 @@ return [
     'discount_type' => [
         'flat' => 'Taka',
         'percent' => 'Percent',
+    ],
+    'contract_status' => [
+        'active' => 'Open',
+        'closed' => 'Closed',
+        'returned' => 'CNG returned',
+        'cancelled' => 'Deleted',
     ],
 ];

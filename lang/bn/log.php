@@ -53,4 +53,8 @@ return [
         'updated' => 'বদলানো হয়েছে: :type :name, :amount',
         'deleted' => 'মুছে ফেলা হয়েছে: :type :name, :amount',
     ],
+    'contract' => [
+        'below_cost' => 'কেনা দামের নিচে বিক্রি: :type :name, :amount',
+        'refused_below_cost' => 'সিএনজি :name কম দামে, :amount-এ বিক্রির চেষ্টা',
+    ],
 ];

@@ -5,7 +5,9 @@ namespace App\Providers;
 use App\Models\Brand;
 use App\Models\CngColor;
 use App\Models\CngModel;
+use App\Models\CngUnit;
 use App\Models\CngUnitCost;
+use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\DayClose;
 use App\Models\ExpenseCategory;
@@ -59,6 +61,8 @@ class AppServiceProvider extends ServiceProvider
             'customer' => Customer::class,
             'supplier' => Supplier::class,
             'purchase' => Purchase::class,
+            'cng_unit' => CngUnit::class,
+            'contract' => Contract::class,
             'supplier_payment' => SupplierPayment::class,
             'cng_unit_cost' => CngUnitCost::class,
             'day_close' => DayClose::class,

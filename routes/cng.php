@@ -1,13 +1,19 @@
 <?php
 
 use App\Livewire\Cng\BuyPage;
+use App\Livewire\Cng\ContractPage;
+use App\Livewire\Cng\ContractsPage;
 use App\Livewire\Cng\EditPurchasePage;
 use App\Livewire\Cng\EditUnitCostPage;
+use App\Livewire\Cng\SellPage;
 use App\Livewire\Cng\StockPage;
 use App\Livewire\Cng\UnitPage;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('cng')->name('cng.')->group(function () {
+    Route::livewire('/sell', SellPage::class)->name('sell');
+    Route::livewire('/contracts', ContractsPage::class)->name('contracts');
+    Route::livewire('/contracts/{contract}', ContractPage::class)->whereNumber('contract')->name('contracts.show');
     Route::livewire('/stock', StockPage::class)->name('stock');
     Route::livewire('/stock/{cngUnit}', UnitPage::class)->whereNumber('cngUnit')->name('stock.show');
 

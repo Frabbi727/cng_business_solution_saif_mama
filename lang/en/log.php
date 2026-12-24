@@ -53,4 +53,8 @@ return [
         'updated' => 'Changed: :type :name, :amount',
         'deleted' => 'Deleted: :type :name, :amount',
     ],
+    'contract' => [
+        'below_cost' => 'Sold below cost: :type :name, :amount',
+        'refused_below_cost' => 'Tried to sell CNG :name too cheaply, for :amount',
+    ],
 ];

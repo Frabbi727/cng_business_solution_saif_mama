@@ -86,5 +86,13 @@ return [
         'extra_paid_from' => 'খরচ দেওয়া হয়েছে',
         'paid_from' => 'টাকা দেওয়া হয়েছে',
         'chassis_no' => 'চেসিস নম্বর',
+        'customer' => 'কাস্টমার',
+        'cng' => 'সিএনজি',
+        'sale_price' => 'বিক্রির দাম',
+        'discount' => 'ছাড়',
+        'down_payment' => 'ডাউন পেমেন্ট',
+        'interest_total' => 'ইন্টারেস্ট',
+        'months' => 'কত মাস',
+        'first_due_date' => 'প্রথম কিস্তি',
     ],
 ];

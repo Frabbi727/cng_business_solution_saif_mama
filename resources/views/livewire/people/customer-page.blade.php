@@ -25,5 +25,6 @@
             </form>
         </x-card>
     @endif
+    <x-card :title="__('menu.cng_contracts')"><x-contract-list :$contracts :$sums /></x-card>
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

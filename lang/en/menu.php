@@ -23,4 +23,6 @@ return [
     'cng_buy' => 'Buy CNG',
     'cng_stock' => 'CNG stock',
     'money_pay' => 'Pay supplier',
+    'cng_sell' => 'Sell CNG',
+    'cng_contracts' => 'Contracts',
 ];

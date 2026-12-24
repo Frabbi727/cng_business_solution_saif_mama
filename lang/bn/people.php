@@ -35,4 +35,7 @@ return [
     'confirm_refund' => ':name-এর কাছ থেকে অগ্রিমের :amount ফেরত নিচ্ছেন?',
     'stays_as_advance' => ':amount অগ্রিম হিসেবে থাকবে।',
     'refund_above_advance' => 'সাপ্লায়ারের কাছে এত অগ্রিম নেই।',
+    'customer' => 'কাস্টমার',
+    'choose_customer' => 'কাস্টমার বেছে নিন।',
+    'choose_old_customer' => 'আগের কাস্টমার বেছে নিন',
 ];

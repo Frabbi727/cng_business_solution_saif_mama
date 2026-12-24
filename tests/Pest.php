@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Cng\BuyCng;
+use App\Actions\Cng\SellCng;
 use App\Actions\DocumentCorrection;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
@@ -9,6 +10,9 @@ use App\Enums\OperationType;
 use App\Models\Account;
 use App\Models\Brand;
 use App\Models\CngModel;
+use App\Models\CngUnit;
+use App\Models\Contract;
+use App\Models\Customer;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Purchase;
@@ -126,6 +130,29 @@ function buyCng(array $units, array $data = [], bool $acceptBelowZero = true): P
     $data['supplier_id'] ??= Supplier::factory()->create()->id;
 
     return app(BuyCng::class)->handle((string) Str::uuid(), purchaseForm($units, $data), $acceptBelowZero);
+}
+
+/**
+ * The sale of golden step 3 as typed: 5,00,000, down 2,00,000, interest 30,000, 12 months.
+ *
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function saleForm(CngUnit $unit, array $data = []): array
+{
+    return [...[
+        'date' => today()->toDateString(), 'cng_unit_id' => (string) $unit->id, 'customer_id' => $data['customer_id'] ?? (string) Customer::factory()->create()->id, 'new_customer' => null,
+        'sale_price' => '500000', 'discount_type' => '', 'discount_value' => '', 'down_payment' => '200000', 'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']],
+        'months' => '12', 'interest_rate' => '10', 'interest_total' => '30000', 'first_due_date' => today()->addMonthNoOverflow()->toDateString(), 'note' => '',
+    ], ...$data];
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function sellCng(CngUnit $unit, array $data = [], bool $acceptBelowCost = true): Contract
+{
+    return app(SellCng::class)->handle((string) Str::uuid(), saleForm($unit, $data), $acceptBelowCost);
 }
 
 /**

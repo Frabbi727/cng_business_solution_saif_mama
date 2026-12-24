@@ -86,5 +86,13 @@ return [
         'extra_paid_from' => 'other cost paid from',
         'paid_from' => 'paid from',
         'chassis_no' => 'chassis number',
+        'customer' => 'customer',
+        'cng' => 'CNG',
+        'sale_price' => 'sale price',
+        'discount' => 'discount',
+        'down_payment' => 'down payment',
+        'interest_total' => 'interest',
+        'months' => 'months',
+        'first_due_date' => 'first kisti',
     ],
 ];

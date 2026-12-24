@@ -6,6 +6,7 @@ use App\Enums\AccountCode;
 use App\Ledger\Document;
 use App\Models\Account;
 use App\Models\CngUnitCost;
+use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -93,6 +94,7 @@ class ReportService
             Purchase::class => ['supplier'],
             CngUnitCost::class => ['unit'],
             SupplierPayment::class => ['supplier'],
+            Contract::class => ['customer', 'unit'],
         ]);
     }
 

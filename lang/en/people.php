@@ -35,4 +35,7 @@ return [
     'confirm_refund' => 'Take back :amount of the advance from :name?',
     'stays_as_advance' => ':amount will stay as an advance.',
     'refund_above_advance' => 'This is more than the advance the supplier has.',
+    'customer' => 'Customer',
+    'choose_customer' => 'Choose a customer.',
+    'choose_old_customer' => 'Choose a customer we already have',
 ];

@@ -4,22 +4,80 @@ namespace App\Services;
 
 use App\Enums\UnitStatus;
 use App\Models\CngUnit;
+use App\Models\CngUnitCost;
+use App\Models\Contract;
 use App\Support\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Works out what a CNG cost and whether it is in stock, from everything that happened to it.
+ * Goes through everything that happened to a CNG in its original order, and saves what follows from it:
+ * what it cost, whether it is in stock, and the cost of each sale.
  */
 class UnitReplay
 {
+    public function __construct(private LedgerService $ledger) {}
+
+    /**
+     * @throws ValidationException when the days contradict each other
+     */
     public function run(CngUnit $unit): void
     {
         if ($unit->status === UnitStatus::Cancelled) {
             return;
         }
 
-        $unit->update([
-            'total_cost' => Money::sum([$unit->purchase_price, $unit->extra_share, ...$unit->costs()->standing()->pluck('amount')]),
-            'status' => UnitStatus::InStock,
-        ]);
+        $cost = Money::add($unit->purchase_price, $unit->extra_share);
+        $status = UnitStatus::InStock;
+        $notBefore = $unit->purchase?->date;
+        $latest = $notBefore;
+
+        foreach ($this->events($unit) as $event) {
+            $isSale = $event instanceof Contract;
+            $this->refuseWrongDay($event->date, $isSale ? $latest : $notBefore);
+
+            if ($status === UnitStatus::Sold) {
+                throw ValidationException::withMessages(['item' => $isSale ? __('cng.already_sold') : __('cng.cost_only_in_stock')]);
+            }
+
+            if ($isSale) {
+                $this->setSaleCost($event, $cost);
+                $status = UnitStatus::Sold;
+                $notBefore = $event->date;
+            } else {
+                $cost = Money::add($cost, $event->amount);
+            }
+
+            $latest = $latest === null || $event->date->greaterThan($latest) ? $event->date : $latest;
+        }
+
+        $unit->update(['total_cost' => $cost, 'status' => $status]);
+    }
+
+    /**
+     * @return Collection<int, CngUnitCost|Contract>
+     */
+    private function events(CngUnit $unit): Collection
+    {
+        return collect([
+            ...$unit->costs()->standing()->get(),
+            ...$unit->contracts()->standing()->get(),
+        ])->sortBy('sequence')->values();
+    }
+
+    private function refuseWrongDay(CarbonImmutable $date, ?CarbonImmutable $notBefore): void
+    {
+        if ($notBefore !== null && $date->lessThan($notBefore)) {
+            throw ValidationException::withMessages(['date' => __('cng.wrong_day_order', ['date' => $notBefore->format('d/m/Y')])]);
+        }
+    }
+
+    private function setSaleCost(Contract $contract, string $cost): void
+    {
+        if (Money::compare($contract->unit_cost, $cost) !== 0) {
+            $contract->update(['unit_cost' => $cost]);
+            $this->ledger->sync($contract);
+        }
     }
 }

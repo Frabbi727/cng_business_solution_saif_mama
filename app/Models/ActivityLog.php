@@ -22,7 +22,7 @@ class ActivityLog extends Model
     /** Fields that hold an enum value, and the texts that name it. */
     private const ENUM_FIELDS = ['role' => 'user_role', 'interest_mode' => 'interest_mode', 'used_for' => 'brand_use'];
 
-    private const MONEY_FIELDS = ['amount', 'fee', 'goods_total', 'extra_cost'];
+    private const MONEY_FIELDS = ['amount', 'fee', 'goods_total', 'extra_cost', 'sale_price', 'down_payment', 'interest_total'];
 
     protected $guarded = [];
 
@@ -95,7 +95,7 @@ class ActivityLog extends Model
             is_array($value) => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             $enumText !== null && Lang::has($enumText) => __($enumText),
             in_array($field, self::MONEY_FIELDS, true) => Money::format((string) $value),
-            $field === 'date' => CarbonImmutable::parse($value)->format('d/m/Y'),
+            $field === 'date' || $field === 'first_due_date' => CarbonImmutable::parse($value)->format('d/m/Y'),
             $field === 'locale' => SetLocale::LOCALES[$value] ?? $value,
             default => (string) $value,
         };
