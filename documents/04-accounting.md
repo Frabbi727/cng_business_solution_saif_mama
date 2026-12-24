@@ -1,0 +1,149 @@
+# 04. Accounting
+
+The owner never sees this. The agent must follow it exactly.
+
+## Accounts
+| Code | Name | Type |
+|---|---|---|
+| 1000+ | Cash, Bank, bKash (one per money account) | asset |
+| 1100 | Customer baki | asset |
+| 1200 | CNG stock | asset |
+| 1210 | Parts stock | asset |
+| 1300 | Staff advance | asset |
+| 1310 | Security deposit | asset |
+| 2000 | Supplier dena | liability |
+| 2100 | Interest not yet earned | liability |
+| 2200 | Unpaid bills | liability |
+| 3000 | Owner capital | equity |
+| 3100 | Owner drawings | equity |
+| 4000 | CNG sales | income |
+| 4010 | Parts sales | income |
+| 4100 | Interest income | income |
+| 4200 | Late fee and other income | income |
+| 5000 | CNG cost of sales | expense |
+| 5010 | Parts cost of sales | expense |
+| 6000+ | Shop expenses (one per category) | expense |
+| 6900 | Settlement loss (maf) | expense |
+| 6910 | Stock loss | expense |
+| 6920 | Cash short or over | expense |
+
+## Entries
+Skip any line whose amount is zero.
+
+| Event | Debit | Credit |
+|---|---|---|
+| Buy CNG or parts | Stock: goods + extra | Supplier dena: goods − paid now; Cash: paid now + extra |
+| Extra cost on an unsold unit | CNG stock | Cash |
+| Pay supplier | Supplier dena | Cash |
+| Sell CNG | Cash: down payment; Customer baki: principal + interest; CNG cost of sales | CNG sales: price; Interest not yet earned: interest; CNG stock: cost |
+| Receive kisti | Cash: amount; Interest not yet earned: interest part | Customer baki: amount; Interest income: interest part |
+| Maf on a contract | Interest not yet earned: interest part; Settlement loss: the rest | Customer baki: amount |
+| Late fee | Customer baki | Late fee income |
+| Sell parts | Customer baki: total; Parts cost of sales | Parts sales: total; Parts stock: cost |
+| Receive parts money (also at sale time) | Cash | Customer baki |
+| Maf on a parts sale | Settlement loss (parts) | Customer baki |
+| Stock damage or shortage | Stock loss | Parts stock |
+| Extra stock found | Parts stock | Stock loss |
+| Expense | Expense: full amount | Staff advance: advance used; Unpaid bills: the rest |
+| Pay expense (also when paid at once) | Unpaid bills | Cash |
+| Staff advance | Staff advance | Cash |
+| Owner takes money | Owner drawings | Cash |
+| Owner puts money in | Cash | Owner capital |
+| Security deposit paid / returned | Deposit / Cash | Cash / Deposit |
+| Move money | Receiving account | Giving account |
+| Cash short / over | Cash short or over / Cash | Cash / Cash short or over |
+
+Posting parts sales and expenses first as baki or unpaid, then posting the payment, means one path for paid, part paid and unpaid.
+
+## Contract maths
+Leave cancelled rows out of every sum.
+```
+due                = principal + interest_total + charges − payments − waivers
+interest_remaining = interest_total − payments.interest_part − waivers.interest_part
+```
+**Suggested interest**
+- per_year: principal × rate% × tenure_months ÷ 12
+- whole_contract: principal × rate%
+- Whatever amount the owner finally saves is the truth.
+
+**Payment split**: `interest_part = round(amount × interest_remaining ÷ due, 2)`. If the payment clears the due, take all of `interest_remaining`.
+
+**Maf split**: `interest_part = min(amount, interest_remaining)`; `loss_part = amount − interest_part`.
+
+**Settle** (received R, due D): post maf of D − R **first**, then the payment of R. Both share one `settlement_id`. Close the contract. R may be 0.
+
+A contract closes by itself when due reaches 0, and opens again if a cancellation makes due more than 0.
+
+**Schedule**: equal kisti rounded down to whole taka; the last one takes the difference. The rows must add up to the due.
+- Credits = payments + waivers − `schedule_base`. They cover the oldest kisti first. A kisti is overdue if its date has passed and it is not fully covered.
+- Reschedule: replace all rows with new rows for the current due, and set `schedule_base` to payments + waivers so far.
+- A late fee adds one row with its own due date.
+- Cancelling something older than the last reschedule can make credits negative. Then require a new reschedule.
+
+## Customer returns a CNG
+Due D, remaining interest I, agreed value V, refund to customer F.
+- Loss = D + F − I − V.
+- Debit CNG stock V, Interest not yet earned I, Settlement loss (if loss is positive).
+- Credit Customer baki D, Cash F, Late fee and other income (if loss is negative, its positive amount).
+- Contract becomes `returned`. The unit goes back to `in_stock` with `total_cost` = V.
+
+## Parts cost
+- Buying: add qty and value (including the share of extra cost, split by line value).
+- Selling: `cost = round(stock_value × qty ÷ qty_on_hand, 2)`. If selling the last of it, cost = all of `stock_value`.
+- CNG extra cost is split equally between units; the owner can change the split. The last unit takes the rounding difference.
+
+## Cancelling
+- Post a new entry with debit and credit swapped, `reverses_id` set, and the **original date**, so the old month's profit is corrected.
+- Mark the business row cancelled with a reason, and restore stock and unit status at the original cost.
+- Cancelling either half of a settlement cancels both.
+- Block, and explain why, when something later depends on it:
+  - Purchase: a CNG from it is sold or has extra costs, or parts stock would go below zero in qty or value.
+  - CNG extra cost: the unit is already sold.
+  - CNG sale: it has active payments, maf, charges or a return.
+  - Parts sale: it has active payments or maf.
+  - Expense: it has active payments.
+  - Contract return: the unit has been sold again.
+  - Anything on a contract that was returned: cancel the return first.
+- For something entered in one go (expense paid at once, parts sold for cash), offer one button that cancels payment and parent together.
+
+## Opening balances
+Entered once, on the start date, as one entry. Debit cash, stock, customer baki, staff advance and deposit. Credit supplier dena, unpaid bills and interest not yet earned. The difference goes to owner capital.
+- Old kisti customers become contracts with `is_opening` true, using today's remaining principal and interest. No sale or profit is posted.
+- Old parts baki becomes a `part_sales` row with `is_opening` true and no items.
+
+## Reports from journal lines
+- Profit for a period = income − expense accounts, grouped by `division`.
+- Use division `cng` for contracts, interest and CNG maf; `parts` for parts; the chosen division for expenses.
+- Cash = balance of each money account.
+
+## `accounts:check` must confirm
+1. Every entry balances.
+2. Sum of contract and parts-sale due = account 1100.
+3. Sum of `total_cost` of in-stock units = account 1200.
+4. Sum of `parts.stock_value` = account 1210.
+5. Sum of `interest_remaining` = account 2100. A returned contract counts as zero in checks 2 and 5.
+6. Sum of unpaid expenses = account 2200.
+7. Assets = liabilities + equity + profit.
+
+## Golden scenario
+Keep this as one automated test. All amounts in taka.
+
+| # | Event | Cash after |
+|---|---|---|
+| 1 | Opening cash 10,00,000 | 10,00,000 |
+| 2 | Buy a CNG for 4,40,000, pay 3,00,000 now, transport 10,000 cash. Unit cost 4,50,000 | 6,90,000 |
+| 3 | Sell it for 5,00,000, down 2,00,000, interest 30,000, 12 months. Baki 3,30,000, kisti 27,500 | 8,90,000 |
+| 4 | Receive 27,500. Interest part 2,500 | 9,17,500 |
+| 5 | Settle: baki 3,02,500, receive 2,82,500, maf 20,000. Interest part 7,500, loss 0 | 12,00,000 |
+| 6 | Buy 100 bottles of mobil at 500, cash | 11,50,000 |
+| 7 | Sell 40 at 650 = 26,000, receive 20,000, baki 6,000 | 11,70,000 |
+| 8 | Rent 15,000 paid | 11,55,000 |
+| 9 | Staff advance 3,000 | 11,52,000 |
+| 10 | Salary 12,000: advance used 3,000, cash 9,000 | 11,43,000 |
+| 11 | Electricity bill 4,000, unpaid | 11,43,000 |
+| 12 | Owner takes 10,000 | 11,33,000 |
+
+Expected result:
+- CNG profit 60,000 (50,000 + interest 10,000); parts profit 6,000; common expenses 31,000; **real profit 35,000**
+- Customer baki 6,000; parts stock 30,000; supplier dena 1,40,000; unpaid bills 4,000; interest not yet earned 0
+- Assets 11,69,000 = liabilities 1,44,000 + equity 10,25,000

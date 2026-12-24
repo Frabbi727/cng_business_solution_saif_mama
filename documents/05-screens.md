@@ -1,0 +1,81 @@
+# 05. Screens
+
+Built for a phone first. Large buttons, few fields, today's date already filled. Labels are in simple Bangla; the names below are Banglish so they are easy to match.
+
+## Menu
+Home, CNG, Parts, Customer, Supplier, Khoroch, Report, Settings
+
+## Home
+- Six buttons: Kinlam, Bechlam, Taka pelam, Taka dilam, Khoroch, Malik nilo
+- Today: sales, money received, money spent
+- Cash in hand and bank
+- Customer baki, supplier dena
+- Kisti due today and overdue, with a call button
+- Owner only: this month's real profit, and the shop's daily cost (this month's common expenses ÷ days in the month)
+- Reminder if fixed expenses for this month are not entered yet
+
+## Kinlam
+Choose CNG or Parts.
+- CNG: supplier, invoice, then one row per unit (brand, model, chassis, engine, price), transport and other cost, paid now
+- Parts: supplier, product, qty, price, extra cost, paid now
+
+## Bechlam: CNG
+1. Pick a unit by chassis number or model. Owner sees its cost.
+2. Pick or add a customer.
+3. Price, down payment, months, interest rate. Show at once: baki, interest (editable), total payable, monthly kisti, first date (editable).
+4. Save, then print the contract and schedule.
+
+Price = down payment means a cash sale. Hide the kisti fields.
+
+## Bechlam: Parts
+Search a product, qty, price (editable), received amount. Ask for a customer only if some baki remains.
+
+## Taka pelam
+Search a customer. Show every open contract and parts baki, each with overdue amount and an amount box. Save, then print or share the receipt.
+
+## Customer page
+Total baki, all contracts, parts baki, full payment history.
+
+## Contract page
+Top: vehicle, total payable, received, maf, **baki**. Below: schedule with paid, part paid, overdue. Then history.
+
+Buttons: Taka pelam, **Settle**, Maf, Date bodlao, Late fee, CNG ferot, Print
+
+**Settle box**
+```
+Baki              3,20,000
+Ekhon dilo       [3,00,000]
+Maf                 20,000   (calculated)
+Karon            [        ]
+Interest theke 20,000 | Loss 0
+[ Settle kore bondho korun ]
+```
+
+## Khoroch
+- This month's fixed list: each has **Dilam** and **Baki thaklo**
+- New expense: name, amount, for (CNG, Parts, Common; default Common), month, paid or unpaid
+- Staff: give advance; salary shows salary − advance = to pay now
+- Unpaid bills list with a pay button
+
+## Taka dilam
+Choose a supplier (shows dena) or an unpaid bill.
+
+## Report (owner only)
+1. **Lav**: CNG, parts, common expenses, real profit, by month or date range
+2. **Cash**: opening, in, out, closing, for each money account
+3. **Baki**: by customer, with overdue
+4. **Dena**: by supplier, and unpaid bills
+5. **Stock**: CNG units with cost; parts with qty, value and low stock
+6. **Khoroch**: by category
+7. **CNG lav**: profit per vehicle
+
+Accountant page, kept apart in Settings: trial balance, balance sheet, journal list, Excel export.
+
+## Settings
+Shop details, money accounts, interest mode, parts baki on or off, expense names, fixed expenses, staff, users, opening balances, daily cash count (counted amount against app amount; the difference is saved as cash short or over).
+
+## UI rules
+- Before saving anything that moves money, show one clear summary line.
+- Every transaction page has "Batil" (cancel), owner only, with a required reason.
+- Cancelled rows stay visible in history, struck through.
+- Errors say what to do. Example: "Stock-e ache 5 ta, 8 ta becha jabe na."
