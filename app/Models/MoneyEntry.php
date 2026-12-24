@@ -11,6 +11,7 @@ use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Money that is not a sale, purchase or expense: owner money, transfers, deposits and other income.
@@ -52,6 +53,32 @@ class MoneyEntry extends Model implements HasEntries
     public function toMoneyAccount(): BelongsTo
     {
         return $this->belongsTo(MoneyAccount::class);
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function canceller(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'cancelled_by');
+    }
+
+    /**
+     * @throws ValidationException
+     */
+    public function refuseIfCancelled(): void
+    {
+        if ($this->isCancelled()) {
+            throw ValidationException::withMessages(['item' => __('money.already_deleted')]);
+        }
     }
 
     public function isCancelled(): bool

@@ -33,5 +33,7 @@ return [
     ],
     'money_entry' => [
         'created' => ':type: :amount',
+        'updated' => ':type changed: :amount',
+        'deleted' => ':type deleted: :amount',
     ],
 ];

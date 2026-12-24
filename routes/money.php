@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Money\AccountsPage;
+use App\Livewire\Money\EditEntryPage;
 use App\Livewire\Money\EntriesPage;
 use App\Livewire\Money\OwnerMoneyPage;
 use App\Livewire\Money\StatementPage;
@@ -11,6 +12,7 @@ Route::middleware('can:owner')->prefix('money')->name('money.')->group(function 
     Route::livewire('/accounts', AccountsPage::class)->name('accounts');
     Route::livewire('/accounts/{moneyAccount}', StatementPage::class)->whereNumber('moneyAccount')->name('accounts.statement');
     Route::livewire('/entries', EntriesPage::class)->name('entries');
+    Route::livewire('/entries/{moneyEntry}', EditEntryPage::class)->whereNumber('moneyEntry')->name('entries.edit');
     Route::livewire('/owner', OwnerMoneyPage::class)->name('owner');
     Route::livewire('/transfer', TransferPage::class)->name('transfer');
 });

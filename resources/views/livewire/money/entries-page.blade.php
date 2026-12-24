@@ -24,7 +24,7 @@
                     <li wire:key="entry-{{ $entry->id }}" @class(['grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 py-3 sm:grid-cols-[7rem_1fr_auto] sm:items-center', 'text-mute line-through' => $entry->isCancelled()])>
                         <time datetime="{{ $entry->date->toDateString() }}" class="text-sm text-mute">{{ $entry->date->format('d/m/Y') }}</time>
                         <div class="order-last col-span-2 min-w-0 sm:order-none sm:col-span-1">
-                            <p class="font-medium">{{ $entry->entryTitle() }}</p>
+                            <a href="{{ route('money.entries.edit', $entry) }}" class="font-medium text-brand-dark underline">{{ $entry->entryTitle() }}</a>
                             <p class="text-sm break-words text-mute">{{ $entry->entryDetail() }}</p>
                         </div>
                         <p class="text-right font-semibold tabular-nums">{{ App\Support\Money::format($entry->amount) }}</p>

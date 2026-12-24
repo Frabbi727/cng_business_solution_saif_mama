@@ -33,5 +33,7 @@ return [
     ],
     'money_entry' => [
         'created' => ':type: :amount',
+        'updated' => ':type বদলানো হয়েছে: :amount',
+        'deleted' => ':type মুছে ফেলা হয়েছে: :amount',
     ],
 ];
