@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Brand;
 use App\Models\CngColor;
 use App\Models\CngModel;
+use App\Models\DayClose;
 use App\Models\ExpenseCategory;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
@@ -43,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
             'cng_color' => CngColor::class,
             'cng_model' => CngModel::class,
             'expense_category' => ExpenseCategory::class,
+            'day_close' => DayClose::class,
             'money_account' => MoneyAccount::class,
             'money_entry' => MoneyEntry::class,
             'part_category' => PartCategory::class,

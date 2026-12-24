@@ -36,4 +36,9 @@ return [
         'updated' => ':type বদলানো হয়েছে: :amount',
         'deleted' => ':type মুছে ফেলা হয়েছে: :amount',
     ],
+    'day_close' => [
+        'closed' => 'দিন বন্ধ: :date',
+        'reopened' => 'দিন আবার খোলা: :date',
+        'corrected' => 'বদলের কারণে দিন শেষের হিসাব ঠিক হয়েছে: :date',
+    ],
 ];

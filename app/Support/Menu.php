@@ -28,7 +28,7 @@ class Menu
                 'icon' => $item['key'],
                 'route' => $item['route'] ?? null,
                 'children' => array_map(
-                    fn (string $route): array => ['label' => __('menu.'.str_replace('.', '_', $route)), 'route' => $route],
+                    fn (string $route): array => ['label' => __('menu.'.str_replace(['.', '-'], '_', $route)), 'route' => $route],
                     $item['children'] ?? [],
                 ),
             ];
@@ -44,7 +44,7 @@ class Menu
     {
         return [
             ['key' => 'home', 'owner' => false, 'route' => 'home'],
-            ['key' => 'money', 'owner' => true, 'children' => ['money.owner', 'money.transfer', 'money.entries', 'money.accounts']],
+            ['key' => 'money', 'owner' => true, 'children' => ['money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts']],
             ['key' => 'activity', 'owner' => true, 'route' => 'activity'],
             ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.lists', 'settings.users', 'settings.money']],
         ];

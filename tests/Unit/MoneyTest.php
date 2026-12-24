@@ -30,3 +30,7 @@ it('calculates without rounding mistakes', function () {
         ->and(Money::sum(['0.10', '0.20', '-0.05']))->toBe('0.25')
         ->and(Money::sum([]))->toBe('0.00');
 });
+
+it('can also read zero, for a count or a charge', function (string $typed, ?string $expected) {
+    expect(Money::parseOrZero($typed))->toBe($expected);
+})->with([['0', '0.00'], ['০', '0.00'], ['0.00', '0.00'], ['12.5', '12.50'], ['', null], ['-1', null], ['0.001', null]]);

@@ -14,6 +14,16 @@ class Money
      */
     public static function parse(string $typed): ?string
     {
+        $amount = self::parseOrZero($typed);
+
+        return $amount === null || self::isZero($amount) ? null : $amount;
+    }
+
+    /**
+     * Read a typed amount that may be zero, such as a count or a charge.
+     */
+    public static function parseOrZero(string $typed): ?string
+    {
         $amount = str_replace([',', '৳', ' '], '', strtr(trim($typed), self::BANGLA_DIGITS));
 
         if (preg_match('/^\d+(\.\d{1,2})?$/D', $amount) !== 1) {
@@ -22,7 +32,7 @@ class Money
 
         $amount = bcadd($amount, '0', 2);
 
-        return self::isZero($amount) || strlen($amount) > 15 ? null : $amount;
+        return strlen($amount) > 15 ? null : $amount;
     }
 
     public static function add(string $a, string $b): string

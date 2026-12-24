@@ -55,6 +55,7 @@ return [
         'user' => 'ইউজার',
         'money_account' => 'টাকার অ্যাকাউন্ট',
         'money_entry' => 'টাকার হিসাব',
+        'day_close' => 'দিন শেষের হিসাব',
     ],
     'money_account_type' => [
         'cash' => 'ক্যাশ',

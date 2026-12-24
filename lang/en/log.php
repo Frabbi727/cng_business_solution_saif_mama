@@ -36,4 +36,9 @@ return [
         'updated' => ':type changed: :amount',
         'deleted' => ':type deleted: :amount',
     ],
+    'day_close' => [
+        'closed' => 'Day closed: :date',
+        'reopened' => 'Day opened again: :date',
+        'corrected' => 'Day close corrected after a change: :date',
+    ],
 ];

@@ -3,6 +3,7 @@
 namespace App\Livewire\Concerns;
 
 use App\Enums\DatePreset;
+use App\Support\Day;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,8 +92,8 @@ trait WithFilters
             return $days;
         }
 
-        $from = $this->parseDay($this->from);
-        $to = $this->parseDay($this->to);
+        $from = Day::parse($this->from);
+        $to = Day::parse($this->to);
 
         if ($from === null || $to === null) {
             $this->dateError = __('filters.wrong_date');
@@ -101,14 +102,5 @@ trait WithFilters
         }
 
         return $this->dateError === null ? [$from, $to] : null;
-    }
-
-    private function parseDay(string $day): ?CarbonImmutable
-    {
-        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $day, $parts) !== 1 || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
-            return null;
-        }
-
-        return CarbonImmutable::parse($day);
     }
 }

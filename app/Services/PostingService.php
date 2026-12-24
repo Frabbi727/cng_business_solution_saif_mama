@@ -17,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  */
 class PostingService
 {
-    public function __construct(private LedgerService $ledger, private MoneyWarnings $warnings) {}
+    public function __construct(private LedgerService $ledger, private MoneyWarnings $warnings, private DayCloseService $days) {}
 
     /**
      * Call it inside an operation. The row must have a "date".
@@ -33,6 +33,7 @@ class PostingService
         $before = $this->warnings->dayEnds($from);
         $source->save();
         $this->ledger->sync($source);
+        $this->days->recalculateFrom($from);
 
         $this->refuseNegativeDeposit();
 

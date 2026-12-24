@@ -8,6 +8,7 @@ use App\Models\MoneyEntry;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
@@ -49,7 +50,30 @@ class ReportService
             'closing' => Money::sub(Money::add($opening, $in), $out),
             'rows' => JournalLine::query()->fromSub($lines, 'journal_lines')
                 ->withCasts(['date' => 'immutable_date'])
-                ->with(['entry.source' => fn (MorphTo $source) => $source->morphWith([MoneyEntry::class => ['moneyAccount', 'toMoneyAccount']])]),
+                ->with(['entry.source' => $this->loadSources(...)]),
         ];
+    }
+
+    /**
+     * Everything that came into or went out of any money account on a day, newest first, without the day close itself.
+     *
+     * @return Collection<int, JournalLine>
+     */
+    public function movementsOn(CarbonImmutable $day): Collection
+    {
+        return JournalLine::query()
+            ->whereIn('account_id', MoneyAccount::query()->select('account_id'))
+            ->whereHas('entry', fn (Builder $entry) => $entry->live()->where('date', $day->toDateString())->where('event', '<>', 'day_close'))
+            ->with(['account', 'entry.source' => $this->loadSources(...)])
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
+     * Load what each kind of document needs to describe itself.
+     */
+    private function loadSources(MorphTo $source): void
+    {
+        $source->morphWith([MoneyEntry::class => ['moneyAccount', 'toMoneyAccount']]);
     }
 }

@@ -89,6 +89,9 @@ class ActivityLog extends Model
         return match (true) {
             $value === null, $value === '' => __('common.none'),
             is_bool($value) => __($value ? 'common.yes' : 'common.no'),
+            $field === 'counts' && is_array($value) => collect($value)->map(fn (array $count): string => __('money.count_line', [
+                'name' => $count['name'], 'expected' => Money::format($count['expected']), 'counted' => Money::format($count['counted']), 'difference' => DayCloseCount::inWords($count['difference']),
+            ]))->join('; '),
             is_array($value) => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             $enumText !== null && Lang::has($enumText) => __($enumText),
             in_array($field, self::MONEY_FIELDS, true) => Money::format((string) $value),

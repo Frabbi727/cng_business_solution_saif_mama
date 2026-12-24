@@ -11,8 +11,8 @@ use App\Services\ActivityLogger;
 use App\Services\OperationRunner;
 use App\Services\PostingService;
 use App\Support\BanglaText;
+use App\Support\Day;
 use App\Support\Money;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -61,11 +61,11 @@ class RecordMoneyEntry
 
         $clean = [
             'type' => $type,
-            'date' => $this->day((string) ($data['date'] ?? '')),
+            'date' => Day::parse((string) ($data['date'] ?? '')),
             'money_account_id' => $this->accountId($data['money_account_id'] ?? null, $existing?->money_account_id),
             'to_money_account_id' => $isTransfer ? $this->accountId($data['to_money_account_id'] ?? null, $existing?->to_money_account_id) : null,
             'amount' => Money::parse((string) ($data['amount'] ?? '')),
-            'fee' => ! $isTransfer || preg_match('/^[0০]*([.][0০]{0,2})?$/uD', $typedFee) === 1 ? '0.00' : Money::parse($typedFee),
+            'fee' => ! $isTransfer || $typedFee === '' ? '0.00' : Money::parseOrZero($typedFee),
             'note' => $note === '' ? null : $note,
         ];
 
@@ -100,15 +100,6 @@ class RecordMoneyEntry
         }
 
         return $clean;
-    }
-
-    private function day(string $typed): ?CarbonImmutable
-    {
-        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $typed, $parts) !== 1 || ! checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
-            return null;
-        }
-
-        return CarbonImmutable::parse($typed);
     }
 
     private function accountId(mixed $id, ?int $current): ?int

@@ -11,7 +11,7 @@
         @if ($preview['belowZero'])
             <p role="alert" class="mt-3 rounded-lg bg-act-pay/10 px-4 py-3 font-medium text-act-pay">{{ __('money.preview_below_zero', ['accounts' => implode(', ', $preview['belowZero'])]) }}</p>
         @endif
-        @if ($preview['balances'] || $preview['profits'])
+        @if ($preview['balances'] || $preview['profits'] || $preview['closes'])
             <table class="mt-4 w-full text-left">
                 <thead class="text-sm text-mute">
                     <tr><th class="pb-1 font-medium">{{ __('money.what_changes') }}</th><th class="pb-1 text-right font-medium">{{ __('money.now') }}</th><th class="pb-1 text-right font-medium">{{ __('money.after') }}</th></tr>
@@ -22,6 +22,9 @@
                     @endforeach
                     @foreach ($preview['profits'] as $row)
                         <tr class="border-t border-line align-top"><th scope="row" class="py-2 pr-3 font-medium">{{ __('money.profit_of', ['month' => Carbon\CarbonImmutable::parse($row['month'].'-01')->format('m/Y')]) }}</th><td class="py-2 pl-2 text-right tabular-nums">{{ App\Support\Money::format($row['before']) }}</td><td class="py-2 pl-2 text-right font-semibold tabular-nums">{{ App\Support\Money::format($row['after']) }}</td></tr>
+                    @endforeach
+                    @foreach ($preview['closes'] as $row)
+                        <tr class="border-t border-line align-top"><th scope="row" class="py-2 pr-3 font-medium break-words">{{ __('money.close_of', ['date' => Carbon\CarbonImmutable::parse($row['date'])->format('d/m/Y'), 'name' => $row['name']]) }}</th><td class="py-2 pl-2 text-right tabular-nums">{{ App\Models\DayCloseCount::inWords($row['before']) }}</td><td class="py-2 pl-2 text-right font-semibold tabular-nums">{{ App\Models\DayCloseCount::inWords($row['after']) }}</td></tr>
                     @endforeach
                 </tbody>
             </table>

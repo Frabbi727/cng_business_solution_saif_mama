@@ -7,6 +7,7 @@ use App\Enums\MoneyEntryType;
 use App\Exceptions\BelowZeroException;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
+use App\Services\DayCloseService;
 use App\Support\Money;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
@@ -44,7 +45,9 @@ trait RecordsMoneyEntry
         $data = $this->withFormErrors(fn (): array => app(RecordMoneyEntry::class)->validate($this->form));
         $names = MoneyAccount::query()->pluck('name', 'id');
 
-        $this->askToConfirm(__($data['type']->confirmKey(), [
+        $missed = app(DayCloseService::class)->isClosed($data['date']) ? __('money.missed_before_count').' ' : '';
+
+        $this->askToConfirm($missed.__($data['type']->confirmKey(), [
             'amount' => Money::format($data['amount']),
             'fee' => Money::format($data['fee']),
             'account' => $names[$data['money_account_id']],

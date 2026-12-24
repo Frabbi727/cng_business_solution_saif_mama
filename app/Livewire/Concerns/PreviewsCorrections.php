@@ -12,7 +12,7 @@ use Livewire\Attributes\Locked;
  */
 trait PreviewsCorrections
 {
-    /** @var array{balances: list<array<string, string>>, profits: list<array<string, string>>, belowZero: list<string>, lastOperationId: int}|null */
+    /** @var array{balances: list<array<string, string>>, profits: list<array<string, string>>, belowZero: list<string>, closes: list<array<string, string>>, lastOperationId: int}|null */
     #[Locked]
     public ?array $preview = null;
 

@@ -15,4 +15,5 @@ return [
     'money_owner' => 'Owner money',
     'money_transfer' => 'Move money',
     'money_entries' => 'All entries',
+    'money_day_close' => 'Close the day',
 ];

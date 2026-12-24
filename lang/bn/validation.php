@@ -74,5 +74,6 @@ return [
         'note' => 'নোট',
         'money_account' => 'অ্যাকাউন্ট',
         'to_money_account' => 'যে অ্যাকাউন্টে গেল',
+        'counts' => 'গোনা টাকা',
     ],
 ];

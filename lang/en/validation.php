@@ -74,5 +74,6 @@ return [
         'note' => 'note',
         'money_account' => 'account',
         'to_money_account' => 'to account',
+        'counts' => 'count',
     ],
 ];

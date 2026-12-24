@@ -15,4 +15,5 @@ return [
     'money_owner' => 'মালিকের টাকা',
     'money_transfer' => 'টাকা সরানো',
     'money_entries' => 'সব হিসাব',
+    'money_day_close' => 'দিন শেষের হিসাব',
 ];

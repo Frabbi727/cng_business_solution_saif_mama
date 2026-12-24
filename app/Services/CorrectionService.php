@@ -7,6 +7,7 @@ use App\Enums\AccountType;
 use App\Enums\OperationType;
 use App\Exceptions\StalePreviewException;
 use App\Models\Account;
+use App\Models\DayCloseCount;
 use App\Models\Operation;
 use App\Support\BanglaText;
 use App\Support\CorrectionPreview;
@@ -37,7 +38,7 @@ class CorrectionService
             OperationRunner::lock();
             $lastOperationId = $this->lastOperationId();
             $firstDay = CarbonImmutable::create(1900);
-            [$balances, $profits, $dayEnds] = [$this->balances(), $this->profits(), $this->warnings->dayEnds($firstDay)];
+            [$balances, $profits, $dayEnds, $closes] = [$this->balances(), $this->profits(), $this->warnings->dayEnds($firstDay), $this->closes()];
 
             $this->operations->run((string) Str::uuid(), $type, $work);
 
@@ -45,6 +46,7 @@ class CorrectionService
                 $this->changedBalances($balances, $this->balances()),
                 $this->changedProfits($profits, $this->profits()),
                 $this->warnings->newlyBelowZero($dayEnds, $this->warnings->dayEnds($firstDay)),
+                $this->changedCloses($closes, $this->closes()),
                 $lastOperationId,
             );
         } finally {
@@ -86,7 +88,10 @@ class CorrectionService
         return $reason;
     }
 
-    private function lastOperationId(int $except = 0): int
+    /**
+     * The newest operation, to tell whether anything was saved since a page was shown.
+     */
+    public function lastOperationId(int $except = 0): int
     {
         return (int) Operation::query()->whereKeyNot($except)->max('id');
     }
@@ -151,5 +156,32 @@ class CorrectionService
         ], $months);
 
         return array_values(array_filter($rows, fn (array $row): bool => $row['before'] !== $row['after']));
+    }
+
+    /**
+     * @return array<int, array{date: string, name: string, difference: string}>
+     */
+    private function closes(): array
+    {
+        return DayCloseCount::query()->with(['dayClose', 'moneyAccount'])
+            ->whereHas('dayClose', fn ($close) => $close->standing())
+            ->orderBy('day_close_id')->orderBy('money_account_id')->get()
+            ->mapWithKeys(fn (DayCloseCount $count): array => [$count->id => [
+                'date' => $count->dayClose->date->toDateString(), 'name' => $count->moneyAccount->name, 'difference' => $count->difference,
+            ]])->all();
+    }
+
+    /**
+     * @param  array<int, array{date: string, name: string, difference: string}>  $before
+     * @param  array<int, array{date: string, name: string, difference: string}>  $after
+     * @return list<array{date: string, name: string, before: string, after: string}>
+     */
+    private function changedCloses(array $before, array $after): array
+    {
+        $changed = array_filter($after, fn (array $close, int $id): bool => $close['difference'] !== $before[$id]['difference'], ARRAY_FILTER_USE_BOTH);
+
+        return array_values(array_map(fn (array $close, int $id): array => [
+            'date' => $close['date'], 'name' => $close['name'], 'before' => $before[$id]['difference'], 'after' => $close['difference'],
+        ], $changed, array_keys($changed)));
     }
 }
