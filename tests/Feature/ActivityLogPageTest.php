@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -156,7 +157,7 @@ it('shows old and new values, reason and device in plain words', function () {
     ]);
 
     Livewire::test(ActivityLogPage::class)
-        ->assertSeeInOrder([__('validation.attributes.role'), __('enums.user_role.salesman'), __('enums.user_role.super_admin')])
+        ->assertSeeInOrder([Str::ucfirst(__('validation.attributes.role')), __('enums.user_role.salesman'), __('enums.user_role.super_admin')])
         ->assertSeeInOrder([__('common.yes'), __('common.no')])
         ->assertSee('Promotion')->assertSee('10.1.2.3')->assertSee('Test Phone')->assertSee('25/12/2026')
         ->assertDontSeeHtml('<b>Karim</b>');

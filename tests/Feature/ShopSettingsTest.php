@@ -161,3 +161,11 @@ it('stops a page the owner left open after they lose the role', function () {
 it('keeps exactly one settings row', function () {
     expect(fn () => DB::table('shop_settings')->insert(['id' => 2, 'name' => 'Second', 'interest_mode' => 'per_year']))->toThrow(QueryException::class);
 });
+
+it('links the logo from whatever address the app was opened with', function () {
+    Storage::forgetDisk('public');
+    config(['app.url' => 'http://somewhere-else.test']);
+
+    $settings = ShopSetting::current()->forceFill(['logo_path' => 'logos/a.webp']);
+    expect($settings->logoUrl())->toBe('/storage/logos/a.webp');
+});

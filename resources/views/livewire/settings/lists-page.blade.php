@@ -1,5 +1,5 @@
 <div class="flex flex-col gap-4">
-    <div class="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="{{ __('menu.settings_lists') }}">
+    <div class="flex flex-wrap gap-2" role="group" aria-label="{{ __('menu.settings_lists') }}">
         @foreach (App\Enums\ListType::cases() as $choice)
             <button type="button" wire:key="tab-{{ $choice->value }}" wire:click="$set('tab', '{{ $choice->value }}')" aria-pressed="{{ $list === $choice ? 'true' : 'false' }}"
                 class="min-h-11 shrink-0 rounded-full border border-line bg-white px-4 font-medium aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white">{{ $choice->label() }}</button>

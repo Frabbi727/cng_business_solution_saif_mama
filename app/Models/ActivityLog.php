@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Str;
 
 /**
  * Append-only. The database refuses updates and deletes.
@@ -70,7 +71,7 @@ class ActivityLog extends Model
     public function changes(): array
     {
         return array_map(fn (string $field): array => [
-            'label' => Lang::has("validation.attributes.{$field}") ? __("validation.attributes.{$field}") : $field,
+            'label' => Lang::has("validation.attributes.{$field}") ? Str::ucfirst(__("validation.attributes.{$field}")) : $field,
             'old' => $this->readable($field, $this->old_values[$field] ?? null),
             'new' => $this->readable($field, $this->new_values[$field] ?? null),
         ], array_keys($this->old_values + $this->new_values));
