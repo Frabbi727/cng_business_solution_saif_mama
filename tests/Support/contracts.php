@@ -126,3 +126,26 @@ function correctionOf(string $step): string
         'fee' => CorrectContractAdjustment::class, 'settle' => CorrectContractAdjustment::class, 'dates' => CorrectContractReschedule::class, 'return' => CorrectContractReturn::class,
     ][$step];
 }
+
+/**
+ * Enter one step wrong, correct it, and expect everything to be as if it had been entered right.
+ *
+ * @param  array<string, mixed>  $wrong
+ * @param  string  $end  settle or return
+ */
+function expectCorrectedLikeRight(TestCase $test, string $step, array $wrong, string $end): void
+{
+    $right = [...$test->steps, $end === 'settle' ? 'return' : 'settle' => null];
+    $clean = pictureOf($right);
+    $lines = fn (array $data): array => array_map(fn (mixed $value): mixed => $value === 'bank' ? [['money_account_id' => $test->bank->id, 'amount' => '']] : $value, $data);
+    $wrong = match (true) {
+        isset($wrong['customer_id']) => ['customer_id' => (string) $test->customers[1]->id],
+        isset($wrong['cng_unit_id']) => ['cng_unit_id' => (string) $test->units[1]->id],
+        default => $lines($wrong),
+    };
+    $saved = enterSteps([...$right, $step => [...$right[$step], ...$wrong]]);
+    expect(wholePicture())->not->toBe($clean);
+
+    correctDocument(correctionOf($step), $saved[$step], $right[$step]);
+    expect(wholePicture())->toBe($clean);
+}

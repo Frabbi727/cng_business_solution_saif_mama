@@ -52,6 +52,7 @@ return [
         'created' => 'Added: :type :name, :amount',
         'updated' => 'Changed: :type :name, :amount',
         'deleted' => 'Deleted: :type :name, :amount',
+        'printed' => 'Printed :type :name, :amount',
     ],
     'contract' => [
         'below_cost' => 'Sold below cost: :type :name, :amount',

@@ -28,6 +28,47 @@
             <x-button class="mt-4" :href="route('money.owner')">{{ __('enums.money_entry_type.owner_out') }}</x-button>
         </x-card>
     @endif
+    @if ($day)
+        <x-card :title="__('home.today')">
+            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+                <x-amount :label="__('home.sales')" :value="$day['sales']" class="text-xl" />
+                <x-amount :label="__('home.money_in')" :value="$day['in']" class="text-xl" />
+                <x-amount :label="__('home.money_out')" :value="$day['out']" class="text-xl" />
+                <x-amount :label="__('people.total_baki')" :value="$baki" class="text-xl" />
+                <x-amount :label="__('home.dena')" :value="$dena" class="text-xl" />
+            </dl>
+        </x-card>
+    @endif
+    @if ($toCollect)
+        <x-card :title="__('home.kisti_to_collect')">
+            <ul class="divide-y divide-line">
+                @foreach ($toCollect as $id => $row)
+                    @php($contract = $contracts[$id])
+                    <li wire:key="collect-{{ $id }}" class="flex flex-wrap items-center justify-between gap-3 py-3">
+                        <div class="min-w-0">
+                            <a href="{{ route('cng.contracts.show', $contract) }}" class="font-medium break-words text-brand-dark underline">{{ $contract->customer->name }}, {{ $contract->contract_no }}</a>
+                            @unless (App\Support\Money::isZero($row['overdue']))<p class="text-act-pay">{{ __('cng.overdue') }} <span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($row['overdue']) }}</span>, {{ Carbon\CarbonImmutable::parse($row['since'])->format('d/m/Y') }}</p>@endunless
+                            @unless (App\Support\Money::isZero($row['today']))<p>{{ __('cng.due_today') }} <span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($row['today']) }}</span></p>@endunless
+                        </div>
+                        <div class="flex gap-2">
+                            <x-button variant="plain" href="tel:{{ $contract->customer->phone }}">{{ __('home.call') }}</x-button>
+                            <x-button :href="route('money.receive', ['customer' => $contract->customer_id])">{{ __('menu.money_receive') }}</x-button>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+            @if ($toCollectCount > count($toCollect))<x-button variant="plain" class="mt-3" :href="route('cng.contracts', ['status' => 'overdue'])">{{ __('home.see_all', ['count' => $toCollectCount]) }}</x-button>@endif
+        </x-card>
+    @endif
+    @if ($belowCost->isNotEmpty())
+        <x-card :title="__('home.below_cost')">
+            <ul class="divide-y divide-line">
+                @foreach ($belowCost as $contract)
+                    <li wire:key="below-{{ $contract->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('cng.contracts.show', $contract) }}" class="min-w-0 break-words text-brand-dark underline">{{ $contract->contract_no }}, {{ $contract->customer->name }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($contract->netPrice()) }}</span></li>
+                @endforeach
+            </ul>
+        </x-card>
+    @endif
     <x-card :title="$pages->isEmpty() ? null : __('common.shortcuts')">
         @if ($pages->isEmpty())
             <x-empty>{{ __('common.nothing_yet') }}</x-empty>

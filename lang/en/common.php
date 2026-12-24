@@ -16,4 +16,6 @@ return [
     'no' => 'No',
     'none' => 'None',
     'choose' => 'Choose',
+    'print' => 'Print',
+    'back' => 'Back',
 ];

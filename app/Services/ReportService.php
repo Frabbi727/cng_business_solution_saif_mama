@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\AccountCode;
+use App\Enums\MoneyEntryType;
 use App\Ledger\Document;
 use App\Models\Account;
 use App\Models\CngUnitCost;
@@ -84,6 +85,22 @@ class ReportService
             ->with(['account', 'entry.source' => $this->loadSources(...)])
             ->orderByDesc('id')
             ->get();
+    }
+
+    /**
+     * Sales, money received and money paid on a day. Moving money between own accounts is neither.
+     *
+     * @return array{sales: string, in: string, out: string}
+     */
+    public function dayTotals(CarbonImmutable $day): array
+    {
+        $moves = $this->movementsOn($day)->reject(fn (JournalLine $line): bool => $line->entry->source instanceof MoneyEntry && $line->entry->source->type === MoneyEntryType::Transfer);
+
+        return [
+            'sales' => Money::add((string) Contract::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(sale_price - discount_amount), 0)::text as total')->value('total'), '0'),
+            'in' => Money::sum($moves->pluck('debit')),
+            'out' => Money::sum($moves->pluck('credit')),
+        ];
     }
 
     /**

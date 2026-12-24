@@ -44,4 +44,9 @@ return [
     'contract_not_open' => 'This contract is not open any more. Look again.',
     'above_baki' => 'The baki is only :due.',
     'confirm_receive' => 'Receive :amount from :name?',
+    'money_receipt' => 'Money receipt',
+    'print_receipt' => 'Print receipt',
+    'baki_on' => 'Baki on :date',
+    'baki_added' => 'Baki added',
+    'baki_paid' => 'Paid or forgiven',
 ];

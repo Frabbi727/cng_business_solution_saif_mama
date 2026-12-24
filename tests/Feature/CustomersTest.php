@@ -103,7 +103,7 @@ it('changes a customer and logs what changed', function () {
 it('deletes a customer nothing uses, and only switches off one that is used', function () {
     $unused = app(SaveCustomer::class)->handle(customerForm());
     $used = app(SaveCustomer::class)->handle(customerForm(['name' => 'Karim', 'phone' => '01811000002', 'nid' => '9999999999']));
-    postParty(customerId: $used->id);
+    sellCng(buyCng([cngRow()])->units->sole(), ['customer_id' => (string) $used->id, 'sale_price' => '2000', 'down_payment' => '500']);
 
     Livewire::test(CustomerPage::class, ['customer' => $unused])->call('askToDelete')->confirmNow()->assertRedirect(route('people.customers'));
     expect($unused->fresh())->toBeNull();

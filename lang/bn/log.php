@@ -52,6 +52,7 @@ return [
         'created' => 'যোগ হয়েছে: :type :name, :amount',
         'updated' => 'বদলানো হয়েছে: :type :name, :amount',
         'deleted' => 'মুছে ফেলা হয়েছে: :type :name, :amount',
+        'printed' => ':type :name প্রিন্ট করা হলো, :amount',
     ],
     'contract' => [
         'below_cost' => 'কেনা দামের নিচে বিক্রি: :type :name, :amount',

@@ -7,6 +7,7 @@ use App\Livewire\Concerns\SavesCustomerForm;
 use App\Models\Customer;
 use App\Services\ContractCalculator;
 use App\Services\LedgerService;
+use App\Services\ReportService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
@@ -46,12 +47,13 @@ class CustomerPage extends Component
         return array_keys(self::EMPTY_CUSTOMER);
     }
 
-    public function render(LedgerService $ledger, ContractCalculator $calculator): View
+    public function render(LedgerService $ledger, ContractCalculator $calculator, ReportService $reports): View
     {
         $contracts = $this->customer->contracts()->with(['customer', 'unit.brand', 'unit.cngModel', 'unit.color'])->orderByDesc('id')->get();
 
         return view('livewire.people.customer-page', [
             'baki' => $ledger->customerBalance($this->customer),
+            'history' => $reports->partyHistory($this->customer),
             'contracts' => $contracts,
             'sums' => $calculator->sums($contracts->modelKeys()),
         ])->title($this->customer->name);

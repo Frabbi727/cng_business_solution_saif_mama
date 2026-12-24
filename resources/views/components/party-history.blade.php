@@ -1,0 +1,28 @@
+{{-- Everything with one customer or supplier, with the balance after each. Only the owner gets links to correct it. --}}
+@props(['history', 'added', 'taken'])
+<x-card :title="__('people.history')">
+    @if ($history->isEmpty())
+        <x-empty>{{ __('filters.no_rows') }}</x-empty>
+    @else
+        <ul class="divide-y divide-line">
+            @foreach ($history as $row)
+                <li wire:key="history-{{ $row->id }}" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
+                    <div class="min-w-0">
+                        <time datetime="{{ $row->date }}" class="text-sm text-mute">{{ Carbon\CarbonImmutable::parse($row->date)->format('d/m/Y') }}</time>
+                        @can('owner')
+                            <a href="{{ $row->source->correctionUrl() }}" class="block font-medium break-words text-brand-dark underline">{{ $row->source->entryTitle() }}</a>
+                        @else
+                            <p class="font-medium break-words">{{ $row->source->entryTitle() }}</p>
+                        @endcan
+                    </div>
+                    <div class="flex flex-wrap justify-end gap-x-6 gap-y-1 text-right">
+                        @unless (App\Support\Money::isZero($row->added))<p class="whitespace-nowrap tabular-nums"><span class="text-sm text-mute">{{ $added }}</span> {{ App\Support\Money::format($row->added) }}</p>@endunless
+                        @unless (App\Support\Money::isZero($row->taken))<p class="whitespace-nowrap tabular-nums"><span class="text-sm text-mute">{{ $taken }}</span> {{ App\Support\Money::format($row->taken) }}</p>@endunless
+                        <x-party-balance :balance="$row->balance" />
+                    </div>
+                </li>
+            @endforeach
+        </ul>
+    @endif
+    {{ $history->links('components.pagination') }}
+</x-card>

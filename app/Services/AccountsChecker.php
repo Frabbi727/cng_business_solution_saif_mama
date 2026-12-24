@@ -2,19 +2,29 @@
 
 namespace App\Services;
 
+use App\Enums\AccountCode;
 use App\Enums\AccountType;
+use App\Enums\OperationType;
+use App\Enums\UnitStatus;
 use App\Ledger\EntryDraft;
 use App\Ledger\HasEntries;
+use App\Models\Account;
 use App\Models\AccountCheck;
+use App\Models\CngUnit;
+use App\Models\Contract;
+use App\Models\Customer;
 use App\Models\DayClose;
 use App\Models\JournalEntry;
 use App\Models\Operation;
 use App\Support\Money;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Throwable;
 
 /**
  * Checks that the books agree with themselves and with every document.
@@ -23,7 +33,14 @@ class AccountsChecker
 {
     private const CHUNK = 200;
 
-    public function __construct(private LedgerService $ledger, private DayCloseService $days) {}
+    public function __construct(
+        private LedgerService $ledger,
+        private DayCloseService $days,
+        private ContractCalculator $contracts,
+        private UnitReplay $unitReplay,
+        private ContractReplay $contractReplay,
+        private OperationRunner $operations,
+    ) {}
 
     /**
      * Every problem found, as text keys with their values. Empty when all is well.
@@ -38,7 +55,10 @@ class AccountsChecker
             ...($only === null ? $this->unbalancedSheet() : []),
             ...$this->differingDocuments($only),
             ...($only === null ? $this->entriesWithoutDocument() : []),
+            ...$this->differingBaki($only),
+            ...($only === null ? $this->differingCngSums() : []),
             ...$this->differingCloses($only),
+            ...($only === null ? $this->differingReplays() : []),
         ];
     }
 
@@ -82,6 +102,112 @@ class AccountsChecker
 
         return Money::compare($has, $owes) === 0 ? [] : [
             $this->problem('money.check_sheet_unbalanced', ['has' => Money::format($has), 'owes' => Money::format($owes)]),
+        ];
+    }
+
+    /**
+     * What each customer owes in the books must be what their contracts say.
+     *
+     * @return list<array{key: string, data: array<string, string>}>
+     */
+    private function differingBaki(?Operation $only): array
+    {
+        $account = Account::fixed(AccountCode::CustomerBaki)->id;
+        $touched = $only === null ? null : DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')
+            ->where('operation_id', $only->id)->where('account_id', $account)->distinct()->pluck('customer_id')->all();
+        $books = DB::table('journal_lines')->where('account_id', $account)->when($touched !== null, fn ($query) => $query->whereIn('customer_id', $touched))
+            ->groupBy('customer_id')->selectRaw('customer_id, sum(debit - credit)::text as balance')->pluck('balance', 'customer_id');
+        $customerOf = DB::table('contracts')->when($touched !== null, fn ($query) => $query->whereIn('customer_id', $touched))->pluck('customer_id', 'id');
+        $due = [];
+
+        foreach ($this->contracts->sums($touched === null ? null : $customerOf->keys()->all()) as $id => $sums) {
+            $due[$customerOf[$id]] = Money::add($due[$customerOf[$id]] ?? '0', $sums['due']);
+        }
+
+        $different = $books->keys()->merge(array_keys($due))->unique()
+            ->filter(fn (int $id): bool => Money::compare($books[$id] ?? '0', $due[$id] ?? '0') !== 0);
+
+        return Customer::query()->findMany($different)->map(fn (Customer $customer): array => $this->problem('cng.check_baki_differs', [
+            'name' => $customer->name, 'books' => Money::format($books[$customer->id] ?? '0'), 'contracts' => Money::format($due[$customer->id] ?? '0'),
+        ]))->values()->all();
+    }
+
+    /**
+     * Interest still to come, and the cost of the CNGs in stock.
+     *
+     * @return list<array{key: string, data: array<string, string>}>
+     */
+    private function differingCngSums(): array
+    {
+        $problems = [];
+        $wanted = [
+            'cng.check_interest_differs' => [AccountCode::UnearnedInterest, Money::sum(array_column($this->contracts->sums(null), 'interest'))],
+            'cng.check_stock_differs' => [AccountCode::CngStock, Money::add((string) DB::table('cng_units')->where('status', UnitStatus::InStock)->sum('total_cost'), '0')],
+        ];
+
+        foreach ($wanted as $key => [$code, $amount]) {
+            $books = $this->ledger->balance(Account::fixed($code));
+
+            if (Money::compare($books, $amount) !== 0) {
+                $problems[] = $this->problem($key, ['books' => Money::format($books), 'wanted' => Money::format($amount)]);
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Go through every CNG and contract again, see what would change, and undo it.
+     *
+     * @return list<array{key: string, data: array<string, string>}>
+     */
+    private function differingReplays(): array
+    {
+        $names = [];
+        $before = $this->calculatedValues();
+        DB::beginTransaction();
+
+        try {
+            $this->operations->run((string) Str::uuid(), OperationType::ContractChange, function () use (&$names): void {
+                $replay = function (string $name, Closure $work) use (&$names): void {
+                    try {
+                        DB::transaction($work);
+                    } catch (Throwable) {
+                        // Damaged figures can break the calculation itself, and that is a problem to report.
+                        $names[] = $name;
+                    }
+                };
+
+                foreach (CngUnit::query()->with('purchase')->lazyById(self::CHUNK) as $unit) {
+                    $replay($unit->chassis_no, fn () => $this->unitReplay->run($unit));
+                }
+
+                foreach (Contract::query()->lazyById(self::CHUNK) as $contract) {
+                    $replay($contract->contract_no, fn () => $this->contractReplay->run($contract));
+                }
+            });
+            $names = [...$names, ...array_keys(array_diff_assoc($before, $this->calculatedValues()))];
+        } finally {
+            DB::rollBack();
+        }
+
+        return array_map(fn (string $name): array => $this->problem('cng.check_replay_differs', ['name' => $name]), array_values(array_unique($names)));
+    }
+
+    /**
+     * Everything the replays work out, as one text per CNG and contract.
+     *
+     * @return array<string, string> by chassis or contract number
+     */
+    private function calculatedValues(): array
+    {
+        $events = collect(['customer_payments' => 'amount, interest_part', 'contract_adjustments' => 'amount, interest_part, loss_part', 'contract_returns' => 'due_before, interest_before'])
+            ->map(fn (string $columns, string $table): string => "(select string_agg(concat_ws('/', id, {$columns}), ',' order by id) from {$table} where contract_id = contracts.id and cancelled_at is null)");
+        $kisti = "(select string_agg(concat_ws('/', number, due_date, amount), ',' order by number) from contract_installments where contract_id = contracts.id)";
+
+        return [
+            ...DB::table('cng_units')->selectRaw("chassis_no as name, concat_ws('/', status, total_cost) as value")->pluck('value', 'name')->all(),
+            ...DB::table('contracts')->selectRaw("contract_no as name, concat_ws('|', unit_cost, schedule_base, status, closed_at, {$kisti}, {$events->join(', ')}) as value")->pluck('value', 'name')->all(),
         ];
     }
 

@@ -44,4 +44,9 @@ return [
     'contract_not_open' => 'এই চুক্তি আর চালু নেই। আবার দেখুন।',
     'above_baki' => 'বাকি মাত্র :due।',
     'confirm_receive' => ':name-এর কাছ থেকে :amount নিলেন?',
+    'money_receipt' => 'টাকার রসিদ',
+    'print_receipt' => 'রসিদ প্রিন্ট করুন',
+    'baki_on' => ':date তারিখে বাকি',
+    'baki_added' => 'বাকি বাড়লো',
+    'baki_paid' => 'শোধ বা মাফ',
 ];

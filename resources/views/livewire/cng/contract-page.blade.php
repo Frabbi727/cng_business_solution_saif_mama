@@ -35,6 +35,7 @@
             </dl>
         </x-card>
     @endif
+    @unless ($contract->isCancelled())<div><x-button variant="plain" :href="route('print.contracts', $contract)">{{ __('common.print') }}</x-button></div>@endunless
     @can('owner')
         @unless ($contract->isCancelled())<div><x-button variant="plain" :href="route('cng.contracts.edit', $contract)">{{ __('cng.correct_sale') }}</x-button></div>@endunless
     @endcan

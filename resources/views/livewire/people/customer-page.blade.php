@@ -26,5 +26,6 @@
         </x-card>
     @endif
     <x-card :title="__('menu.cng_contracts')"><x-contract-list :$contracts :$sums /></x-card>
+    <x-party-history :$history :added="__('people.baki_added')" :taken="__('people.baki_paid')" />
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

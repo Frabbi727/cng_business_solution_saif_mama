@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\LogAction;
+use App\Models\ActivityLog;
+use App\Models\Contract;
+use App\Models\ContractAdjustment;
+use App\Models\CustomerPayment;
+use App\Models\Operation;
+use App\Services\ActivityLogger;
+use App\Services\ContractCalculator;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\View\View;
+
+/**
+ * Bills to print from the browser. They never show cost or profit.
+ */
+class PrintController extends Controller
+{
+    public function __construct(private ContractCalculator $calculator, private ActivityLogger $logger) {}
+
+    public function contract(Contract $contract): View
+    {
+        abort_if($contract->isCancelled(), 404);
+        $contract->load(['customer', 'unit.brand', 'unit.cngModel', 'unit.color', 'installments', 'creator']);
+        $this->logger->record(LogAction::Printed, $contract, 'log.document.printed', $contract->logSummary());
+
+        return view('print.contract', [
+            'contract' => $contract,
+            'position' => $this->calculator->positions(new Collection([$contract]))[$contract->id],
+            'correctedOn' => $this->correctedOn(collect([$contract])),
+        ]);
+    }
+
+    /**
+     * One receipt for everything received in one tap.
+     */
+    public function receipt(Operation $operation): View
+    {
+        $payments = CustomerPayment::query()->standing()->where('operation_id', $operation->id)
+            ->with(['contract.customer', 'contract.unit.brand', 'contract.unit.cngModel', 'contract.unit.color', 'creator'])->orderBy('id')->get();
+        abort_if($payments->isEmpty(), 404);
+        $settlements = ContractAdjustment::query()->standing()->whereIn('settlement_id', $payments->pluck('settlement_id')->filter())->get();
+
+        foreach ($payments as $payment) {
+            $this->logger->record(LogAction::Printed, $payment, 'log.document.printed', [...$payment->logSummary(), 'name' => $payment->receipt_no]);
+        }
+
+        return view('print.receipt', [
+            'payments' => $payments,
+            'settlements' => $settlements->keyBy('settlement_id'),
+            'sums' => $this->calculator->sums($payments->pluck('contract_id')->unique()->all()),
+            'correctedOn' => $this->correctedOn($payments->toBase()->concat($settlements)),
+        ]);
+    }
+
+    /**
+     * The last day one of these was corrected.
+     *
+     * @param  SupportCollection<int, Model>  $documents
+     */
+    private function correctedOn(SupportCollection $documents): ?CarbonImmutable
+    {
+        $last = $documents->map(fn (Model $document): ?string => ActivityLog::query()->where('action', LogAction::Updated)
+            ->where('subject_type', $document->getMorphClass())->where('subject_id', $document->getKey())->max('created_at'))->filter()->max();
+
+        return $last === null ? null : CarbonImmutable::parse($last);
+    }
+}

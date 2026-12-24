@@ -35,6 +35,7 @@ class ContractsPage extends Component
     {
         $status = ContractStatus::tryFrom($this->status);
         $contracts = Contract::query()->search($this->search)
+            ->when($this->status === 'overdue', fn ($query) => $query->whereKey(array_keys($calculator->toCollect())))
             ->when($status, fn ($query) => $query->where('status', $status));
         $this->filterDates($contracts, 'date');
         $total = Gate::allows('owner') ? Money::sum(array_column($calculator->sums((clone $contracts)->pluck('id')->all()), 'due')) : null;
@@ -44,7 +45,7 @@ class ContractsPage extends Component
             'contracts' => $page,
             'sums' => $calculator->sums($page->modelKeys()),
             'total' => $total,
-            'statuses' => ['all' => __('filters.all')] + collect(ContractStatus::cases())->mapWithKeys(fn (ContractStatus $status): array => [$status->value => $status->label()])->all(),
+            'statuses' => ['all' => __('filters.all'), 'overdue' => __('home.kisti_to_collect')] + collect(ContractStatus::cases())->mapWithKeys(fn (ContractStatus $status): array => [$status->value => $status->label()])->all(),
         ])->title(__('menu.cng_contracts'));
     }
 }

@@ -1,5 +1,8 @@
 <div class="flex max-w-3xl flex-col gap-4">
     <x-item-error />
+    @if ($savedId !== null)
+        <x-card><p class="mb-3 font-semibold">{{ __('settings.saved') }}</p><x-button :href="route('print.receipts', $savedId)">{{ __('people.print_receipt') }}</x-button></x-card>
+    @endif
     @if ($customer === null)
         <x-card :title="__('people.customer')">
             <x-field name="customerSearch" type="search" :label="__('people.search_customer')" wire:model.live.debounce.300ms="customerSearch" />

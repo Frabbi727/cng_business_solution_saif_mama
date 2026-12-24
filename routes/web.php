@@ -11,6 +11,7 @@ Route::middleware('auth')->group(function () {
     require __DIR__.'/cng.php';
     require __DIR__.'/people.php';
     require __DIR__.'/money.php';
+    require __DIR__.'/print.php';
     require __DIR__.'/activity.php';
     require __DIR__.'/settings.php';
 });
