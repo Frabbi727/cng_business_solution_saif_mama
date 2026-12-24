@@ -110,4 +110,21 @@ class MoneyEntry extends Model implements HasEntries
     {
         return ['type' => 'trans:'.$this->type->labelKey(), 'amount' => Money::format($this->amount)];
     }
+
+    public function entryTitle(): string
+    {
+        return $this->type->label();
+    }
+
+    /**
+     * Needs both money accounts loaded.
+     */
+    public function entryDetail(): ?string
+    {
+        return collect([
+            $this->toMoneyAccount === null ? $this->moneyAccount->name : $this->moneyAccount->name.' → '.$this->toMoneyAccount->name,
+            Money::isZero($this->fee) ? null : __('money.fee_of', ['fee' => Money::format($this->fee)]),
+            $this->note,
+        ])->filter()->join(', ');
+    }
 }

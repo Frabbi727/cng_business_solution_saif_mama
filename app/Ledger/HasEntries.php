@@ -13,4 +13,14 @@ interface HasEntries
      * @return list<EntryDraft>
      */
     public function entryDrafts(): array;
+
+    /**
+     * What this row is, for a statement. In the reader's language.
+     */
+    public function entryTitle(): string;
+
+    /**
+     * One more line about it, such as the accounts and the note.
+     */
+    public function entryDetail(): ?string;
 }

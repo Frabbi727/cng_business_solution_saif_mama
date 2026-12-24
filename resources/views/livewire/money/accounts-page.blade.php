@@ -16,6 +16,7 @@
                     <p class="text-sm break-words text-mute">{{ collect([$account->bank_name, $account->branch, $account->account_number])->filter()->join(', ') }}</p>
                 @endif
                 <div class="mt-auto flex flex-wrap gap-2">
+                    <x-button class="px-3 text-sm" :href="route('money.accounts.statement', $account)" :aria-label="__('money.statement').' '.$account->name">{{ __('money.statement') }}</x-button>
                     <x-button variant="plain" class="px-3 text-sm" wire:click="edit({{ $account->id }})" :aria-label="__('settings.edit').' '.$account->name">{{ __('settings.edit') }}</x-button>
                     <x-button variant="plain" class="px-3 text-sm" wire:click="askToToggle({{ $account->id }})" :aria-label="($account->is_active ? __('settings.switch_off') : __('settings.switch_on')).' '.$account->name">{{ $account->is_active ? __('settings.switch_off') : __('settings.switch_on') }}</x-button>
                 </div>

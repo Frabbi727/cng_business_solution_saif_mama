@@ -28,4 +28,12 @@ enum MoneyEntryType: string
     {
         return 'money.confirm_'.$this->value;
     }
+
+    /**
+     * Whether money comes into the shop. A transfer does neither.
+     */
+    public function comesIn(): bool
+    {
+        return in_array($this, [self::OwnerIn, self::DepositBack, self::OtherIncome], true);
+    }
 }

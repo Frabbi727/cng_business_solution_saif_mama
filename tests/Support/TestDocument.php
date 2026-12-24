@@ -49,4 +49,14 @@ class TestDocument extends Model implements HasEntries
             EntryLine::credit(Account::fixed(AccountCode::OtherIncome), '0.00'),
         ])];
     }
+
+    public function entryTitle(): string
+    {
+        return 'Test';
+    }
+
+    public function entryDetail(): ?string
+    {
+        return null;
+    }
 }
