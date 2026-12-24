@@ -74,7 +74,7 @@ class DayClose extends Model implements HasEntries
         $shortOrOver = Account::fixed(AccountCode::CashShortOver);
         $lines = [];
 
-        foreach ($this->counts()->with('moneyAccount.account')->get() as $count) {
+        foreach ($this->loadMissing('counts.moneyAccount.account')->counts as $count) {
             $money = $count->moneyAccount->account;
             $isOver = Money::compare($count->difference, '0') > 0;
             $amount = $isOver ? $count->difference : Money::negate($count->difference);
@@ -103,8 +103,13 @@ class DayClose extends Model implements HasEntries
      */
     public function logCounts(): array
     {
-        return $this->counts()->with('moneyAccount')->get()->map(fn (DayCloseCount $count): array => [
+        return $this->loadMissing('counts.moneyAccount')->counts->map(fn (DayCloseCount $count): array => [
             'name' => $count->moneyAccount->name, ...$count->only(['expected', 'counted', 'difference']),
         ])->all();
+    }
+
+    public static function entryRelations(): array
+    {
+        return ['counts.moneyAccount.account'];
     }
 }

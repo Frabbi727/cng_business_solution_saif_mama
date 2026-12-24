@@ -8,6 +8,7 @@ use App\Ledger\HasEntries;
 use App\Models\Account;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -30,11 +31,29 @@ class PostingService
         $dates = array_filter([$source->getOriginal('date'), $source->getAttribute('date')]);
         $from = CarbonImmutable::parse(min(array_map(fn ($date): string => CarbonImmutable::parse($date)->toDateString(), $dates)));
 
-        $before = $this->warnings->dayEnds($from);
-        $source->save();
-        $this->ledger->sync($source);
-        $this->days->recalculateFrom($from);
+        $this->apply($from, $acceptBelowZero, function () use ($source): void {
+            $source->save();
+            $this->ledger->sync($source);
+        });
+    }
 
+    /**
+     * Run work that saves and posts any number of documents, then bring closed days up to date and check the money accounts.
+     *
+     * @template T
+     *
+     * @param  CarbonImmutable  $from  The earliest day the work touches.
+     * @param  Closure(): T  $work
+     * @return T
+     *
+     * @throws BelowZeroException when an account goes below zero and the owner has not agreed yet
+     * @throws ValidationException when more deposit would come back than was given
+     */
+    public function apply(CarbonImmutable $from, bool $acceptBelowZero, Closure $work): mixed
+    {
+        $before = $this->warnings->dayEnds($from);
+        $result = $work();
+        $this->days->recalculateFrom($from);
         $this->refuseNegativeDeposit();
 
         $belowZero = $acceptBelowZero ? [] : $this->warnings->newlyBelowZero($before, $this->warnings->dayEnds($from));
@@ -42,6 +61,8 @@ class PostingService
         if ($belowZero !== []) {
             throw new BelowZeroException($belowZero);
         }
+
+        return $result;
     }
 
     private function refuseNegativeDeposit(): void

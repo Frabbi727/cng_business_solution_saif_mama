@@ -16,4 +16,12 @@ class BelowZeroException extends RuntimeException
     {
         parent::__construct('Below zero: '.implode(', ', $accountNames));
     }
+
+    /**
+     * What to ask the owner before saving anyway.
+     */
+    public function question(): string
+    {
+        return __('money.confirm_below_zero', ['accounts' => implode(', ', $this->accountNames)]);
+    }
 }

@@ -73,4 +73,12 @@ class MoneyAccount extends Model
     {
         return app(LedgerService::class)->balance($this->account, $asOf);
     }
+
+    /**
+     * The account in the books, which never changes. Looked up once per request.
+     */
+    public static function ledgerAccount(int $id): Account
+    {
+        return once(fn (): Account => self::query()->with('account')->findOrFail($id)->account);
+    }
 }

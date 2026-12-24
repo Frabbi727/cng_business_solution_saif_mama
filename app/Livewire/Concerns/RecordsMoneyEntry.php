@@ -70,7 +70,7 @@ trait RecordsMoneyEntry
         try {
             $this->withFormErrors(fn (): MoneyEntry => app(RecordMoneyEntry::class)->handle($requestId, $form, $acceptBelowZero));
         } catch (BelowZeroException $exception) {
-            $this->askToConfirm(__('money.confirm_below_zero', ['accounts' => implode(', ', $exception->accountNames)]), 'store', [$requestId, $form, true]);
+            $this->askToConfirm($exception->question(), 'store', [$requestId, $form, true]);
 
             return;
         } catch (RequestAlreadySavedException $exception) {

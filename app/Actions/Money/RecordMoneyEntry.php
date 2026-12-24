@@ -13,6 +13,7 @@ use App\Services\PostingService;
 use App\Support\BanglaText;
 use App\Support\Day;
 use App\Support\Money;
+use App\Support\Typed;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -54,18 +55,23 @@ class RecordMoneyEntry
     public function validate(array $data, ?MoneyEntry $existing = null): array
     {
         $errors = [];
-        $type = MoneyEntryType::tryFrom((string) ($data['type'] ?? ''));
+        $type = MoneyEntryType::tryFrom(Typed::text($data['type'] ?? null));
         $isTransfer = $type === MoneyEntryType::Transfer;
-        $typedFee = trim((string) ($data['fee'] ?? ''));
-        $note = trim(BanglaText::normalize((string) ($data['note'] ?? '')));
+        $typedFee = Typed::text($data['fee'] ?? null);
+        $note = BanglaText::normalize(Typed::text($data['note'] ?? null));
 
         $clean = [
             'type' => $type,
-            'date' => Day::parse((string) ($data['date'] ?? '')),
+            'date' => Day::parse(Typed::text($data['date'] ?? null)),
             'money_account_id' => $this->accountId($data['money_account_id'] ?? null, $existing?->money_account_id),
             'to_money_account_id' => $isTransfer ? $this->accountId($data['to_money_account_id'] ?? null, $existing?->to_money_account_id) : null,
-            'amount' => Money::parse((string) ($data['amount'] ?? '')),
-            'fee' => ! $isTransfer || $typedFee === '' ? '0.00' : Money::parseOrZero($typedFee),
+            'amount' => Money::parse(Typed::text($data['amount'] ?? null)),
+            'fee' => match (true) {
+                ! $isTransfer => '0.00',
+                is_array($data['fee'] ?? null) => null,
+                $typedFee === '' => '0.00',
+                default => Money::parseOrZero($typedFee),
+            },
             'note' => $note === '' ? null : $note,
         ];
 

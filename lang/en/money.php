@@ -28,7 +28,7 @@ return [
     'future_date' => 'The date cannot be after today.',
     'choose_account' => 'Choose an account that is on.',
     'same_account' => 'Choose two different accounts.',
-    'wrong_amount' => 'Write a correct amount, for example 1500 or 1500.50.',
+    'wrong_amount' => 'Write a correct amount, for example 1500 or 1500.50. The most is 99,99,99,999.',
     'note_too_long' => 'The note can have at most 300 letters.',
     'deposit_too_much' => 'More deposit would come back than was given.',
     'confirm_owner_out' => 'The owner takes :amount from :account on :date. Save?',

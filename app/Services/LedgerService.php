@@ -70,6 +70,41 @@ class LedgerService
     }
 
     /**
+     * Balances on the debit side at the end of each asked day, in one query.
+     *
+     * @param  list<int>  $accountIds
+     * @param  list<string>  $days  such as 2026-12-25
+     * @return array<int, array<string, string>> by account id and day
+     */
+    public function balancesOn(array $accountIds, array $days): array
+    {
+        $days = array_unique($days);
+        sort($days);
+        $changes = JournalLine::query()->toBase()
+            ->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')
+            ->whereIn('account_id', $accountIds)
+            ->groupBy('account_id', 'date')->orderBy('date')
+            ->selectRaw('account_id, date::text as day, sum(debit - credit)::text as change')
+            ->get()->groupBy('account_id');
+        $balances = [];
+
+        foreach ($accountIds as $id) {
+            $balance = '0.00';
+            $rows = ($changes[$id] ?? collect())->all();
+
+            foreach ($days as $day) {
+                while ($rows !== [] && reset($rows)->day <= $day) {
+                    $balance = Money::add($balance, array_shift($rows)->change);
+                }
+
+                $balances[$id][$day] = $balance;
+            }
+        }
+
+        return $balances;
+    }
+
+    /**
      * @return Collection<int, JournalEntry>
      */
     public function liveEntries(Model&HasEntries $source): Collection

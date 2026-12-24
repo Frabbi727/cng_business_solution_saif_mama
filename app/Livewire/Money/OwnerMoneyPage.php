@@ -19,7 +19,7 @@ class OwnerMoneyPage extends Component
 
     public function save(): void
     {
-        if ($this->form['type'] === MoneyEntryType::Transfer->value) {
+        if (($this->form['type'] ?? null) === MoneyEntryType::Transfer->value) {
             throw ValidationException::withMessages(['form.type' => __('money.choose_type')]);
         }
 

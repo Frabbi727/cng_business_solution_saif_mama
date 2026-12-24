@@ -5,6 +5,7 @@ namespace App\Livewire\Money;
 use App\Actions\Money\CloseDay;
 use App\Actions\Money\ReopenDay;
 use App\Enums\MoneyAccountType;
+use App\Exceptions\BelowZeroException;
 use App\Exceptions\StalePreviewException;
 use App\Livewire\Concerns\ConfirmsActions;
 use App\Livewire\Concerns\MapsFormErrors;
@@ -17,6 +18,7 @@ use App\Services\CorrectionService;
 use App\Services\DayCloseService;
 use App\Services\ReportService;
 use App\Support\Day;
+use App\Support\Typed;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -38,7 +40,7 @@ class DayClosePage extends Component
     public function close(): void
     {
         $this->resetErrorBag();
-        $this->askToClose((string) Str::uuid(), (string) $this->form['date'], (array) $this->form['counts']);
+        $this->askToClose((string) Str::uuid(), Typed::text($this->form['date'] ?? null), (array) ($this->form['counts'] ?? []));
     }
 
     /**
@@ -61,12 +63,16 @@ class DayClosePage extends Component
     /**
      * @param  array<int|string, mixed>  $counts
      */
-    protected function store(string $requestId, int $seen, string $date, array $counts): void
+    protected function store(string $requestId, int $seen, string $date, array $counts, bool $acceptBelowZero = false): void
     {
         try {
-            $this->withFormErrors(fn (): DayClose => app(CloseDay::class)->handle($requestId, $seen, $date, $counts));
+            $this->withFormErrors(fn (): DayClose => app(CloseDay::class)->handle($requestId, $seen, $date, $counts, $acceptBelowZero));
         } catch (StalePreviewException) {
             $this->askToClose($requestId, $date, $counts, refreshed: true);
+
+            return;
+        } catch (BelowZeroException $exception) {
+            $this->askToConfirm($exception->question(), 'store', [$requestId, $seen, $date, $counts, true]);
 
             return;
         }
@@ -81,9 +87,16 @@ class DayClosePage extends Component
         $this->askToConfirm(__('money.confirm_reopen_day', ['date' => $close->date->format('d/m/Y')]), 'reopen', [(string) Str::uuid(), $id]);
     }
 
-    protected function reopen(string $requestId, int $id): void
+    protected function reopen(string $requestId, int $id, bool $acceptBelowZero = false): void
     {
-        app(ReopenDay::class)->handle($requestId, $id);
+        try {
+            app(ReopenDay::class)->handle($requestId, $id, $acceptBelowZero);
+        } catch (BelowZeroException $exception) {
+            $this->askToConfirm($exception->question(), 'reopen', [$requestId, $id, true]);
+
+            return;
+        }
+
         $this->notify(__('settings.saved'));
     }
 
@@ -103,7 +116,7 @@ class DayClosePage extends Component
 
     public function render(DayCloseService $days, ReportService $reports): View
     {
-        $day = Day::parse((string) $this->form['date']);
+        $day = Day::parse(Typed::text($this->form['date'] ?? null));
         $problem = $days->problemWith($day);
         $closes = DayClose::query()->with(['closer', 'counts.moneyAccount']);
         $this->filterDates($closes, 'date');

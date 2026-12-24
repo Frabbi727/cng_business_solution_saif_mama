@@ -25,7 +25,7 @@ class Account extends Model
 
     public static function fixed(AccountCode $code): self
     {
-        return self::query()->where('code', $code->value)->sole();
+        return once(fn (): self => self::query()->where('code', $code->value)->sole());
     }
 
     /**

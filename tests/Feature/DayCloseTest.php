@@ -6,6 +6,7 @@ use App\Actions\Money\ReopenDay;
 use App\Actions\Money\SetMoneyAccountActive;
 use App\Enums\AccountCode;
 use App\Enums\LogAction;
+use App\Exceptions\BelowZeroException;
 use App\Exceptions\StalePreviewException;
 use App\Livewire\Money\DayClosePage;
 use App\Livewire\Money\OwnerMoneyPage;
@@ -15,10 +16,12 @@ use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Operation;
 use App\Models\User;
+use App\Services\AccountsChecker;
 use App\Services\DayCloseService;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -30,14 +33,14 @@ beforeEach(function () {
 });
 
 /** @param array<int, string> $counts */
-function closeDay(string $date, array $counts, ?int $seen = null): DayClose
+function closeDay(string $date, array $counts, ?int $seen = null, bool $acceptBelowZero = true): DayClose
 {
-    return app(CloseDay::class)->handle((string) Str::uuid(), $seen ?? (int) Operation::max('id'), $date, $counts);
+    return app(CloseDay::class)->handle((string) Str::uuid(), $seen ?? (int) Operation::max('id'), $date, $counts, $acceptBelowZero);
 }
 
-function reopenDay(DayClose $close): void
+function reopenDay(DayClose $close, bool $acceptBelowZero = true): void
 {
-    app(ReopenDay::class)->handle((string) Str::uuid(), $close->id);
+    app(ReopenDay::class)->handle((string) Str::uuid(), $close->id, $acceptBelowZero);
 }
 
 function correctEntry(MoneyEntry $entry, array $change): void
@@ -251,4 +254,58 @@ it('still shows and counts a switched-off account that holds money again', funct
 
     expect(differences(closeDay('2026-12-05', [$this->cash->id => '0', $bkash->id => '0'])))->toBe(['0.00', '-50.00'])
         ->and($bkash->balance())->toBe('0.00');
+});
+
+it('asks before a close or a reopening leaves a later day below zero', function () {
+    recordMoney('owner_in', '1000', ['date' => '2026-12-10']);
+    recordMoney('owner_out', '1000', ['date' => '2026-12-12']);
+
+    expect(fn () => closeDay('2026-12-10', [$this->cash->id => '900'], acceptBelowZero: false))->toThrow(BelowZeroException::class)
+        ->and(DayClose::count())->toBe(0);
+
+    $page = Livewire::test(DayClosePage::class)->set('form.date', '2026-12-10')->set("form.counts.{$this->cash->id}", '900')->call('close')->confirmNow();
+    expect(DayClose::count())->toBe(0)->and($page->get('confirmMessage'))->toContain(__('money.confirm_below_zero', ['accounts' => $this->cash->name]));
+    $page->confirmNow();
+    expect($this->cash->balance())->toBe('-100.00');
+});
+
+it('asks before reopening takes back money that was found', function () {
+    $close = closeDay('2026-12-10', [$this->cash->id => '500']);
+    recordMoney('owner_out', '500', ['date' => '2026-12-12']);
+
+    $page = Livewire::test(DayClosePage::class)->call('askToReopen', $close->id)->confirmNow();
+    expect($close->fresh()->reopened_at)->toBeNull()->and($page->get('confirmMessage'))->toContain($this->cash->name);
+    $page->confirmNow();
+    expect($close->fresh()->reopened_at)->not->toBeNull();
+});
+
+it('needs no more queries when more days are closed', function () {
+    $bkash = addMoneyAccount();
+    $first = recordMoney('owner_in', '5000', ['date' => '2026-10-01']);
+    $closeDays = function (int $from, int $to) use ($bkash): void {
+        foreach (range($from, $to) as $day) {
+            closeDay(CarbonImmutable::parse('2026-10-05')->addDays($day)->toDateString(), [$this->cash->id => (string) (5000 + $day), $bkash->id => '10']);
+        }
+    };
+    $queries = function (Closure $work): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $work();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+    $check = fn (): int => $queries(fn () => expect(app(AccountsChecker::class)->run())->toBe([]));
+    $preview = fn (): int => $queries(fn () => app(CorrectMoneyEntry::class)->preview($first->id, ['date' => '2026-10-01', 'amount' => '4000', 'money_account_id' => $this->cash->id], 'ভুল'));
+
+    $closeDays(0, 9);
+    [$checkWithFew, $previewWithFew] = [$check(), $preview()];
+    $closeDays(10, 59);
+
+    expect($check())->toBeLessThanOrEqual($checkWithFew)->and($preview())->toBeLessThanOrEqual($previewWithFew);
+});
+
+it('gives a message for values of the wrong kind', function () {
+    Livewire::test(DayClosePage::class)->set('form.counts', [$this->cash->id => ['1']])->call('close')->assertHasErrors("form.counts.{$this->cash->id}")
+        ->set('form', [])->assertOk()->call('close')->assertHasErrors('form.date');
 });

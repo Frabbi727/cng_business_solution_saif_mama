@@ -7,6 +7,7 @@ use App\Enums\MoneyAccountType;
 use App\Models\MoneyAccount;
 use App\Services\ActivityLogger;
 use App\Support\BanglaText;
+use App\Support\Typed;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,7 @@ class SaveMoneyAccount
     public function validate(array $data): array
     {
         $isBank = ($data['type'] ?? null) === MoneyAccountType::Bank->value;
-        $clean = fn (string $field): ?string => Str::squish(BanglaText::normalize((string) ($data[$field] ?? ''))) ?: null;
+        $clean = fn (string $field): ?string => Str::squish(BanglaText::normalize(Typed::text($data[$field] ?? null))) ?: null;
 
         return Validator::make([
             'name' => $clean('name'),

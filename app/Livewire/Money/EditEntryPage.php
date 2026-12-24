@@ -12,6 +12,7 @@ use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Support\CorrectionPreview;
 use App\Support\Money;
+use App\Support\Typed;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -79,13 +80,13 @@ class EditEntryPage extends Component
     public function previewChange(): void
     {
         $this->resetErrorBag();
-        $this->showPreview(false, (string) ($this->form['reason'] ?? ''));
+        $this->showPreview(false, Typed::text($this->form['reason'] ?? null));
     }
 
     public function previewDelete(): void
     {
         $this->resetErrorBag();
-        $this->showPreview(true, (string) ($this->form['reason'] ?? ''));
+        $this->showPreview(true, Typed::text($this->form['reason'] ?? null));
     }
 
     protected function runPreview(?array $form, string $reason): CorrectionPreview

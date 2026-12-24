@@ -16,8 +16,13 @@ use App\Models\User;
 use App\Services\OperationRunner;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Events\MigrationsStarted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\ServiceProvider;
+use LogicException;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -35,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Event::listen(MigrationsStarted::class, $this->protectBooks(...));
         Model::shouldBeStrict(! $this->app->isProduction());
 
         Gate::define('owner', fn (User $user): bool => $user->isOwner());
@@ -52,5 +58,15 @@ class AppServiceProvider extends ServiceProvider
             'shop_setting' => ShopSetting::class,
             'user' => User::class,
         ]);
+    }
+
+    /**
+     * Undoing migrations would drop documents and leave their entries behind, so it stops before it starts.
+     */
+    private function protectBooks(MigrationsStarted $event): void
+    {
+        if ($event->method === 'down' && Schema::hasTable('journal_entries') && DB::table('journal_entries')->exists()) {
+            throw new LogicException('The books already hold entries, so migrations cannot be rolled back.');
+        }
     }
 }

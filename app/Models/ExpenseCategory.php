@@ -58,4 +58,12 @@ class ExpenseCategory extends ListItem
     {
         return $this->belongsTo(Account::class);
     }
+
+    /**
+     * The account in the books, which never changes. Looked up once per request.
+     */
+    public static function bankChargeAccount(): Account
+    {
+        return once(fn (): Account => self::bankCharge()->account);
+    }
 }

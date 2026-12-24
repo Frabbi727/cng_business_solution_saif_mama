@@ -81,6 +81,10 @@ it('refuses wrong entries', function (array $change, string $field) {
     'tomorrow' => [['date' => '2026-12-26'], 'date'],
     'no such day' => [['date' => '2026-02-31'], 'date'],
     'zero' => [['amount' => '0'], 'amount'],
+    'year 26' => [['date' => '0026-12-20'], 'date'],
+    'too much' => [['amount' => '1000000000'], 'amount'],
+    'a list as amount' => [['amount' => ['5']], 'amount'],
+    'a list as fee' => [['fee' => ['5']], 'fee'],
     'three decimals' => [['amount' => '1.234'], 'amount'],
     'negative fee' => [['fee' => '-5'], 'fee'],
     'unknown type' => [['type' => 'gift'], 'type'],
@@ -209,4 +213,8 @@ it('says so when an earlier tap was saved with another amount', function () {
 
     $page->set('form.amount', '20')->call('save')->confirmNow()->assertDontSee(__('money.saved_earlier', ['amount' => '৳500']));
     expect(MoneyEntry::count())->toBe(2);
+});
+
+it('gives a message when the form is emptied', function () {
+    Livewire::test(OwnerMoneyPage::class)->set('form', [])->call('save')->assertHasErrors(['form.type', 'form.amount', 'form.date']);
 });

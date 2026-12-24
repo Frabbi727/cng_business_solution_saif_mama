@@ -10,7 +10,9 @@ use App\Models\MoneyAccount;
 use App\Models\User;
 use App\Support\Day;
 use App\Support\Money;
+use App\Support\Typed;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -73,7 +75,7 @@ class DayCloseService
         $rows = $errors = [];
 
         foreach (MoneyAccount::inUse()->with('account')->orderBy('id')->get() as $account) {
-            $text = trim((string) ($typed[$account->id] ?? ''));
+            $text = Typed::text($typed[$account->id] ?? null);
 
             if ($text === '' && $account->type !== MoneyAccountType::Cash) {
                 continue;
@@ -102,21 +104,54 @@ class DayCloseService
     }
 
     /**
+     * What each count of these closes should expect, from the books as they are now.
+     *
+     * @param  Collection<int, DayClose>  $closes
+     * @return array<int, string> by count id
+     */
+    public function expectedFor(Collection $closes): array
+    {
+        $closes->loadMissing('counts.moneyAccount.account');
+        $counts = $closes->flatMap(fn (DayClose $close): Collection => $close->counts);
+        $balances = $this->ledger->balancesOn(
+            $counts->map(fn (DayCloseCount $count): int => $count->moneyAccount->account_id)->unique()->values()->all(),
+            $closes->map(fn (DayClose $close): string => $close->date->toDateString())->all(),
+        );
+        $expected = [];
+
+        foreach ($closes as $close) {
+            foreach ($close->counts as $count) {
+                $balance = $balances[$count->moneyAccount->account_id][$close->date->toDateString()];
+                $expected[$count->id] = Money::sub($balance, $count->difference);
+            }
+        }
+
+        return $expected;
+    }
+
+    /**
      * Bring closed days up to date after something on or after this date was posted or corrected.
      *
      * The counted amount stays, so only the first close that counted a changed account gets a new difference.
      */
     public function recalculateFrom(CarbonImmutable $date): void
     {
-        foreach (DayClose::query()->standing()->where('date', '>=', $date->toDateString())->orderBy('date')->get() as $close) {
+        $closes = DayClose::query()->standing()->where('date', '>=', $date->toDateString())->orderBy('date')->get();
+        $expectedNow = $this->expectedFor($closes);
+        /** @var array<int, string> $moved how much each account changed through the closes corrected so far */
+        $moved = [];
+
+        foreach ($closes as $close) {
             $before = $close->logCounts();
             $changed = false;
 
-            foreach ($close->counts()->with('moneyAccount.account')->get() as $count) {
-                $expected = $this->expected($count->moneyAccount, $close->date);
+            foreach ($close->counts as $count) {
+                $expected = Money::add($expectedNow[$count->id], $moved[$count->money_account_id] ?? '0');
 
                 if (Money::compare($expected, $count->expected) !== 0) {
-                    $count->update(['expected' => $expected, 'difference' => Money::sub($count->counted, $expected)]);
+                    $difference = Money::sub($count->counted, $expected);
+                    $moved[$count->money_account_id] = Money::add($moved[$count->money_account_id] ?? '0', Money::sub($difference, $count->difference));
+                    $count->update(['expected' => $expected, 'difference' => $difference]);
                     $changed = true;
                 }
             }

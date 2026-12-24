@@ -79,10 +79,10 @@ it('stays right through 200 mixed entries, corrections, deletions, closes and re
             } elseif ($chance <= 94) {
                 $latest = app(DayCloseService::class)->latest()?->date ?? CarbonImmutable::parse('2026-11-25');
                 $counts = [$accounts[0] => $amount(), $accounts[1] => $pick(['', $amount()]), $accounts[2] => $pick(['', $amount()])];
-                app(CloseDay::class)->handle((string) Str::uuid(), $seen(), $latest->addDays(mt_rand(1, 4))->toDateString(), $counts);
+                app(CloseDay::class)->handle((string) Str::uuid(), $seen(), $latest->addDays(mt_rand(1, 4))->toDateString(), $counts, true);
                 $done['close']++;
             } elseif ($latest = app(DayCloseService::class)->latest()) {
-                app(ReopenDay::class)->handle((string) Str::uuid(), $latest->id);
+                app(ReopenDay::class)->handle((string) Str::uuid(), $latest->id, true);
                 $done['reopen']++;
             }
         } catch (ValidationException) {

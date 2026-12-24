@@ -11,6 +11,7 @@ use App\Services\AccountsChecker;
 use App\Services\LedgerService;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -128,4 +129,9 @@ it('undoes a correction that would leave the accounts wrong', function () {
     expect(fn () => app(CorrectMoneyEntry::class)->handle((string) Str::uuid(), (int) Operation::max('id'), $this->entry->id, $form, 'ভুল'))
         ->toThrow(ValidationException::class, __('money.check_stopped_save'));
     expect($this->entry->fresh()->amount)->toBe('300.00');
+});
+
+it('refuses to undo the tables while the books hold entries', function () {
+    expect(fn () => $this->artisan('migrate:rollback', ['--force' => true]))->toThrow(LogicException::class);
+    expect(Schema::hasTable('journal_entries'))->toBeTrue()->and(Schema::hasColumn('operations', 'input_hash'))->toBeTrue();
 });

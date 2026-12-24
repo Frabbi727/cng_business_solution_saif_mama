@@ -95,7 +95,7 @@ class AccountsChecker
         $problems = [];
 
         foreach ($this->documentTypes() as $type => $class) {
-            $class::query()
+            $class::query()->with($class::entryRelations())
                 ->when($only, fn (Builder $query) => $query->whereIn('id',
                     JournalEntry::query()->where('operation_id', $only->id)->where('source_type', $type)->select('source_id')
                         ->union(Operation::query()->whereKey($only->id)->where('subject_type', $type)->select('subject_id')->toBase()),
@@ -144,9 +144,12 @@ class AccountsChecker
 
         $problems = [];
 
-        foreach (DayClose::query()->standing()->when($from, fn (Builder $query) => $query->where('date', '>=', $from))->with('counts.moneyAccount.account')->orderBy('date')->get() as $close) {
+        $closes = DayClose::query()->standing()->when($from, fn (Builder $query) => $query->where('date', '>=', $from))->orderBy('date')->get();
+        $expected = $this->days->expectedFor($closes);
+
+        foreach ($closes as $close) {
             foreach ($close->counts as $count) {
-                if (Money::compare($this->days->expected($count->moneyAccount, $close->date), $count->expected) !== 0) {
+                if (Money::compare($expected[$count->id], $count->expected) !== 0) {
                     $problems[] = $this->problem('money.check_close_differs', ['date' => $close->date->format('d/m/Y'), 'name' => $count->moneyAccount->name]);
                 }
             }

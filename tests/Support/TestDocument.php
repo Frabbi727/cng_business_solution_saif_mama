@@ -59,4 +59,9 @@ class TestDocument extends Model implements HasEntries
     {
         return null;
     }
+
+    public static function entryRelations(): array
+    {
+        return [];
+    }
 }

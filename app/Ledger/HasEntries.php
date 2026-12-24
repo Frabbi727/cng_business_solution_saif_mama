@@ -23,4 +23,11 @@ interface HasEntries
      * One more line about it, such as the accounts and the note.
      */
     public function entryDetail(): ?string;
+
+    /**
+     * Relations to load first when entryDrafts() runs for many rows.
+     *
+     * @return list<string>
+     */
+    public static function entryRelations(): array;
 }

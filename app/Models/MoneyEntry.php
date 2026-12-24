@@ -92,7 +92,7 @@ class MoneyEntry extends Model implements HasEntries
             return [];
         }
 
-        $money = MoneyAccount::query()->with('account')->findOrFail($this->money_account_id)->account;
+        $money = MoneyAccount::ledgerAccount($this->money_account_id);
         $comesIn = fn (AccountCode $from): array => [EntryLine::debit($money, $this->amount), EntryLine::credit(Account::fixed($from), $this->amount)];
         $goesOut = fn (AccountCode $to): array => [EntryLine::debit(Account::fixed($to), $this->amount), EntryLine::credit($money, $this->amount)];
 
@@ -103,8 +103,8 @@ class MoneyEntry extends Model implements HasEntries
             MoneyEntryType::DepositBack => $comesIn(AccountCode::SecurityDeposit),
             MoneyEntryType::OtherIncome => $comesIn(AccountCode::OtherIncome),
             MoneyEntryType::Transfer => [
-                EntryLine::debit(MoneyAccount::query()->with('account')->findOrFail($this->to_money_account_id)->account, $this->amount),
-                EntryLine::debit(ExpenseCategory::bankCharge()->account, $this->fee),
+                EntryLine::debit(MoneyAccount::ledgerAccount($this->to_money_account_id), $this->amount),
+                EntryLine::debit(ExpenseCategory::bankChargeAccount(), $this->fee),
                 EntryLine::credit($money, Money::add($this->amount, $this->fee)),
             ],
         };
@@ -153,5 +153,10 @@ class MoneyEntry extends Model implements HasEntries
             Money::isZero($this->fee) ? null : __('money.fee_of', ['fee' => Money::format($this->fee)]),
             $this->note,
         ])->filter()->join(', ');
+    }
+
+    public static function entryRelations(): array
+    {
+        return [];
     }
 }

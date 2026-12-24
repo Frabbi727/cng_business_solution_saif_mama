@@ -6,12 +6,12 @@ it('reads amounts the way people type them', function (string $typed, string $ex
     expect(Money::parse($typed))->toBe($expected);
 })->with([
     ['১,২০,০০০', '120000.00'], ['1,20,000', '120000.00'], ['120000.50', '120000.50'], [' ৳ 500 ', '500.00'],
-    ['0.5', '0.50'], ['007', '7.00'], ['999999999999.99', '999999999999.99'],
+    ['0.5', '0.50'], ['007', '7.00'], ['999999999.99', '999999999.99'], ['120,000', '120000.00'], ['1,23,45,678.5', '12345678.50'], ['1,500', '1500.00'],
 ]);
 
 it('refuses anything that is not a positive amount', function (string $typed) {
     expect(Money::parse($typed))->toBeNull();
-})->with(['0', '0.00', '-5', '1.234', 'abc', '', '1e5', '1.2.3', '.', '5.', '1000000000000', "5\n6"]);
+})->with(['0', '0.00', '-5', '1.234', 'abc', '', '1e5', '1.2.3', '.', '5.', '1000000000', '1500,50', '12,5', '1,2,3', ',500', '1,20,00', "5\n6"]);
 
 it('writes amounts in lakh and crore groups', function (string $amount, string $expected) {
     expect(Money::format($amount))->toBe($expected);
