@@ -69,6 +69,12 @@ class CorrectPurchase extends DocumentCorrection
             throw ValidationException::withMessages(['item' => __('cng.unit_is_sold', ['chassis' => $sold->chassis_no])]);
         }
 
+        $returned = $lost->first(fn (CngUnit $unit): bool => $unit->contracts()->standing()->exists());
+
+        if ($returned !== null) {
+            throw ValidationException::withMessages(['item' => __('cng.unit_was_sold', ['chassis' => $returned->chassis_no])]);
+        }
+
         $withCost = $lost->first(fn (CngUnit $unit): bool => $unit->costs()->standing()->exists());
 
         if ($withCost !== null) {

@@ -1,5 +1,5 @@
 {{-- The page that corrects or deletes one document. Pair with the App\Livewire\Concerns\EditsDocument trait. The boxes go in the slot. --}}
-@props(['document', 'amount', 'back', 'backLabel', 'preview', 'correctionId', 'deletes', 'refreshed', 'warning' => null])
+@props(['document', 'amount', 'back', 'backLabel', 'preview', 'correctionId', 'deletes', 'refreshed', 'warning' => null, 'linked' => []])
 <div {{ $attributes->class('flex max-w-3xl flex-col gap-4') }}>
     <x-card :title="$document->entryTitle().': '.App\Support\Money::format($amount)">
         <p class="break-words text-mute">{{ $document->date->format('d/m/Y') }}, {{ $document->entryDetail() }}</p>
@@ -22,10 +22,13 @@
                     <x-button type="submit">{{ __('money.see_changes') }}</x-button>
                     <x-button variant="danger" wire:click="previewDelete">{{ __('money.delete_entry') }}</x-button>
                 </div>
+                @if ($linked)
+                    <div class="text-sm text-mute"><p>{{ __('money.deleted_together') }}</p><ul class="list-disc pl-5">@foreach ($linked as $line)<li>{{ $line }}</li>@endforeach</ul></div>
+                @endif
                 @if ($warning)<p class="text-sm text-mute">{{ $warning }}</p>@endif
             </form>
         </x-card>
     @endunless
     <a href="{{ $back }}" class="inline-flex min-h-11 items-center self-start font-medium text-brand-dark underline">{{ $backLabel }}</a>
-    <x-correction-preview :$preview :token="$correctionId" :$deletes :$refreshed />
+    <x-correction-preview :$preview :token="$correctionId" :$deletes :$refreshed :linked="$deletes ? $linked : []" :warning="$deletes ? $warning : null" />
 </div>

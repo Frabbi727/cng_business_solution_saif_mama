@@ -117,4 +117,5 @@ return [
     'add_another_account' => 'Pay from one more account',
     'saved_before' => 'This was already saved by an earlier tap, before you changed it. Check the saved entry first.',
     'to_which_account' => 'Into which account',
+    'deleted_together' => 'Deleting also deletes:',
 ];

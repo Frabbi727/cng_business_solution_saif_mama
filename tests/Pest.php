@@ -35,6 +35,8 @@ pest()->extend(TestCase::class)->use(RefreshDatabase::class)
     ->beforeEach(fn () => $this->withoutVite())
     ->in('Feature');
 
+require_once __DIR__.'/Support/contracts.php';
+
 /**
  * Post a balanced entry straight into the books: money into one account, out of another.
  */

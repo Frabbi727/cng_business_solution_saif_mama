@@ -162,7 +162,7 @@ class Contract extends Model implements Document
 
     public function correctionUrl(): string
     {
-        return route('cng.contracts.show', $this);
+        return route('cng.contracts.edit', $this);
     }
 
     public function logValues(): array

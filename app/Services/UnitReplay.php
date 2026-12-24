@@ -47,7 +47,7 @@ class UnitReplay
             }
 
             if ($status === UnitStatus::Sold) {
-                throw ValidationException::withMessages(['item' => $isSale ? __('cng.already_sold') : __('cng.cost_only_in_stock')]);
+                throw ValidationException::withMessages(['item' => $isSale ? __('cng.sold_again', ['contract' => $event->contract_no]) : __('cng.cost_only_in_stock')]);
             }
 
             if ($isSale) {
@@ -87,7 +87,7 @@ class UnitReplay
     {
         if (Money::compare($contract->unit_cost, $cost) !== 0) {
             $contract->update(['unit_cost' => $cost]);
-            $this->ledger->sync($contract);
+            $this->ledger->sync($contract->load(Contract::entryRelations()));
         }
     }
 }

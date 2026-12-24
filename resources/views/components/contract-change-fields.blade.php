@@ -1,8 +1,11 @@
-{{-- The boxes of one change on a contract: settle, waive, fee, dates or return. --}}
+{{-- The boxes of one change on a contract: payment, settle, waive, fee, dates or return. --}}
 @props(['change', 'form', 'accounts'])
 <div class="grid gap-4 sm:grid-cols-2">
     @if ($change === 'settle')
         <x-money-field name="form.received" :label="__('people.received_now')" :hint="__('cng.settle_hint')" wire:model.live.debounce.500ms="form.received" />
+        <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" />
+    @elseif ($change === 'payment')
+        <x-money-field name="form.amount" :label="__('people.received_now')" />
         <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" />
     @elseif ($change === 'waive')
         <x-money-field name="form.amount" :label="__('cng.maf_amount')" />

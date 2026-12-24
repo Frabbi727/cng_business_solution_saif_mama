@@ -3,6 +3,8 @@
 use App\Livewire\Cng\BuyPage;
 use App\Livewire\Cng\ContractPage;
 use App\Livewire\Cng\ContractsPage;
+use App\Livewire\Cng\EditContractEventPage;
+use App\Livewire\Cng\EditContractPage;
 use App\Livewire\Cng\EditPurchasePage;
 use App\Livewire\Cng\EditUnitCostPage;
 use App\Livewire\Cng\SellPage;
@@ -20,6 +22,8 @@ Route::prefix('cng')->name('cng.')->group(function () {
     Route::middleware('can:owner')->group(function () {
         Route::livewire('/buy', BuyPage::class)->name('buy');
         Route::livewire('/purchases/{purchase}', EditPurchasePage::class)->whereNumber('purchase')->name('purchases.edit');
+        Route::livewire('/contracts/{contract}/edit', EditContractPage::class)->whereNumber('contract')->name('contracts.edit');
+        Route::livewire('/events/{type}/{id}', EditContractEventPage::class)->whereNumber('id')->name('events.edit');
         Route::livewire('/costs/{cngUnitCost}', EditUnitCostPage::class)->whereNumber('cngUnitCost')->name('costs.edit');
     });
 });

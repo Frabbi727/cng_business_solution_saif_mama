@@ -48,7 +48,7 @@ abstract class ContractEvent extends Model implements Document
 
     public function correctionUrl(): string
     {
-        return route('cng.contracts.show', $this->contract_id);
+        return route('cng.events.edit', [$this->getMorphClass(), $this->id]);
     }
 
     public function logSummary(): array

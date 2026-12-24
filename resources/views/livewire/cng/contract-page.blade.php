@@ -35,6 +35,9 @@
             </dl>
         </x-card>
     @endif
+    @can('owner')
+        @unless ($contract->isCancelled())<div><x-button variant="plain" :href="route('cng.contracts.edit', $contract)">{{ __('cng.correct_sale') }}</x-button></div>@endunless
+    @endcan
     @if ($contract->status === App\Enums\ContractStatus::Active)
         <div class="flex flex-wrap gap-3">
             <x-button :href="route('money.receive', ['customer' => $contract->customer_id])">{{ __('menu.money_receive') }}</x-button>

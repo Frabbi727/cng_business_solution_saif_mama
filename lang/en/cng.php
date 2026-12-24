@@ -117,4 +117,9 @@ return [
     'confirm_fee' => 'Add a late fee of :amount, to be paid by :date?',
     'confirm_dates' => 'Spread the baki of :due over :months kisti, the first on :date?',
     'confirm_return' => 'Take the CNG back at :value and give :refund back? The baki of :due ends.',
+    'correct_sale' => 'Correct or delete this sale',
+    'use_return' => 'If money was really given back to the customer, do not delete. Use "CNG return" on the contract.',
+    'correct_settlement_instead' => 'This payment is part of a settlement. Correct the settlement.',
+    'sold_again' => 'This CNG is also sold on contract :contract. Correct or delete that first.',
+    'unit_was_sold' => 'CNG :chassis was sold before. Delete that sale first.',
 ];

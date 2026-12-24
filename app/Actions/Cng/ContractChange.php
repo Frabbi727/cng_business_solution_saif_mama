@@ -71,11 +71,13 @@ abstract class ContractChange
         }
 
         $date = Day::parse(Typed::text($data['date'] ?? null));
-        $note = BanglaText::normalize(Typed::text($data['reason'] ?? null)) ?: null;
+        // While correcting, "reason" is why it is corrected. The reason of the change itself is its note.
+        $noteField = $existing === null ? 'reason' : 'note';
+        $note = BanglaText::normalize(Typed::text($data[$noteField] ?? null)) ?: null;
         [$values, $errors] = $this->read($data, $contract, $existing, ['date' => $date]);
         $errors = array_filter([
             'date' => Day::problem($date) ?? ($date->lessThan($contract->date) ? __('cng.before_sale') : null),
-            'reason' => match (true) {
+            $noteField => match (true) {
                 $note === null => __('money.reason_missing'),
                 mb_strlen($note) > 300 => __('money.note_too_long'),
                 default => null,

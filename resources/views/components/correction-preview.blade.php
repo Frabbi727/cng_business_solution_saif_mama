@@ -1,5 +1,5 @@
 {{-- Pair with the App\Livewire\Concerns\PreviewsCorrections trait. --}}
-@props(['preview', 'token', 'deletes' => false, 'refreshed' => false])
+@props(['preview', 'token', 'deletes' => false, 'refreshed' => false, 'linked' => [], 'warning' => null])
 @if ($preview)
     <dialog wire:key="preview-{{ $token }}" wire:ignore.self x-data x-init="$el.showModal()"
         x-on:cancel.prevent="$wire.closePreview()" aria-labelledby="preview-title"
@@ -11,6 +11,10 @@
         @if ($preview['belowZero'])
             <p role="alert" class="mt-3 rounded-lg bg-act-pay/10 px-4 py-3 font-medium text-act-pay">{{ __('money.preview_below_zero', ['accounts' => implode(', ', $preview['belowZero'])]) }}</p>
         @endif
+        @if ($linked)
+            <div class="mt-3 rounded-lg bg-act-pay/10 px-4 py-3"><p class="font-medium">{{ __('money.deleted_together') }}</p><ul class="list-disc pl-5">@foreach ($linked as $line)<li>{{ $line }}</li>@endforeach</ul></div>
+        @endif
+        @if ($warning)<p class="mt-3 text-mute">{{ $warning }}</p>@endif
         @if ($preview['details'] || $preview['balances'] || $preview['profits'] || $preview['closes'])
             <table class="mt-4 w-full text-left">
                 <thead class="text-sm text-mute">
