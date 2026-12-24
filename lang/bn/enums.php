@@ -60,6 +60,7 @@ return [
         'supplier' => 'সাপ্লায়ার',
         'purchase' => 'কেনা',
         'cng_unit_cost' => 'সিএনজির খরচ',
+        'supplier_payment' => 'সাপ্লায়ারের টাকা',
     ],
     'money_account_type' => [
         'cash' => 'ক্যাশ',
@@ -78,5 +79,19 @@ return [
         'in_stock' => 'স্টকে আছে',
         'sold' => 'বিক্রি হয়েছে',
         'cancelled' => 'মুছে ফেলা',
+    ],
+    'supplier_payment_type' => [
+        'paid' => 'সাপ্লায়ারকে দিলাম',
+        'refunded' => 'অগ্রিম ফেরত পেলাম',
+    ],
+    'kisti_state' => [
+        'paid' => 'দেওয়া হয়েছে',
+        'part' => 'কিছু দেওয়া হয়েছে',
+        'due' => 'সময় হয়নি',
+        'overdue' => 'সময় পার',
+    ],
+    'discount_type' => [
+        'flat' => 'টাকা',
+        'percent' => 'শতাংশ',
     ],
 ];

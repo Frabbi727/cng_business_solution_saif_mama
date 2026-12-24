@@ -60,6 +60,7 @@ return [
         'supplier' => 'Supplier',
         'purchase' => 'Purchase',
         'cng_unit_cost' => 'CNG cost',
+        'supplier_payment' => 'Supplier payment',
     ],
     'money_account_type' => [
         'cash' => 'Cash',
@@ -78,5 +79,19 @@ return [
         'in_stock' => 'In stock',
         'sold' => 'Sold',
         'cancelled' => 'Deleted',
+    ],
+    'supplier_payment_type' => [
+        'paid' => 'Paid to supplier',
+        'refunded' => 'Advance taken back',
+    ],
+    'kisti_state' => [
+        'paid' => 'Paid',
+        'part' => 'Part paid',
+        'due' => 'Not due yet',
+        'overdue' => 'Overdue',
+    ],
+    'discount_type' => [
+        'flat' => 'Taka',
+        'percent' => 'Percent',
     ],
 ];
