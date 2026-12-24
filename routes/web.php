@@ -2,6 +2,10 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::redirect('/', '/home');
+
+require __DIR__.'/auth.php';
+
+Route::middleware('auth')->group(function () {
+    require __DIR__.'/home.php';
 });
