@@ -1,0 +1,78 @@
+<?php
+
+namespace App\Support;
+
+/**
+ * Taka amounts as exact decimal strings, always with two decimals.
+ */
+class Money
+{
+    private const BANGLA_DIGITS = ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9'];
+
+    /**
+     * Read a typed amount. Null when it is not a positive amount that fits the database.
+     */
+    public static function parse(string $typed): ?string
+    {
+        $amount = str_replace([',', '৳', ' '], '', strtr(trim($typed), self::BANGLA_DIGITS));
+
+        if (preg_match('/^\d+(\.\d{1,2})?$/D', $amount) !== 1) {
+            return null;
+        }
+
+        $amount = bcadd($amount, '0', 2);
+
+        return self::isZero($amount) || strlen($amount) > 15 ? null : $amount;
+    }
+
+    public static function add(string $a, string $b): string
+    {
+        return bcadd($a, $b, 2);
+    }
+
+    public static function sub(string $a, string $b): string
+    {
+        return bcsub($a, $b, 2);
+    }
+
+    public static function negate(string $amount): string
+    {
+        return bcsub('0', $amount, 2);
+    }
+
+    public static function compare(string $a, string $b): int
+    {
+        return bccomp($a, $b, 2);
+    }
+
+    public static function isZero(string $amount): bool
+    {
+        return bccomp($amount, '0', 2) === 0;
+    }
+
+    /**
+     * @param  iterable<string>  $amounts
+     */
+    public static function sum(iterable $amounts): string
+    {
+        $total = '0.00';
+
+        foreach ($amounts as $amount) {
+            $total = bcadd($total, $amount, 2);
+        }
+
+        return $total;
+    }
+
+    /**
+     * For the screen: ৳3,20,000, with paisa only when there is some.
+     */
+    public static function format(string $amount): string
+    {
+        $isNegative = self::compare($amount, '0') < 0;
+        [$taka, $paisa] = explode('.', ltrim(bcadd($amount, '0', 2), '-'));
+        $grouped = preg_replace('/(?<=\d)(?=(?:\d{2})*\d{3}$)/', ',', $taka);
+
+        return ($isNegative ? '-' : '').'৳'.$grouped.($paisa === '00' ? '' : '.'.$paisa);
+    }
+}
