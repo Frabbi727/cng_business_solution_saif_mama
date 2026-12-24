@@ -65,7 +65,7 @@ return new class extends Migration
         DB::statement('alter table journal_lines add constraint journal_lines_one_side_check check ((debit > 0 and credit = 0) or (credit > 0 and debit = 0))');
 
         DB::unprepared(<<<'SQL'
-            create function check_journal_entry() returns trigger language plpgsql as $$
+            create or replace function check_journal_entry() returns trigger language plpgsql as $$
             declare
                 entry_id bigint;
                 line_count bigint;
@@ -96,7 +96,7 @@ return new class extends Migration
             create constraint trigger journal_lines_balanced after insert on journal_lines
                 deferrable initially deferred for each row execute function check_journal_entry();
 
-            create function refuse_journal_change() returns trigger language plpgsql as $$
+            create or replace function refuse_journal_change() returns trigger language plpgsql as $$
             begin
                 raise exception '% is append-only', tg_table_name;
             end;
