@@ -64,5 +64,9 @@ return [
         'brand_id' => 'brand',
         'is_active' => 'switched on',
         'role' => 'role',
+        'type' => 'type',
+        'bank_name' => 'bank name',
+        'branch' => 'branch',
+        'account_number' => 'account number',
     ],
 ];

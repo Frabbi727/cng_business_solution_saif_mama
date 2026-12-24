@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Livewire\Concerns;
+
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Shows an action's validation messages beside the page's form fields.
+ */
+trait MapsFormErrors
+{
+    /**
+     * Messages under "item" or "user" belong to the page, not to a field.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    protected function withFormErrors(callable $callback): mixed
+    {
+        try {
+            return $callback();
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages(
+                collect($exception->errors())
+                    ->mapWithKeys(fn (array $messages, string $field): array => [in_array($field, ['item', 'user'], true) ? $field : "form.{$field}" => $messages])
+                    ->all(),
+            );
+        }
+    }
+}

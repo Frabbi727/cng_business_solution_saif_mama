@@ -25,4 +25,10 @@ return [
         'switched_on' => ':list: :name চালু',
         'deleted' => ':list: :name মুছে ফেলা',
     ],
+    'money_account' => [
+        'created' => 'নতুন টাকার অ্যাকাউন্ট: :name',
+        'updated' => 'টাকার অ্যাকাউন্ট বদল: :name',
+        'switched_on' => 'টাকার অ্যাকাউন্ট চালু: :name',
+        'switched_off' => 'টাকার অ্যাকাউন্ট বন্ধ: :name',
+    ],
 ];

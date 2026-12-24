@@ -3,6 +3,7 @@
     $paths = [
         'menu' => 'M4 6h16M4 12h16M4 18h16',
         'home' => 'M3 11l9-8 9 8v10h-6v-6H9v6H3z',
+        'money' => 'M3 6h18v12H3zM12 9a3 3 0 100 6 3 3 0 000-6',
         'activity' => 'M12 7v5l3 2M12 3a9 9 0 100 18 9 9 0 000-18',
         'settings' => 'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',
         'chevron' => 'M9 6l6 6-6 6',

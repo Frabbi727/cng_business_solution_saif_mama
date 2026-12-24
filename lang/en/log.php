@@ -25,4 +25,10 @@ return [
         'switched_on' => ':list: switched on :name',
         'deleted' => ':list: deleted :name',
     ],
+    'money_account' => [
+        'created' => 'New money account: :name',
+        'updated' => 'Money account changed: :name',
+        'switched_on' => 'Money account switched on: :name',
+        'switched_off' => 'Money account switched off: :name',
+    ],
 ];

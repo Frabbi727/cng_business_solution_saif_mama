@@ -8,6 +8,7 @@ use App\Actions\Lists\ToggleListItem;
 use App\Enums\BrandUse;
 use App\Enums\ListType;
 use App\Livewire\Concerns\ConfirmsActions;
+use App\Livewire\Concerns\MapsFormErrors;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Models\Brand;
 use App\Models\ListItem;
@@ -15,7 +16,6 @@ use App\Models\PartCategory;
 use App\Support\BanglaText;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -23,7 +23,7 @@ use Livewire\WithPagination;
 
 class ListsPage extends Component
 {
-    use ConfirmsActions, OwnerOnly, WithPagination;
+    use ConfirmsActions, MapsFormErrors, OwnerOnly, WithPagination;
 
     private const EMPTY_FORM = ['name' => '', 'parent_id' => '', 'used_for' => 'both'];
 
@@ -85,13 +85,7 @@ class ListsPage extends Component
      */
     protected function store(string $list, ?int $id, array $form): void
     {
-        try {
-            app(SaveListItem::class)->handle(ListType::from($list), $form, $id);
-        } catch (ValidationException $exception) {
-            throw ValidationException::withMessages(
-                collect($exception->errors())->mapWithKeys(fn (array $messages, string $field): array => ["form.{$field}" => $messages])->all(),
-            );
-        }
+        $this->withFormErrors(fn (): ListItem => app(SaveListItem::class)->handle(ListType::from($list), $form, $id));
 
         $parent = $id === null ? $form['parent_id'] : '';
         $this->stopEditing();

@@ -53,5 +53,11 @@ return [
         'unit' => 'ইউনিট',
         'shop_setting' => 'সেটিংস',
         'user' => 'ইউজার',
+        'money_account' => 'টাকার অ্যাকাউন্ট',
+    ],
+    'money_account_type' => [
+        'cash' => 'ক্যাশ',
+        'bank' => 'ব্যাংক',
+        'mobile' => 'মোবাইল (বিকাশ, নগদ)',
     ],
 ];

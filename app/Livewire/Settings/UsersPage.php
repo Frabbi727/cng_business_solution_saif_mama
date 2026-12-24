@@ -7,16 +7,16 @@ use App\Actions\Users\SaveUser;
 use App\Actions\Users\SetUserActive;
 use App\Enums\UserRole;
 use App\Livewire\Concerns\ConfirmsActions;
+use App\Livewire\Concerns\MapsFormErrors;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
-use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class UsersPage extends Component
 {
-    use ConfirmsActions, OwnerOnly;
+    use ConfirmsActions, MapsFormErrors, OwnerOnly;
 
     private const EMPTY_FORM = ['name' => '', 'phone' => '', 'role' => 'salesman', 'password' => ''];
 
@@ -103,23 +103,6 @@ class UsersPage extends Component
         app(ResetUserPassword::class)->handle($id, $password);
         $this->stop();
         $this->notify(__('settings.saved'));
-    }
-
-    /**
-     * @template T
-     *
-     * @param  callable(): T  $callback
-     * @return T
-     */
-    private function withFormErrors(callable $callback): mixed
-    {
-        try {
-            return $callback();
-        } catch (ValidationException $exception) {
-            throw ValidationException::withMessages(
-                collect($exception->errors())->mapWithKeys(fn (array $messages, string $field): array => [$field === 'user' ? 'user' : "form.{$field}" => $messages])->all(),
-            );
-        }
     }
 
     public function render(): View

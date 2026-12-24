@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\CngColor;
 use App\Models\CngModel;
 use App\Models\ExpenseCategory;
+use App\Models\MoneyAccount;
 use App\Models\PartCategory;
 use App\Models\ShopSetting;
 use App\Models\Unit;
@@ -41,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
             'cng_color' => CngColor::class,
             'cng_model' => CngModel::class,
             'expense_category' => ExpenseCategory::class,
+            'money_account' => MoneyAccount::class,
             'part_category' => PartCategory::class,
             'unit' => Unit::class,
             'shop_setting' => ShopSetting::class,

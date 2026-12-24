@@ -53,5 +53,11 @@ return [
         'unit' => 'Unit',
         'shop_setting' => 'Settings',
         'user' => 'User',
+        'money_account' => 'Money account',
+    ],
+    'money_account_type' => [
+        'cash' => 'Cash',
+        'bank' => 'Bank',
+        'mobile' => 'Mobile (bKash, Nagad)',
     ],
 ];

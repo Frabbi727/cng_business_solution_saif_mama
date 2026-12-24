@@ -10,4 +10,6 @@ return [
     'settings_lists' => 'তালিকা',
     'settings_users' => 'ইউজার',
     'activity' => 'কাজের লগ',
+    'money' => 'টাকা',
+    'money_accounts' => 'ক্যাশ ও ব্যাংক',
 ];

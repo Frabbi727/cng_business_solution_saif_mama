@@ -10,4 +10,6 @@ return [
     'settings_lists' => 'Lists',
     'settings_users' => 'Users',
     'activity' => 'Activity log',
+    'money' => 'Money',
+    'money_accounts' => 'Cash and bank',
 ];
