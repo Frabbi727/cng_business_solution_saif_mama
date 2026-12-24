@@ -38,4 +38,10 @@ return [
     'customer' => 'Customer',
     'choose_customer' => 'Choose a customer.',
     'choose_old_customer' => 'Choose a customer we already have',
+    'received_now' => 'Received now',
+    'total_received' => 'Total received',
+    'nothing_owed' => 'This customer has no baki on a contract.',
+    'contract_not_open' => 'This contract is not open any more. Look again.',
+    'above_baki' => 'The baki is only :due.',
+    'confirm_receive' => 'Receive :amount from :name?',
 ];

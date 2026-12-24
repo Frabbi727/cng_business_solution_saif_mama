@@ -9,7 +9,7 @@ use App\Models\User;
  */
 class Menu
 {
-    private const OWNER_PAGES = ['cng.buy', 'people.suppliers'];
+    private const OWNER_PAGES = ['cng.buy', 'people.suppliers', 'money.pay', 'money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts'];
 
     /**
      * The menu this user may open.
@@ -50,7 +50,7 @@ class Menu
             ['key' => 'home', 'owner' => false, 'route' => 'home'],
             ['key' => 'cng', 'owner' => false, 'children' => ['cng.sell', 'cng.buy', 'cng.stock', 'cng.contracts']],
             ['key' => 'people', 'owner' => false, 'children' => ['people.customers', 'people.suppliers']],
-            ['key' => 'money', 'owner' => true, 'children' => ['money.pay', 'money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts']],
+            ['key' => 'money', 'owner' => false, 'children' => ['money.receive', 'money.pay', 'money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts']],
             ['key' => 'activity', 'owner' => true, 'route' => 'activity'],
             ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.lists', 'settings.users', 'settings.money']],
         ];

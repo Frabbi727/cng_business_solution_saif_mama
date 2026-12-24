@@ -77,6 +77,14 @@ class Money
     }
 
     /**
+     * The part of an amount that belongs to a share of the whole: amount × part ÷ whole, rounded to paisa.
+     */
+    public static function share(string $amount, string $part, string $whole): string
+    {
+        return bcround(bcdiv(bcmul($amount, $part, 4), $whole, 8), 2);
+    }
+
+    /**
      * Divide into equal parts of whole paisa. The last part takes the rounding.
      *
      * @return list<string>

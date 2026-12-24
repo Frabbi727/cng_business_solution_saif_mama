@@ -1,4 +1,5 @@
 <div class="flex max-w-4xl flex-col gap-4">
+    <x-item-error />
     <x-card class="flex flex-col gap-4">
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
@@ -7,7 +8,7 @@
                 <p class="break-words"><a href="{{ route('cng.stock.show', $contract->unit) }}" class="text-brand-dark underline">{{ $contract->unit->name() }}</a>, {{ $contract->unit->chassis_no }} / {{ $contract->unit->engine_no }}</p>
                 <p class="text-sm text-mute">{{ $contract->date->format('d/m/Y') }}, {{ __('money.written_by', ['name' => $contract->creator->name, 'time' => $contract->created_at->format('d/m/Y H:i')]) }}</p>
             </div>
-            <p class="rounded-xl bg-brand-dark px-5 py-3 text-white">{{ __('people.baki') }}<span class="block text-3xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($due) }}</span></p>
+            <p class="rounded-xl bg-brand-dark px-5 py-3 text-white">{{ __('people.baki') }}<span class="block text-3xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($position['due']) }}</span></p>
         </div>
         @if ($contract->isCancelled())
             <div class="rounded-lg bg-act-pay/10 px-4 py-3">
@@ -34,10 +35,52 @@
             </dl>
         </x-card>
     @endif
-    @if ($schedule !== [])
+    @if ($contract->status === App\Enums\ContractStatus::Active)
+        <div class="flex flex-wrap gap-3">
+            <x-button :href="route('money.receive', ['customer' => $contract->customer_id])">{{ __('menu.money_receive') }}</x-button>
+            @can('owner')
+                <x-button variant="plain" wire:click="start('settle')">{{ __('cng.settle') }}</x-button>
+                <x-button variant="plain" wire:click="start('waive')">{{ __('enums.adjustment_type.waiver') }}</x-button>
+                <x-button variant="plain" wire:click="start('fee')">{{ __('enums.adjustment_type.charge') }}</x-button>
+                <x-button variant="plain" wire:click="start('dates')">{{ __('enums.item_type.contract_reschedule') }}</x-button>
+            @endcan
+        </div>
+    @endif
+    @can('owner')
+        @if (in_array($contract->status, [App\Enums\ContractStatus::Active, App\Enums\ContractStatus::Closed], true))
+            <div><x-button variant="danger" wire:click="start('return')">{{ __('enums.item_type.contract_return') }}</x-button></div>
+        @endif
+        @if ($change !== '')
+            <x-card :title="match ($change) {
+                'settle' => __('cng.settle'),
+                'waive' => __('enums.adjustment_type.waiver'),
+                'fee' => __('enums.adjustment_type.charge'),
+                'dates' => __('enums.item_type.contract_reschedule'),
+                default => __('enums.item_type.contract_return'),
+            }">
+                <form wire:submit="save" wire:key="change-{{ $change }}" class="flex flex-col gap-4">
+                    <x-contract-change-fields :$change :$form :$accounts />
+                    <x-field name="form.reason" :label="__('money.reason')" maxlength="300" />
+                    @if ($outcome !== null)
+                        <dl class="grid grid-cols-2 gap-4 rounded-xl bg-brand-pale p-4 sm:grid-cols-3">
+                            @isset($outcome['maf'])<x-amount :label="__('enums.adjustment_type.waiver')" :value="$outcome['maf']" />@endisset
+                            @isset($outcome['interest'])<x-amount :label="__('cng.maf_from_interest')" :value="$outcome['interest']" />@endisset
+                            @isset($outcome['loss'])<x-amount :label="__('cng.loss')" :value="$outcome['loss']" />@endisset
+                            @isset($outcome['gain'])<x-amount :label="__('cng.gain')" :value="$outcome['gain']" />@endisset
+                        </dl>
+                    @endif
+                    <div class="flex flex-wrap gap-3"><x-button type="submit">{{ __('common.save') }}</x-button><x-button variant="plain" wire:click="stop">{{ __('common.cancel') }}</x-button></div>
+                </form>
+            </x-card>
+        @endif
+    @endcan
+    @if ($events->isNotEmpty())
+        <x-card :title="__('cng.after_sale')"><x-contract-events :$events /></x-card>
+    @endif
+    @if ($position['schedule'] !== [])
         <x-card :title="__('cng.schedule')">
             <ol class="divide-y divide-line">
-                @foreach ($schedule as $row)
+                @foreach ($position['schedule'] as $row)
                     <li wire:key="kisti-{{ $row['number'] }}" class="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 py-3">
                         <span class="text-mute tabular-nums">{{ $row['number'] }}</span>
                         <span>{{ Carbon\CarbonImmutable::parse($row['due_date'])->format('d/m/Y') }}
@@ -49,4 +92,5 @@
             </ol>
         </x-card>
     @endif
+    <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

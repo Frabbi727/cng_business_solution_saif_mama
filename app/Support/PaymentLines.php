@@ -48,4 +48,28 @@ class PaymentLines
 
         return $lines;
     }
+
+    /**
+     * Take an amount off the front of the lines, using up each money account in the order it was typed.
+     *
+     * @param  list<array{money_account_id: int, amount: string}>  $lines  what is left stays in here
+     * @return list<array{money_account_id: int, amount: string}>
+     */
+    public static function take(array &$lines, string $amount): array
+    {
+        $taken = [];
+
+        while (Money::compare($amount, '0') > 0 && $lines !== []) {
+            $part = Money::compare($lines[0]['amount'], $amount) > 0 ? $amount : $lines[0]['amount'];
+            $taken[] = ['money_account_id' => $lines[0]['money_account_id'], 'amount' => $part];
+            $amount = Money::sub($amount, $part);
+            $lines[0]['amount'] = Money::sub($lines[0]['amount'], $part);
+
+            if (Money::isZero($lines[0]['amount'])) {
+                array_shift($lines);
+            }
+        }
+
+        return $taken;
+    }
 }

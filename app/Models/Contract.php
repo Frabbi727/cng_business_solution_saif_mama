@@ -19,9 +19,11 @@ use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 /**
  * The sale of one CNG, for cash or on kisti.
@@ -81,6 +83,18 @@ class Contract extends Model implements Document
     public function installments(): HasMany
     {
         return $this->hasMany(ContractInstallment::class)->orderBy('number');
+    }
+
+    /**
+     * Everything that happened after the sale, in its original order, deleted ones included.
+     *
+     * @return Collection<int, ContractEvent>
+     */
+    public function events(): Collection
+    {
+        $all = fn (string $model): EloquentCollection => $model::query()->with(['paymentLines', 'creator'])->where('contract_id', $this->id)->get()->each->setRelation('contract', $this);
+
+        return collect([CustomerPayment::class, ContractAdjustment::class, ContractReschedule::class, ContractReturn::class])->flatMap($all)->sortBy('sequence')->values();
     }
 
     /**

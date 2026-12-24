@@ -1,0 +1,50 @@
+<div class="flex max-w-3xl flex-col gap-4">
+    <x-item-error />
+    @if ($customer === null)
+        <x-card :title="__('people.customer')">
+            <x-field name="customerSearch" type="search" :label="__('people.search_customer')" wire:model.live.debounce.300ms="customerSearch" />
+            <ul class="mt-2 divide-y divide-line">
+                @foreach ($customers as $choice)
+                    <li wire:key="customer-{{ $choice->id }}"><button type="button" wire:click="chooseCustomer({{ $choice->id }})" class="min-h-11 w-full py-2 text-left hover:bg-brand-pale"><span class="font-medium break-words">{{ $choice->name }}</span><span class="block text-sm text-mute">{{ $choice->phone }}</span></button></li>
+                @endforeach
+            </ul>
+            @if ($customers->isEmpty() && trim($customerSearch) !== '')<x-empty class="mt-2">{{ __('filters.no_rows') }}</x-empty>@endif
+        </x-card>
+    @else
+        <x-card>
+            <div class="flex items-center justify-between gap-4">
+                <p class="min-w-0 break-words"><span class="text-xl font-semibold">{{ $customer->name }}</span><span class="block text-mute">{{ $customer->phone }}</span></p>
+                <x-button variant="plain" wire:click="changeCustomer">{{ __('cng.change') }}</x-button>
+            </div>
+            @if ($contracts->isEmpty())
+                <x-empty class="mt-4">{{ __('people.nothing_owed') }}</x-empty>
+            @else
+                <form wire:submit="save" class="mt-4 flex flex-col gap-4">
+                    @foreach ($contracts as $contract)
+                        @php($position = $positions[$contract->id])
+                        <div wire:key="contract-{{ $contract->id }}" class="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
+                            <div class="min-w-0">
+                                <a href="{{ route('cng.contracts.show', $contract) }}" class="font-semibold text-brand-dark underline">{{ $contract->contract_no }}</a>
+                                <p class="text-sm break-words text-mute">{{ $contract->unit->name() }}, {{ $contract->unit->chassis_no }}</p>
+                                <p>{{ __('people.baki') }} <span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($position['due']) }}</span></p>
+                                @unless (App\Support\Money::isZero($position['overdue']))<p class="font-medium text-act-pay">{{ __('cng.overdue') }} <span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($position['overdue']) }}</span></p>@endunless
+                                @unless (App\Support\Money::isZero($position['today']))<p class="font-medium">{{ __('cng.due_today') }} <span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($position['today']) }}</span></p>@endunless
+                                @if ($position['next'])<p class="text-sm text-mute">{{ __('cng.next_kisti') }} {{ Carbon\CarbonImmutable::parse($position['next']['date'])->format('d/m/Y') }}, <span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($position['next']['amount']) }}</span></p>@endif
+                            </div>
+                            <x-money-field :name="'form.amounts.'.$contract->id" :label="__('people.received_now')" wire:model.live.debounce.500ms="form.amounts.{{ $contract->id }}" />
+                        </div>
+                    @endforeach
+                    @error('form.amounts') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
+                    <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" />
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        @can('owner')<x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />@else @error('form.date') <p role="alert" class="font-medium text-act-pay">{{ $message }}</p> @enderror @endcan
+                        <x-field name="form.note" :label="__('money.note')" maxlength="300" />
+                    </div>
+                    <dl class="rounded-xl bg-brand-dark p-4 text-white"><x-amount :label="__('people.total_received')" :value="$total" class="text-2xl" /></dl>
+                    <div><x-button type="submit">{{ __('common.save') }}</x-button></div>
+                </form>
+            @endif
+        </x-card>
+    @endif
+    <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
+</div>

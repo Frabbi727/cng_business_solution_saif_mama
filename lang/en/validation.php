@@ -94,5 +94,11 @@ return [
         'interest_total' => 'interest',
         'months' => 'months',
         'first_due_date' => 'first kisti',
+        'contract_no' => 'contract',
+        'receipt_no' => 'receipt',
+        'received' => 'received',
+        'due_date' => 'due date',
+        'agreed_value' => 'agreed value',
+        'refund' => 'money given back',
     ],
 ];

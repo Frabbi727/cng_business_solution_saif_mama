@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\ContractStatus;
 use App\Enums\KistiState;
 use App\Models\Contract;
 use App\Models\ContractInstallment;
 use App\Support\KistiSchedule;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,29 +30,74 @@ class ContractCalculator
     }
 
     /**
-     * Due and remaining interest of many contracts in one query. Deleted and returned contracts owe nothing.
+     * Due, remaining interest and money received of many contracts in one query. Deleted and returned contracts owe nothing.
      *
      * @param  list<int>  $ids
-     * @return array<int, array{due: string, interest: string, credits: string}> by contract id
+     * @return array<int, array{due: string, interest: string, credits: string, paid: string, waived: string}> by contract id
      */
     public function sums(array $ids): array
     {
+        $payments = DB::table('customer_payments')->whereNull('cancelled_at')->whereIn('contract_id', $ids)
+            ->groupBy('contract_id')->selectRaw('contract_id, sum(amount) as paid, sum(interest_part) as paid_interest');
+        $adjustments = DB::table('contract_adjustments')->whereNull('cancelled_at')->whereIn('contract_id', $ids)
+            ->groupBy('contract_id')->selectRaw("contract_id, coalesce(sum(amount) filter (where type = 'waiver'), 0) as waived, coalesce(sum(amount) filter (where type = 'charge'), 0) as charged, sum(interest_part) as waived_interest");
+
         return DB::table('contracts')->whereIn('contracts.id', $ids)
-            ->selectRaw("contracts.id, case when status in ('active', 'closed') then principal + interest_total else 0 end as due, case when status in ('active', 'closed') then interest_total else 0 end as interest")
-            ->get()->mapWithKeys(fn (object $row): array => [$row->id => ['due' => Money::add($row->due, '0'), 'interest' => Money::add($row->interest, '0'), 'credits' => '0.00']])->all();
+            ->leftJoinSub($payments, 'payments', 'payments.contract_id', '=', 'contracts.id')
+            ->leftJoinSub($adjustments, 'adjustments', 'adjustments.contract_id', '=', 'contracts.id')
+            ->selectRaw("contracts.id, status in ('active', 'closed') as counts,
+                principal + interest_total + coalesce(charged, 0) - coalesce(paid, 0) - coalesce(waived, 0) as due,
+                interest_total - coalesce(paid_interest, 0) - coalesce(waived_interest, 0) as interest,
+                coalesce(paid, 0) as paid, coalesce(waived, 0) as waived")
+            ->get()->mapWithKeys(fn (object $row): array => [$row->id => [
+                'due' => $row->counts ? Money::add($row->due, '0') : '0.00',
+                'interest' => $row->counts ? Money::add($row->interest, '0') : '0.00',
+                'credits' => Money::add($row->paid, $row->waived),
+                'paid' => Money::add($row->paid, '0'),
+                'waived' => Money::add($row->waived, '0'),
+            ]])->all();
     }
 
     /**
-     * The kisti, each with what the money received so far covers.
+     * The kisti, each with what the money received so far covers. None when the contract was deleted or the CNG returned.
      *
      * @return list<array{number: int, due_date: string, amount: string, covered: string, state: KistiState}>
      */
     public function schedule(Contract $contract): array
     {
-        return KistiSchedule::cover(
-            $contract->installments->map(fn (ContractInstallment $row): array => ['number' => $row->number, 'due_date' => $row->due_date->toDateString(), 'amount' => $row->amount])->all(),
-            Money::sub($this->sums([$contract->id])[$contract->id]['credits'], $contract->schedule_base),
-            today()->toImmutable(),
-        );
+        return $this->positions(Contract::query()->whereKey($contract->id)->get())[$contract->id]['schedule'];
+    }
+
+    /**
+     * Where each contract stands today.
+     *
+     * @param  Collection<int, Contract>  $contracts
+     * @return array<int, array{due: string, interest: string, paid: string, waived: string, schedule: list<array<string, mixed>>, overdue: string, today: string, next: ?array{date: string, amount: string}}>
+     */
+    public function positions(Collection $contracts): array
+    {
+        $contracts->loadMissing('installments');
+        $sums = $this->sums($contracts->modelKeys());
+        $today = today()->toImmutable();
+
+        return $contracts->mapWithKeys(function (Contract $contract) use ($sums, $today): array {
+            $sum = $sums[$contract->id];
+            $rows = in_array($contract->status, [ContractStatus::Active, ContractStatus::Closed], true) ? KistiSchedule::cover(
+                $contract->installments->map(fn (ContractInstallment $row): array => ['number' => $row->number, 'due_date' => $row->due_date->toDateString(), 'amount' => $row->amount])->all(),
+                Money::sub($sum['credits'], $contract->schedule_base),
+                $today,
+            ) : [];
+            $open = collect($rows)->reject(fn (array $row): bool => $row['state'] === KistiState::Paid);
+            $left = fn (array $row): string => Money::sub($row['amount'], $row['covered']);
+            $next = $open->first(fn (array $row): bool => $row['due_date'] > $today->toDateString());
+
+            return [$contract->id => [
+                'due' => $sum['due'], 'interest' => $sum['interest'], 'paid' => $sum['paid'], 'waived' => $sum['waived'],
+                'schedule' => $rows,
+                'overdue' => Money::sum($open->where('state', KistiState::Overdue)->map($left)),
+                'today' => Money::sum($open->where('due_date', $today->toDateString())->map($left)),
+                'next' => $next === null ? null : ['date' => $next['due_date'], 'amount' => $left($next)],
+            ]];
+        })->all();
     }
 }

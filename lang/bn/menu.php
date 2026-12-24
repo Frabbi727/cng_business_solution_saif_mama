@@ -25,4 +25,5 @@ return [
     'money_pay' => 'সাপ্লায়ারকে টাকা দিন',
     'cng_sell' => 'সিএনজি বিক্রি',
     'cng_contracts' => 'চুক্তি',
+    'money_receive' => 'টাকা নিন',
 ];

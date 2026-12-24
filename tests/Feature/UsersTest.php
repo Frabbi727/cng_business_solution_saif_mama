@@ -119,7 +119,7 @@ it('never writes a password to the log', function () {
     app(ResetUserPassword::class)->handle($user->id, 'second-secret');
 
     $rows = DB::table('activity_logs')->get()->toJson();
-    expect(ActivityLog::pluck('action')->all())->toBe([LogAction::Created, LogAction::Updated])
+    expect(ActivityLog::orderBy('id')->pluck('action')->all())->toBe([LogAction::Created, LogAction::Updated])
         ->and($rows)->not->toContain('first-secret')->not->toContain('second-secret')
         ->not->toContain(addcslashes($user->fresh()->password, '/'))->not->toContain('$2y$');
 });

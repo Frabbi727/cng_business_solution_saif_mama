@@ -1,7 +1,9 @@
 <?php
 
 use App\Actions\Cng\BuyCng;
+use App\Actions\Cng\ContractChange;
 use App\Actions\Cng\SellCng;
+use App\Actions\Customers\ReceivePayment;
 use App\Actions\DocumentCorrection;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
@@ -13,6 +15,7 @@ use App\Models\CngModel;
 use App\Models\CngUnit;
 use App\Models\Contract;
 use App\Models\Customer;
+use App\Models\CustomerPayment;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Purchase;
@@ -153,6 +156,40 @@ function saleForm(CngUnit $unit, array $data = []): array
 function sellCng(CngUnit $unit, array $data = [], bool $acceptBelowCost = true): Contract
 {
     return app(SellCng::class)->handle((string) Str::uuid(), saleForm($unit, $data), $acceptBelowCost);
+}
+
+/**
+ * Golden steps 1 to 3 on one day: 10,00,000 capital, a CNG for 4,50,000 in all, sold on kisti.
+ */
+function goldenSale(): Contract
+{
+    recordMoney('owner_in', '1000000', ['date' => '2026-12-01']);
+
+    return sellCng(buyCng([cngRow(['price' => '440000'])], ['paid_now' => '300000', 'extra_cost' => '10000'])->units->sole());
+}
+
+/**
+ * @param  array<string, mixed>  $data  date, lines
+ */
+function receiveKisti(Contract $contract, string $amount, array $data = []): CustomerPayment
+{
+    $lines = $data['lines'] ?? [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']];
+    app(ReceivePayment::class)->handle((string) Str::uuid(), $contract->customer_id, $data['date'] ?? today()->toDateString(), [$contract->id => $amount], $lines);
+
+    return CustomerPayment::query()->latest('id')->firstOrFail();
+}
+
+/**
+ * Settle, maf, late fee, new kisti dates or CNG ferot.
+ *
+ * @param  class-string<ContractChange>  $change
+ * @param  array<string, mixed>  $data
+ */
+function changeContract(string $change, Contract $contract, array $data, bool $acceptBelowZero = true): Model
+{
+    $line = [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']];
+
+    return app($change)->handle((string) Str::uuid(), $contract->id, ['date' => today()->toDateString(), 'reason' => 'কারণ', 'lines' => $line, ...$data], $acceptBelowZero);
 }
 
 /**

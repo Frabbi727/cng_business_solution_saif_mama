@@ -7,7 +7,9 @@ use App\Ledger\Document;
 use App\Models\Account;
 use App\Models\CngUnitCost;
 use App\Models\Contract;
+use App\Models\ContractReturn;
 use App\Models\Customer;
+use App\Models\CustomerPayment;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\MoneyAccount;
@@ -95,6 +97,8 @@ class ReportService
             CngUnitCost::class => ['unit'],
             SupplierPayment::class => ['supplier'],
             Contract::class => ['customer', 'unit'],
+            CustomerPayment::class => ['contract.customer'],
+            ContractReturn::class => ['contract.customer'],
         ]);
     }
 

@@ -64,6 +64,10 @@ return [
         'supplier_payment' => 'সাপ্লায়ারের টাকা',
         'contract' => 'চুক্তি',
         'cng_unit' => 'সিএনজি',
+        'customer_payment' => 'কাস্টমারের টাকা',
+        'contract_adjustment' => 'মাফ বা লেট ফি',
+        'contract_reschedule' => 'কিস্তির নতুন তারিখ',
+        'contract_return' => 'সিএনজি ফেরত',
     ],
     'money_account_type' => [
         'cash' => 'ক্যাশ',
@@ -102,5 +106,9 @@ return [
         'closed' => 'শেষ',
         'returned' => 'সিএনজি ফেরত',
         'cancelled' => 'মুছে ফেলা',
+    ],
+    'adjustment_type' => [
+        'waiver' => 'মাফ',
+        'charge' => 'লেট ফি',
     ],
 ];

@@ -64,6 +64,10 @@ return [
         'supplier_payment' => 'Supplier payment',
         'contract' => 'Contract',
         'cng_unit' => 'CNG',
+        'customer_payment' => 'Customer payment',
+        'contract_adjustment' => 'Maf or late fee',
+        'contract_reschedule' => 'New kisti dates',
+        'contract_return' => 'CNG return',
     ],
     'money_account_type' => [
         'cash' => 'Cash',
@@ -102,5 +106,9 @@ return [
         'closed' => 'Closed',
         'returned' => 'CNG returned',
         'cancelled' => 'Deleted',
+    ],
+    'adjustment_type' => [
+        'waiver' => 'Maf',
+        'charge' => 'Late fee',
     ],
 ];

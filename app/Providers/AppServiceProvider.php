@@ -8,7 +8,11 @@ use App\Models\CngModel;
 use App\Models\CngUnit;
 use App\Models\CngUnitCost;
 use App\Models\Contract;
+use App\Models\ContractAdjustment;
+use App\Models\ContractReschedule;
+use App\Models\ContractReturn;
 use App\Models\Customer;
+use App\Models\CustomerPayment;
 use App\Models\DayClose;
 use App\Models\ExpenseCategory;
 use App\Models\MoneyAccount;
@@ -63,6 +67,10 @@ class AppServiceProvider extends ServiceProvider
             'purchase' => Purchase::class,
             'cng_unit' => CngUnit::class,
             'contract' => Contract::class,
+            'customer_payment' => CustomerPayment::class,
+            'contract_adjustment' => ContractAdjustment::class,
+            'contract_reschedule' => ContractReschedule::class,
+            'contract_return' => ContractReturn::class,
             'supplier_payment' => SupplierPayment::class,
             'cng_unit_cost' => CngUnitCost::class,
             'day_close' => DayClose::class,

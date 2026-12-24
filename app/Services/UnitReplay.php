@@ -6,6 +6,7 @@ use App\Enums\UnitStatus;
 use App\Models\CngUnit;
 use App\Models\CngUnitCost;
 use App\Models\Contract;
+use App\Models\ContractReturn;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -37,6 +38,14 @@ class UnitReplay
             $isSale = $event instanceof Contract;
             $this->refuseWrongDay($event->date, $isSale ? $latest : $notBefore);
 
+            if ($event instanceof ContractReturn) {
+                $cost = $event->agreed_value;
+                $status = UnitStatus::InStock;
+                $notBefore = $latest = $event->date;
+
+                continue;
+            }
+
             if ($status === UnitStatus::Sold) {
                 throw ValidationException::withMessages(['item' => $isSale ? __('cng.already_sold') : __('cng.cost_only_in_stock')]);
             }
@@ -56,13 +65,14 @@ class UnitReplay
     }
 
     /**
-     * @return Collection<int, CngUnitCost|Contract>
+     * @return Collection<int, CngUnitCost|Contract|ContractReturn>
      */
     private function events(CngUnit $unit): Collection
     {
         return collect([
             ...$unit->costs()->standing()->get(),
             ...$unit->contracts()->standing()->get(),
+            ...ContractReturn::query()->standing()->whereIn('contract_id', $unit->contracts()->standing()->select('id'))->get(),
         ])->sortBy('sequence')->values();
     }
 

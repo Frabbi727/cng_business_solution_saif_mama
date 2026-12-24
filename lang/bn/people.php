@@ -38,4 +38,10 @@ return [
     'customer' => 'কাস্টমার',
     'choose_customer' => 'কাস্টমার বেছে নিন।',
     'choose_old_customer' => 'আগের কাস্টমার বেছে নিন',
+    'received_now' => 'এখন পেলাম',
+    'total_received' => 'মোট পেলাম',
+    'nothing_owed' => 'এই কাস্টমারের কোনো চুক্তিতে বাকি নেই।',
+    'contract_not_open' => 'এই চুক্তি আর চালু নেই। আবার দেখুন।',
+    'above_baki' => 'বাকি মাত্র :due।',
+    'confirm_receive' => ':name-এর কাছ থেকে :amount নিলেন?',
 ];
