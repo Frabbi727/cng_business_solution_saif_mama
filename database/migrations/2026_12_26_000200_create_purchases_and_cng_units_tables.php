@@ -16,7 +16,7 @@ return new class extends Migration
     public function up(): void
     {
         EnumConstraint::apply('operations', 'type', OperationType::class);
-        DB::statement('create sequence document_sequence');
+        DB::statement('create sequence if not exists document_sequence');
 
         Schema::create('purchases', function (Blueprint $table) {
             $table->id();
