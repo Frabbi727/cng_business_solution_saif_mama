@@ -41,29 +41,40 @@ Triggers (migration `2026_12_25_000400_create_ledger_tables.php`):
 A supplier's dena and a staff member's advance are read from journal lines by `supplier_id` and `staff_id`.
 
 ## Buying
-**purchases** (T): `supplier_id`, `division` (cng, parts), `invoice_no`, `goods_total`, `extra_cost`, `extra_money_account_id` nullable, `paid_now`, `money_account_id` nullable
+Purchases, unit costs, contracts and everything on a contract take a `sequence` number from one shared counter. Replays use it to keep the order in which things were entered.
+
+**payment_lines**: the document it belongs to (`payable_type`, `payable_id`), `purpose` (payment, extra_cost, refund), `money_account_id`, `amount`. One payment can be split over several money accounts, so the rows below have no `money_account_id`.
+
+**purchases** (T): `purchase_no` unique, `supplier_id`, `division` (cng, parts), `invoice_no`, `goods_total`, `extra_cost`, `paid_now`
 
 **purchase_items** (parts only): `purchase_id`, `part_id`, `qty`, `line_total`, `extra_share`
 
-**cng_units**: `purchase_id` nullable (opening stock), `brand`, `model`, `color`, `chassis_no` unique, `engine_no` unique, `purchase_price`, `total_cost`, `status` (in_stock, sold, cancelled)
-- Make both unique indexes partial: `WHERE status <> 'cancelled'`.
+**cng_units**: `purchase_id` nullable (opening stock), `brand_id`, `model_id`, `color_id`, `chassis_no`, `engine_no`, `purchase_price`, `extra_share`, `total_cost`, `status` (in_stock, sold, cancelled)
+- `chassis_no` and `engine_no` are unique `WHERE status <> 'cancelled'`.
+- `total_cost` and `status` are worked out by `UnitReplay` from the purchase, the costs, the sales and the returns.
 
-**cng_unit_costs** (T): `cng_unit_id`, `name`, `amount`, `money_account_id`
+**cng_unit_costs** (T): `cng_unit_id`, `name`, `amount`
 
-**supplier_payments** (T): `supplier_id`, `money_account_id`, `amount`
+**supplier_payments** (T): `payment_no` unique, `supplier_id`, `type` (paid, refunded), `amount`
 
 ## CNG sales and kisti
-**contracts** (T): `contract_no` unique, `customer_id`, `cng_unit_id` nullable, `sale_price` nullable, `unit_cost` nullable, `down_payment`, `money_account_id` nullable, `principal`, `interest_rate` nullable, `interest_mode` (per_year, whole_contract, manual), `interest_total`, `tenure_months`, `status` (active, closed, returned, cancelled), `closed_at`, `schedule_base` default 0, `is_opening` default false
-- `unit_cost` is a copy taken at sale, so later changes to the unit do not change old profit.
-- `cng_unit_id`, `sale_price` and `unit_cost` may be null only when `is_opening` is true.
+**contracts** (T): `contract_no` unique, `customer_id`, `cng_unit_id`, `sale_price`, `discount_type` (flat, percent) nullable, `discount_value`, `discount_amount`, `unit_cost`, `down_payment`, `principal`, `interest_rate`, `interest_mode` (per_year, whole_contract, manual), `interest_total`, `tenure_months`, `first_due_date` nullable, `status` (active, closed, returned, cancelled), `closed_at`, `schedule_base` default 0
+- A cash sale has `tenure_months` 0, no `first_due_date` and no interest.
+- `unit_cost` is the cost of the unit at this sale. Correcting the purchase or an earlier cost corrects it here too.
+- `sale_price` = `discount_amount` + `down_payment` + `principal`.
 - Partial unique index on `cng_unit_id` `WHERE status IN ('active','closed')`: one unit cannot be sold twice.
+- Old kisti customers (`is_opening`) come with the opening setup.
 
 **contract_installments**: `contract_id`, `number`, `due_date`, `amount`
 - No paid column. Paid status is calculated.
 
-**contract_adjustments** (T): `contract_id`, `type` (waiver, charge), `amount`, `interest_part`, `loss_part`, `settlement_id` uuid nullable
+**contract_adjustments** (T): `contract_id`, `type` (waiver, charge), `amount`, `interest_part`, `loss_part`, `due_date` (charge only), `settlement_id` uuid nullable
 
-**contract_returns** (T): `contract_id`, `agreed_value`, `refund`, `money_account_id` nullable, `due_before`, `interest_before`, `unit_cost_before`
+**contract_reschedules** (T): `contract_id`, `months`, `first_due_date`, `dates` jsonb
+
+**contract_returns** (T): `contract_id`, `agreed_value`, `refund`, `due_before`, `interest_before`
+
+`unit_cost`, `interest_part`, `loss_part`, `due_before`, `interest_before`, `schedule_base`, `status`, `closed_at` and the installments are worked out by `ContractReplay`. Nothing else writes them.
 
 ## Parts
 **parts**: `name`, `category`, `brand`, `grade`, `size`, `unit`, `sale_price`, `min_stock`, `qty_on_hand`, `stock_value`, `is_active`
@@ -79,7 +90,7 @@ A supplier's dena and a staff member's advance are read from journal lines by `s
 **part_adjustments** (T): `part_id`, `qty_change`, `value_change`, `reason` (damage, count, opening)
 
 ## Customer payments
-**customer_payments** (T): `customer_id` nullable, `contract_id` nullable, `part_sale_id` nullable, `money_account_id`, `amount`, `interest_part` default 0, `settlement_id` uuid nullable, `receipt_no` unique
+**customer_payments** (T): `operation_id` (one receipt for everything received in one tap), `contract_id` nullable, `part_sale_id` nullable, `amount`, `interest_part` default 0, `settlement_id` uuid nullable, `receipt_no` unique
 - Check: exactly one of `contract_id`, `part_sale_id` is set: `num_nonnulls(contract_id, part_sale_id) = 1`
 - The down payment is on the contract, not here. Money paid during a parts sale is here.
 

@@ -14,6 +14,8 @@ Home, CNG, Parts, Customer, Supplier, Khoroch, Report, Settings
 - Owner only: this month's real profit, and the shop's daily cost (this month's common expenses ÷ days in the month)
 - Reminder if fixed expenses for this month are not entered yet
 
+A salesman sees only the kisti due today and overdue.
+
 ## Kinlam
 Choose CNG or Parts.
 - CNG: supplier, invoice, then one row per unit (brand, model, chassis, engine, price), transport and other cost, paid now
@@ -27,6 +29,10 @@ Choose CNG or Parts.
 
 Price = down payment means a cash sale. Hide the kisti fields.
 
+Two buttons fill in the first kisti: "This month" (last day of the month) and "Next month" (same day). It can also be typed.
+
+A salesman cannot see or change the interest rate. The owner can change the rate or type the interest.
+
 ## Bechlam: Parts
 Search a product, qty, price (editable), received amount. Ask for a customer only if some baki remains.
 
@@ -38,6 +44,8 @@ Total baki, all contracts, parts baki, full payment history.
 
 ## Contract page
 Top: vehicle, total payable, received, maf, **baki**. Below: schedule with paid, part paid, overdue. Then history.
+
+Everything on it can be opened from here, corrected or deleted by the owner.
 
 Buttons: Taka pelam, **Settle**, Maf, Date bodlao, Late fee, CNG ferot, Print
 

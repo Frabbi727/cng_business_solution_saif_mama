@@ -35,7 +35,7 @@ Skip any line whose amount is zero.
 | Buy CNG or parts | Stock: goods + extra | Supplier dena: goods − paid now; Cash: paid now + extra |
 | Extra cost on an unsold unit | CNG stock | Cash |
 | Pay supplier | Supplier dena | Cash |
-| Sell CNG | Cash: down payment; Customer baki: principal + interest; CNG cost of sales | CNG sales: price; Interest not yet earned: interest; CNG stock: cost |
+| Sell CNG | Cash: down payment; Customer baki: principal + interest; Discount given; CNG cost of sales | CNG sales: full price; Interest not yet earned: interest; CNG stock: cost |
 | Receive kisti | Cash: amount; Interest not yet earned: interest part | Customer baki: amount; Interest income: interest part |
 | Maf on a contract | Interest not yet earned: interest part; Settlement loss: the rest | Customer baki: amount |
 | Late fee | Customer baki | Late fee income |
@@ -79,7 +79,9 @@ A contract closes by itself when due reaches 0, and opens again if a cancellatio
 - Credits = payments + waivers − `schedule_base`. They cover the oldest kisti first. A kisti is overdue if its date has passed and it is not fully covered.
 - Reschedule: replace all rows with new rows for the current due, and set `schedule_base` to payments + waivers so far.
 - A late fee adds one row with its own due date.
-- Cancelling something older than the last reschedule can make credits negative. Then require a new reschedule.
+- Correcting something older than a reschedule spreads the new due over the same dates again. If nothing is owed by then, the correction is refused until the reschedule is deleted.
+- First kisti: from the day of the sale up to 12 months later. 1 to 120 months.
+- A salesman's interest always follows the settings. When the settings say it is typed by hand, only the owner can sell on kisti.
 
 ## Customer returns a CNG
 Due D, remaining interest I, agreed value V, refund to customer F.
@@ -117,12 +119,15 @@ Entered once, on the start date, as one entry. Debit cash, stock, customer baki,
 
 ## `accounts:check` must confirm
 1. Every entry balances.
-2. Sum of contract and parts-sale due = account 1100.
+2. Sum of contract and parts-sale due = account 1100, in total and for each customer.
 3. Sum of `total_cost` of in-stock units = account 1200.
 4. Sum of `parts.stock_value` = account 1210.
 5. Sum of `interest_remaining` = account 2100. A returned contract counts as zero in checks 2 and 5.
 6. Sum of unpaid expenses = account 2200.
 7. Assets = liabilities + equity + profit.
+8. Going through every CNG and contract again changes nothing.
+
+After each correction only the entries, day closes and customers it touched are checked. Everything is checked nightly and on the owner's first visit of the day.
 
 ## Golden scenario
 Keep this as one automated test. All amounts in taka.
