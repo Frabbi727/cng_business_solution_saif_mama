@@ -58,5 +58,10 @@ return [
         'interest_rate' => 'সুদের হার',
         'interest_mode' => 'সুদের নিয়ম',
         'parts_credit_allowed' => 'পার্টসে বাকি',
+        'used_for' => 'ব্যবহার',
+        'parent' => 'কার অধীনে',
+        'parent_id' => 'কার অধীনে',
+        'brand_id' => 'ব্র্যান্ড',
+        'is_active' => 'চালু',
     ],
 ];

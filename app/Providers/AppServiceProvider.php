@@ -2,7 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Brand;
+use App\Models\CngColor;
+use App\Models\CngModel;
+use App\Models\ExpenseCategory;
+use App\Models\PartCategory;
 use App\Models\ShopSetting;
+use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -29,6 +35,12 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('owner', fn (User $user): bool => $user->isOwner());
 
         Relation::enforceMorphMap([
+            'brand' => Brand::class,
+            'cng_color' => CngColor::class,
+            'cng_model' => CngModel::class,
+            'expense_category' => ExpenseCategory::class,
+            'part_category' => PartCategory::class,
+            'unit' => Unit::class,
             'shop_setting' => ShopSetting::class,
             'user' => User::class,
         ]);

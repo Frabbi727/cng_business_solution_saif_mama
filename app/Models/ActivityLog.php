@@ -47,10 +47,13 @@ class ActivityLog extends Model
     }
 
     /**
-     * The sentence for this row, in the reader's language.
+     * The sentence for this row, in the reader's language. A value starting with "trans:" is a text key.
      */
     public function summary(): string
     {
-        return __($this->summary_key, $this->summary_data);
+        return __($this->summary_key, array_map(
+            fn (mixed $value): mixed => is_string($value) && str_starts_with($value, 'trans:') ? __(substr($value, 6)) : $value,
+            $this->summary_data,
+        ));
     }
 }

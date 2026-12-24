@@ -23,4 +23,17 @@ return [
         'whole_contract' => 'পুরো চুক্তিতে একবার',
         'manual' => 'প্রতিবার টাকা লিখব',
     ],
+    'brand_use' => [
+        'cng' => 'শুধু CNG',
+        'parts' => 'শুধু পার্টস',
+        'both' => 'CNG ও পার্টস',
+    ],
+    'list_type' => [
+        'brands' => 'ব্র্যান্ড',
+        'cng_models' => 'CNG মডেল',
+        'cng_colors' => 'CNG রং',
+        'part_categories' => 'পার্টসের ক্যাটাগরি',
+        'units' => 'ইউনিট',
+        'expense_categories' => 'খরচের ধরন',
+    ],
 ];

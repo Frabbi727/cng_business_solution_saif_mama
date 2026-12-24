@@ -58,5 +58,10 @@ return [
         'interest_rate' => 'interest rate',
         'interest_mode' => 'interest method',
         'parts_credit_allowed' => 'parts baki',
+        'used_for' => 'use',
+        'parent' => 'under',
+        'parent_id' => 'under',
+        'brand_id' => 'brand',
+        'is_active' => 'switched on',
     ],
 ];

@@ -15,4 +15,11 @@ return [
     'settings' => [
         'updated' => 'দোকানের সেটিংস বদল',
     ],
+    'list' => [
+        'created' => ':list: :name যোগ',
+        'updated' => ':list: :name বদল',
+        'switched_off' => ':list: :name বন্ধ',
+        'switched_on' => ':list: :name চালু',
+        'deleted' => ':list: :name মুছে ফেলা',
+    ],
 ];

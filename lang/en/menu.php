@@ -7,4 +7,5 @@ return [
     'settings' => 'Settings',
     'settings_shop' => 'Shop details',
     'settings_money' => 'Money rules',
+    'settings_lists' => 'Lists',
 ];
