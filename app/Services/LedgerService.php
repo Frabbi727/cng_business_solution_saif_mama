@@ -2,11 +2,14 @@
 
 namespace App\Services;
 
+use App\Enums\AccountCode;
 use App\Ledger\EntryDraft;
 use App\Ledger\HasEntries;
 use App\Models\Account;
+use App\Models\Customer;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\Supplier;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
@@ -105,6 +108,54 @@ class LedgerService
     }
 
     /**
+     * What a customer owes the shop.
+     */
+    public function customerBalance(Customer $customer): string
+    {
+        return $this->customerBalances([$customer->id])[$customer->id];
+    }
+
+    /**
+     * What the shop owes a supplier. Below zero it is an advance.
+     */
+    public function supplierBalance(Supplier $supplier): string
+    {
+        return $this->supplierBalances([$supplier->id])[$supplier->id];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, string> by customer id
+     */
+    public function customerBalances(array $ids): array
+    {
+        return $this->partyBalances('customer_id', AccountCode::CustomerBaki, 'debit - credit', $ids);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, string> by supplier id
+     */
+    public function supplierBalances(array $ids): array
+    {
+        return $this->partyBalances('supplier_id', AccountCode::SupplierDena, 'credit - debit', $ids);
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, string>
+     */
+    private function partyBalances(string $column, AccountCode $code, string $amount, array $ids): array
+    {
+        $sums = JournalLine::query()->toBase()
+            ->where('account_id', Account::fixed($code)->id)->whereIn($column, $ids)
+            ->groupBy($column)->selectRaw("{$column} as party, sum({$amount})::text as balance")
+            ->pluck('balance', 'party');
+
+        return array_combine($ids, array_map(fn (int $id): string => Money::add($sums[$id] ?? '0', '0'), $ids));
+    }
+
+    /**
      * @return Collection<int, JournalEntry>
      */
     public function liveEntries(Model&HasEntries $source): Collection
@@ -119,7 +170,7 @@ class LedgerService
     public function signature(JournalEntry $entry): string
     {
         return EntryDraft::signatureOf($entry->event, $entry->date, $entry->lines->map(
-            fn (JournalLine $line): array => [$line->account_id, $line->debit, $line->credit, $line->division->value],
+            fn (JournalLine $line): array => [$line->account_id, $line->debit, $line->credit, $line->division->value, $line->customer_id, $line->supplier_id],
         )->all());
     }
 
@@ -143,6 +194,8 @@ class LedgerService
                 'debit' => $line->debit,
                 'credit' => $line->credit,
                 'division' => $line->division,
+                'customer_id' => $line->customerId,
+                'supplier_id' => $line->supplierId,
             ]);
         }
     }
@@ -164,6 +217,8 @@ class LedgerService
                 'debit' => $line->credit,
                 'credit' => $line->debit,
                 'division' => $line->division,
+                'customer_id' => $line->customer_id,
+                'supplier_id' => $line->supplier_id,
             ]);
         }
     }

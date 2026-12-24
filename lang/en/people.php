@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'phone' => 'Phone',
+    'nid' => 'NID',
+    'nid_hint' => '10, 13 or 17 digits',
+    'address' => 'Address',
+    'guarantor' => 'Guarantor',
+    'guarantor_name' => 'Guarantor name',
+    'guarantor_phone' => 'Guarantor phone',
+    'wrong_nid' => 'The NID must have 10, 13 or 17 digits.',
+    'nid_taken' => 'This NID already belongs to :name.',
+    'confirm_same_phone' => 'This phone number already belongs to :names. Save anyway?',
+    'confirm_add' => 'Add :name?',
+    'confirm_change' => 'Save the changes to :name?',
+    'confirm_delete' => 'Delete :name? This cannot be undone.',
+    'in_use' => 'This name is used in entries, so it cannot be deleted. Switch it off instead.',
+    'search_customer' => 'Search by name, phone or NID',
+    'search_supplier' => 'Search by name or phone',
+    'add_customer' => 'New customer',
+    'change_customer' => 'Change customer',
+    'add_supplier' => 'New supplier',
+    'change_supplier' => 'Change supplier',
+    'baki' => 'Baki',
+    'total_baki' => 'Total baki',
+    'dena' => 'We owe',
+    'advance' => 'Advance paid',
+];

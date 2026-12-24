@@ -35,13 +35,13 @@ final readonly class EntryDraft
     public function signature(): string
     {
         return self::signatureOf($this->event, $this->date, array_map(
-            fn (EntryLine $line): array => [$line->accountId, $line->debit, $line->credit, $line->division->value],
+            fn (EntryLine $line): array => [$line->accountId, $line->debit, $line->credit, $line->division->value, $line->customerId, $line->supplierId],
             $this->lines,
         ));
     }
 
     /**
-     * @param  list<array{int, string, string, string}>  $lines
+     * @param  list<array{int, string, string, string, ?int, ?int}>  $lines
      */
     public static function signatureOf(string $event, CarbonImmutable $date, array $lines): string
     {

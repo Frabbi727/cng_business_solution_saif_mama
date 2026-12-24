@@ -56,6 +56,8 @@ return [
         'money_account' => 'টাকার অ্যাকাউন্ট',
         'money_entry' => 'টাকার হিসাব',
         'day_close' => 'দিন শেষের হিসাব',
+        'customer' => 'কাস্টমার',
+        'supplier' => 'সাপ্লায়ার',
     ],
     'money_account_type' => [
         'cash' => 'ক্যাশ',

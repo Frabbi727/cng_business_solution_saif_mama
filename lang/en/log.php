@@ -41,4 +41,11 @@ return [
         'reopened' => 'Day opened again: :date',
         'corrected' => 'Day close corrected after a change: :date',
     ],
+    'person' => [
+        'created' => 'Added: :name',
+        'updated' => 'Changed: :name',
+        'deleted' => 'Deleted: :name',
+        'switched_on' => 'Switched on: :name',
+        'switched_off' => 'Switched off: :name',
+    ],
 ];

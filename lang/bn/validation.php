@@ -75,5 +75,8 @@ return [
         'money_account' => 'অ্যাকাউন্ট',
         'to_money_account' => 'যে অ্যাকাউন্টে গেল',
         'counts' => 'গোনা টাকা',
+        'nid' => 'এনআইডি',
+        'guarantor_name' => 'জামিনদারের নাম',
+        'guarantor_phone' => 'জামিনদারের ফোন',
     ],
 ];

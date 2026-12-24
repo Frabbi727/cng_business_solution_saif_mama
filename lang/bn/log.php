@@ -41,4 +41,11 @@ return [
         'reopened' => 'দিন আবার খোলা: :date',
         'corrected' => 'বদলের কারণে দিন শেষের হিসাব ঠিক হয়েছে: :date',
     ],
+    'person' => [
+        'created' => 'যোগ হয়েছে: :name',
+        'updated' => 'বদলানো হয়েছে: :name',
+        'deleted' => 'মুছে ফেলা হয়েছে: :name',
+        'switched_on' => 'চালু করা হয়েছে: :name',
+        'switched_off' => 'বন্ধ করা হয়েছে: :name',
+    ],
 ];

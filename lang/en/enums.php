@@ -56,6 +56,8 @@ return [
         'money_account' => 'Money account',
         'money_entry' => 'Money entry',
         'day_close' => 'Day close',
+        'customer' => 'Customer',
+        'supplier' => 'Supplier',
     ],
     'money_account_type' => [
         'cash' => 'Cash',

@@ -12,7 +12,7 @@ function menuRoutes(User $user): array
 }
 
 it('shows a salesman only their own pages', function () {
-    expect(menuRoutes(User::factory()->salesman()->create()))->toBe(['home']);
+    expect(menuRoutes(User::factory()->salesman()->create()))->toBe(['home', 'people.customers']);
 });
 
 it('opens every page in the menu for the user who sees it', function (string $role) {

@@ -75,5 +75,8 @@ return [
         'money_account' => 'account',
         'to_money_account' => 'to account',
         'counts' => 'count',
+        'nid' => 'NID',
+        'guarantor_name' => 'guarantor name',
+        'guarantor_phone' => 'guarantor phone',
     ],
 ];

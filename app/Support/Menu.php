@@ -9,6 +9,8 @@ use App\Models\User;
  */
 class Menu
 {
+    private const OWNER_PAGES = ['people.suppliers'];
+
     /**
      * The menu this user may open.
      *
@@ -29,7 +31,7 @@ class Menu
                 'route' => $item['route'] ?? null,
                 'children' => array_map(
                     fn (string $route): array => ['label' => __('menu.'.str_replace(['.', '-'], '_', $route)), 'route' => $route],
-                    $item['children'] ?? [],
+                    array_values(array_filter($item['children'] ?? [], fn (string $route): bool => $user->isOwner() || ! in_array($route, self::OWNER_PAGES, true))),
                 ),
             ];
         }
@@ -38,12 +40,15 @@ class Menu
     }
 
     /**
+     * An item with "owner" true is for the owner only. So is every page in OWNER_PAGES, inside an item everyone sees.
+     *
      * @return list<array{key: string, owner: bool, route?: string, children?: list<string>}>
      */
     private static function items(): array
     {
         return [
             ['key' => 'home', 'owner' => false, 'route' => 'home'],
+            ['key' => 'people', 'owner' => false, 'children' => ['people.customers', 'people.suppliers']],
             ['key' => 'money', 'owner' => true, 'children' => ['money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts']],
             ['key' => 'activity', 'owner' => true, 'route' => 'activity'],
             ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.lists', 'settings.users', 'settings.money']],

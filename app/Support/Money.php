@@ -10,8 +10,6 @@ class Money
     /** 99 crore 99 lakh. Far above anything the shop handles, and far below what the database can add up. */
     private const HIGHEST = '999999999.99';
 
-    private const BANGLA_DIGITS = ['০' => '0', '১' => '1', '২' => '2', '৩' => '3', '৪' => '4', '৫' => '5', '৬' => '6', '৭' => '7', '৮' => '8', '৯' => '9'];
-
     /**
      * Read a typed amount. Null when it is not a positive amount within the limit.
      */
@@ -27,7 +25,7 @@ class Money
      */
     public static function parseOrZero(string $typed): ?string
     {
-        $amount = str_replace(['৳', ' '], '', strtr(trim($typed), self::BANGLA_DIGITS));
+        $amount = str_replace(['৳', ' '], '', Digits::western(trim($typed)));
 
         // Commas only where lakh or thousand groups have them, so 1500,50 is not read as 1,50,050.
         if (preg_match('/^(\d+|\d{1,2}(,\d{2})*,\d{3}|\d{1,3}(,\d{3})+)(\.\d{1,2})?$/D', $amount) !== 1) {

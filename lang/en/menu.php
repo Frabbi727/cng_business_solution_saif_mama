@@ -16,4 +16,7 @@ return [
     'money_transfer' => 'Move money',
     'money_entries' => 'All entries',
     'money_day_close' => 'Close the day',
+    'people' => 'People',
+    'people_customers' => 'Customers',
+    'people_suppliers' => 'Suppliers',
 ];

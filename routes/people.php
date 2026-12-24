@@ -1,0 +1,17 @@
+<?php
+
+use App\Livewire\People\CustomerPage;
+use App\Livewire\People\CustomersPage;
+use App\Livewire\People\SupplierPage;
+use App\Livewire\People\SuppliersPage;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('people')->name('people.')->group(function () {
+    Route::livewire('/customers', CustomersPage::class)->name('customers');
+    Route::livewire('/customers/{customer}', CustomerPage::class)->whereNumber('customer')->name('customers.show');
+
+    Route::middleware('can:owner')->group(function () {
+        Route::livewire('/suppliers', SuppliersPage::class)->name('suppliers');
+        Route::livewire('/suppliers/{supplier}', SupplierPage::class)->whereNumber('supplier')->name('suppliers.show');
+    });
+});

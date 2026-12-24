@@ -5,12 +5,14 @@ namespace App\Providers;
 use App\Models\Brand;
 use App\Models\CngColor;
 use App\Models\CngModel;
+use App\Models\Customer;
 use App\Models\DayClose;
 use App\Models\ExpenseCategory;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\PartCategory;
 use App\Models\ShopSetting;
+use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\OperationRunner;
@@ -44,12 +46,15 @@ class AppServiceProvider extends ServiceProvider
         Model::shouldBeStrict(! $this->app->isProduction());
 
         Gate::define('owner', fn (User $user): bool => $user->isOwner());
+        Gate::define('sell', fn (User $user): bool => $user->is_active);
 
         Relation::enforceMorphMap([
             'brand' => Brand::class,
             'cng_color' => CngColor::class,
             'cng_model' => CngModel::class,
             'expense_category' => ExpenseCategory::class,
+            'customer' => Customer::class,
+            'supplier' => Supplier::class,
             'day_close' => DayClose::class,
             'money_account' => MoneyAccount::class,
             'money_entry' => MoneyEntry::class,

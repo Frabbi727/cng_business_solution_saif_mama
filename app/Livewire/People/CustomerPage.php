@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Livewire\People;
+
+use App\Livewire\Concerns\EditsPerson;
+use App\Livewire\Concerns\SavesCustomerForm;
+use App\Models\Customer;
+use App\Services\LedgerService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+class CustomerPage extends Component
+{
+    use EditsPerson, SavesCustomerForm;
+
+    #[Locked]
+    public Customer $customer;
+
+    public function save(): void
+    {
+        Gate::authorize('owner');
+        $this->askToSaveCustomer($this->form, $this->customer->id);
+    }
+
+    protected function customerSaved(Customer $customer): void
+    {
+        $this->customer = $customer;
+        $this->stop();
+    }
+
+    protected function person(): Customer
+    {
+        return $this->customer;
+    }
+
+    protected function listRoute(): string
+    {
+        return 'people.customers';
+    }
+
+    protected function fields(): array
+    {
+        return array_keys(self::EMPTY_CUSTOMER);
+    }
+
+    public function render(LedgerService $ledger): View
+    {
+        return view('livewire.people.customer-page', ['baki' => $ledger->customerBalance($this->customer)])->title($this->customer->name);
+    }
+}

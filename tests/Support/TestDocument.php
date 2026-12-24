@@ -25,6 +25,9 @@ class TestDocument extends Model implements HasEntries
     {
         Schema::create('test_documents', function (Blueprint $table) {
             $table->id();
+            $table->unsignedBigInteger('customer_id')->nullable();
+            $table->unsignedBigInteger('supplier_id')->nullable();
+            $table->boolean('is_credit')->default(false);
             $table->date('date');
             $table->decimal('amount', 14, 2);
             $table->decimal('credit_amount', 14, 2)->nullable();
@@ -41,6 +44,16 @@ class TestDocument extends Model implements HasEntries
     {
         if ($this->cancelled ?? false) {
             return [];
+        }
+
+        if ($this->customer_id ?? $this->supplier_id ?? null) {
+            $account = Account::fixed($this->customer_id ? AccountCode::CustomerBaki : AccountCode::SupplierDena);
+            $party = ['customerId' => $this->customer_id, 'supplierId' => $this->supplier_id];
+            $capital = Account::fixed(AccountCode::OwnerCapital);
+
+            return [new EntryDraft('test', CarbonImmutable::parse($this->date), $this->is_credit
+                ? [EntryLine::debit($capital, $this->amount), EntryLine::credit($account, $this->amount, ...$party)]
+                : [EntryLine::debit($account, $this->amount, ...$party), EntryLine::credit($capital, $this->amount)])];
         }
 
         return [new EntryDraft('test', CarbonImmutable::parse($this->date), [

@@ -16,4 +16,7 @@ return [
     'money_transfer' => 'টাকা সরানো',
     'money_entries' => 'সব হিসাব',
     'money_day_close' => 'দিন শেষের হিসাব',
+    'people' => 'মানুষ',
+    'people_customers' => 'কাস্টমার',
+    'people_suppliers' => 'সাপ্লায়ার',
 ];
