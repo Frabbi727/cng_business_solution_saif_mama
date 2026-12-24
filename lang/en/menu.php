@@ -4,4 +4,7 @@ return [
     'home' => 'Home',
     'toggle' => 'Open or shrink the menu',
     'main' => 'Main menu',
+    'settings' => 'Settings',
+    'settings_shop' => 'Shop details',
+    'settings_money' => 'Money rules',
 ];

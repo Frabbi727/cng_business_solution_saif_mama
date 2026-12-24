@@ -1,6 +1,6 @@
 @php($menu = App\Support\Menu::for(auth()->user()))
 <nav id="side-menu" class="side-menu" aria-label="{{ __('menu.main') }}">
-    <p class="menu-text px-5 pt-5 pb-3 text-lg font-bold text-white">{{ config('app.name') }}</p>
+    <p class="menu-text px-5 pt-5 pb-3 text-lg font-bold text-white">{{ App\Models\ShopSetting::current()->name }}</p>
     <div class="flex flex-1 flex-col gap-1 p-2.5">
         @foreach ($menu as $item)
             @if ($item['children'] === [])

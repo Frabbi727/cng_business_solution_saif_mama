@@ -12,4 +12,7 @@ return [
         'updated' => 'User changed: :name',
         'language' => 'Changed own language',
     ],
+    'settings' => [
+        'updated' => 'Shop settings changed',
+    ],
 ];

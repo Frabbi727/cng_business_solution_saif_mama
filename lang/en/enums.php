@@ -18,4 +18,9 @@ return [
         'printed' => 'Printed',
         'exported' => 'Exported',
     ],
+    'interest_mode' => [
+        'per_year' => 'Per year',
+        'whole_contract' => 'Once for the whole contract',
+        'manual' => 'Type the taka each time',
+    ],
 ];

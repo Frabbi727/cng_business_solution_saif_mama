@@ -18,4 +18,9 @@ return [
         'printed' => 'প্রিন্ট',
         'exported' => 'এক্সপোর্ট',
     ],
+    'interest_mode' => [
+        'per_year' => 'প্রতি বছর',
+        'whole_contract' => 'পুরো চুক্তিতে একবার',
+        'manual' => 'প্রতিবার টাকা লিখব',
+    ],
 ];

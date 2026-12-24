@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\ShopSetting;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -28,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('owner', fn (User $user): bool => $user->isOwner());
 
         Relation::enforceMorphMap([
+            'shop_setting' => ShopSetting::class,
             'user' => User::class,
         ]);
     }

@@ -44,6 +44,7 @@ class Menu
     {
         return [
             ['key' => 'home', 'owner' => false, 'route' => 'home'],
+            ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.money']],
         ];
     }
 }

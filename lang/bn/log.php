@@ -12,4 +12,7 @@ return [
         'updated' => 'ইউজার বদল: :name',
         'language' => 'নিজের ভাষা বদলেছে',
     ],
+    'settings' => [
+        'updated' => 'দোকানের সেটিংস বদল',
+    ],
 ];

@@ -4,4 +4,7 @@ return [
     'home' => 'হোম',
     'toggle' => 'মেনু খুলুন বা ছোট করুন',
     'main' => 'প্রধান মেনু',
+    'settings' => 'সেটিংস',
+    'settings_shop' => 'দোকানের তথ্য',
+    'settings_money' => 'টাকার নিয়ম',
 ];
