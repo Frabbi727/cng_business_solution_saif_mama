@@ -35,25 +35,27 @@
             </dl>
         </x-card>
     @endif
-    @unless ($contract->isCancelled())<div><x-button variant="plain" :href="route('print.contracts', $contract)">{{ __('common.print') }}</x-button></div>@endunless
-    @can('owner')
-        @unless ($contract->isCancelled())<div><x-button variant="plain" :href="route('cng.contracts.edit', $contract)">{{ __('cng.correct_sale') }}</x-button></div>@endunless
-    @endcan
-    @if ($contract->status === App\Enums\ContractStatus::Active)
+    @unless ($contract->isCancelled())
         <div class="flex flex-wrap gap-3">
-            <x-button :href="route('money.receive', ['customer' => $contract->customer_id])">{{ __('menu.money_receive') }}</x-button>
+            @if ($contract->status === App\Enums\ContractStatus::Active)
+                <x-button :href="route('money.receive', ['customer' => $contract->customer_id])">{{ __('menu.money_receive') }}</x-button>
+            @endif
+            <x-button variant="plain" :href="route('print.contracts', $contract)">{{ __('common.print') }}</x-button>
             @can('owner')
-                <x-button variant="plain" wire:click="start('settle')">{{ __('cng.settle') }}</x-button>
-                <x-button variant="plain" wire:click="start('waive')">{{ __('enums.adjustment_type.waiver') }}</x-button>
-                <x-button variant="plain" wire:click="start('fee')">{{ __('enums.adjustment_type.charge') }}</x-button>
-                <x-button variant="plain" wire:click="start('dates')">{{ __('enums.item_type.contract_reschedule') }}</x-button>
+                @if ($contract->status === App\Enums\ContractStatus::Active)
+                    <x-button variant="plain" wire:click="start('settle')">{{ __('cng.settle') }}</x-button>
+                    <x-button variant="plain" wire:click="start('waive')">{{ __('enums.adjustment_type.waiver') }}</x-button>
+                    <x-button variant="plain" wire:click="start('fee')">{{ __('enums.adjustment_type.charge') }}</x-button>
+                    <x-button variant="plain" wire:click="start('dates')">{{ __('enums.item_type.contract_reschedule') }}</x-button>
+                @endif
+                <x-button variant="plain" :href="route('cng.contracts.edit', $contract)">{{ __('cng.correct_sale') }}</x-button>
+                @if ($contract->status !== App\Enums\ContractStatus::Returned)
+                    <x-button variant="danger" wire:click="start('return')">{{ __('enums.item_type.contract_return') }}</x-button>
+                @endif
             @endcan
         </div>
-    @endif
+    @endunless
     @can('owner')
-        @if (in_array($contract->status, [App\Enums\ContractStatus::Active, App\Enums\ContractStatus::Closed], true))
-            <div><x-button variant="danger" wire:click="start('return')">{{ __('enums.item_type.contract_return') }}</x-button></div>
-        @endif
         @if ($change !== '')
             <x-card :title="match ($change) {
                 'settle' => __('cng.settle'),

@@ -132,4 +132,5 @@ return [
     'check_interest_differs' => 'আসবে এমন ইন্টারেস্ট হিসাবে :books, কিন্তু চুক্তিতে :wanted।',
     'check_stock_differs' => 'সিএনজি স্টক হিসাবে :books, কিন্তু সিএনজিগুলোর খরচ :wanted।',
     'check_replay_differs' => ':name আবার হিসাব করলে মেলে না।',
+    'rate_missing' => 'আগে মালিককে সেটিংসে ইন্টারেস্ট কত শতাংশ তা লিখতে হবে।',
 ];

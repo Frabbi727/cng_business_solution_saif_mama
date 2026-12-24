@@ -30,6 +30,13 @@ it('finds each planted fault', function (string $sql, string $key) {
     'closed too early' => ["update contracts set status = 'closed'", 'cng.check_replay_differs'],
 ]);
 
+it('checks at night, when nobody is logged in', function () {
+    auth()->logout();
+    $this->artisan('accounts:check')->assertSuccessful();
+    DB::statement('update contract_installments set amount = amount + 1 where number = 3');
+    $this->artisan('accounts:check')->assertFailed();
+});
+
 it('changes nothing while checking', function () {
     DB::statement('update contract_installments set amount = amount + 1 where number = 3');
     app(AccountsChecker::class)->run();

@@ -132,4 +132,5 @@ return [
     'check_interest_differs' => 'Interest to come is :books in the books but :wanted on the contracts.',
     'check_stock_differs' => 'CNG stock is :books in the books but the CNGs cost :wanted.',
     'check_replay_differs' => ':name does not match when calculated again.',
+    'rate_missing' => 'The owner must first write the interest rate in Settings.',
 ];

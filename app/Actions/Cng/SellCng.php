@@ -255,16 +255,20 @@ class SellCng
         $mode = $existing !== null && $existing->interest_mode !== InterestMode::Manual ? $existing->interest_mode : $setting->interest_mode;
 
         if (! $isKisti) {
-            return [['interest_rate' => $rate ?? $setting->interest_rate, 'interest_mode' => $mode, 'interest_total' => '0.00'], []];
+            return [['interest_rate' => $rate ?? $setting->interest_rate ?? '0.00', 'interest_mode' => $mode, 'interest_total' => '0.00'], []];
         }
 
         if ($isOwner && $text('interest_total') !== '') {
             $total = Money::parseOrZero($text('interest_total'));
 
             return [
-                ['interest_rate' => $rate ?? $setting->interest_rate, 'interest_mode' => InterestMode::Manual, 'interest_total' => $total],
+                ['interest_rate' => $rate ?? $setting->interest_rate ?? '0.00', 'interest_mode' => InterestMode::Manual, 'interest_total' => $total],
                 ['interest_total' => $total === null ? __('money.wrong_amount') : null],
             ];
+        }
+
+        if (! $isOwner && $rate === null) {
+            return [['interest_rate' => null, 'interest_mode' => $mode, 'interest_total' => null], ['interest_total' => __('cng.rate_missing')]];
         }
 
         if ($mode === InterestMode::Manual) {

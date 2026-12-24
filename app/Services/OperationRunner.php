@@ -67,6 +67,33 @@ class OperationRunner
         }
     }
 
+    /**
+     * Do work that needs an operation, let the caller look at the result, and undo everything.
+     *
+     * It borrows the latest operation, so it also works at night when nobody is logged in.
+     *
+     * @param  Closure(): void  $work
+     */
+    public function pretend(Closure $work): void
+    {
+        if ($this->current !== null) {
+            throw new LogicException('An operation is already running.');
+        }
+
+        DB::beginTransaction();
+
+        try {
+            $this->current = Operation::query()->latest('id')->first();
+
+            if ($this->current !== null) {
+                $work();
+            }
+        } finally {
+            $this->current = null;
+            DB::rollBack();
+        }
+    }
+
     public function current(): ?Operation
     {
         return $this->current;

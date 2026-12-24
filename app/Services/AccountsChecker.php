@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Enums\AccountCode;
 use App\Enums\AccountType;
-use App\Enums\OperationType;
 use App\Enums\UnitStatus;
 use App\Ledger\EntryDraft;
 use App\Ledger\HasEntries;
@@ -23,7 +22,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -165,31 +163,26 @@ class AccountsChecker
     {
         $names = [];
         $before = $this->calculatedValues();
-        DB::beginTransaction();
-
-        try {
-            $this->operations->run((string) Str::uuid(), OperationType::ContractChange, function () use (&$names): void {
-                $replay = function (string $name, Closure $work) use (&$names): void {
-                    try {
-                        DB::transaction($work);
-                    } catch (Throwable) {
-                        // Damaged figures can break the calculation itself, and that is a problem to report.
-                        $names[] = $name;
-                    }
-                };
-
-                foreach (CngUnit::query()->with('purchase')->lazyById(self::CHUNK) as $unit) {
-                    $replay($unit->chassis_no, fn () => $this->unitReplay->run($unit));
+        $this->operations->pretend(function () use (&$names, $before): void {
+            $replay = function (string $name, Closure $work) use (&$names): void {
+                try {
+                    DB::transaction($work);
+                } catch (Throwable) {
+                    // Damaged figures can break the calculation itself, and that is a problem to report.
+                    $names[] = $name;
                 }
+            };
 
-                foreach (Contract::query()->lazyById(self::CHUNK) as $contract) {
-                    $replay($contract->contract_no, fn () => $this->contractReplay->run($contract));
-                }
-            });
+            foreach (CngUnit::query()->with('purchase')->lazyById(self::CHUNK) as $unit) {
+                $replay($unit->chassis_no, fn () => $this->unitReplay->run($unit));
+            }
+
+            foreach (Contract::query()->lazyById(self::CHUNK) as $contract) {
+                $replay($contract->contract_no, fn () => $this->contractReplay->run($contract));
+            }
+
             $names = [...$names, ...array_keys(array_diff_assoc($before, $this->calculatedValues()))];
-        } finally {
-            DB::rollBack();
-        }
+        });
 
         return array_map(fn (string $name): array => $this->problem('cng.check_replay_differs', ['name' => $name]), array_values(array_unique($names)));
     }

@@ -230,3 +230,16 @@ it('finds contracts by number, customer and chassis', function (string $kind) {
 
     Livewire::test(ContractsPage::class)->set('search', $search)->assertSee('K-00001')->assertDontSee('K-00002');
 })->with(['number', 'customer', 'chassis']);
+
+it('sells while the settings have no interest rate yet', function () {
+    ShopSetting::current()->update(['interest_rate' => null]);
+    $form = ['interest_rate' => '', 'sale_price' => '2000'];
+    $units = buyCng([cngRow(), cngRow(), cngRow()])->units;
+
+    expect(sellCng($units[0], [...$form, 'down_payment' => '2000', 'interest_total' => ''])->interest_total)->toBe('0.00')
+        ->and(sellCng($units[1], [...$form, 'down_payment' => '500', 'interest_total' => '100'])->interest_total)->toBe('100.00');
+
+    $this->actingAs(User::factory()->create());
+    Livewire::test(SellPage::class)->call('chooseUnit', $units[2]->id)->call('chooseCustomer', Customer::factory()->create()->id)
+        ->set('form.sale_price', '2000')->set('form.down_payment', '500')->call('save')->assertSee(__('cng.rate_missing'));
+});
