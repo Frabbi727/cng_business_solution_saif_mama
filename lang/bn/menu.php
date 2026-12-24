@@ -12,4 +12,6 @@ return [
     'activity' => 'কাজের লগ',
     'money' => 'টাকা',
     'money_accounts' => 'ক্যাশ ও ব্যাংক',
+    'money_owner' => 'মালিকের টাকা',
+    'money_transfer' => 'টাকা সরানো',
 ];

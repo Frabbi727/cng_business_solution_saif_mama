@@ -31,4 +31,7 @@ return [
         'switched_on' => 'Money account switched on: :name',
         'switched_off' => 'Money account switched off: :name',
     ],
+    'money_entry' => [
+        'created' => ':type: :amount',
+    ],
 ];

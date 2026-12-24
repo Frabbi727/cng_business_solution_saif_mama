@@ -31,4 +31,7 @@ return [
         'switched_on' => 'টাকার অ্যাকাউন্ট চালু: :name',
         'switched_off' => 'টাকার অ্যাকাউন্ট বন্ধ: :name',
     ],
+    'money_entry' => [
+        'created' => ':type: :amount',
+    ],
 ];

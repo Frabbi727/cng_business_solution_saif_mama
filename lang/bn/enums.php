@@ -54,10 +54,19 @@ return [
         'shop_setting' => 'সেটিংস',
         'user' => 'ইউজার',
         'money_account' => 'টাকার অ্যাকাউন্ট',
+        'money_entry' => 'টাকার হিসাব',
     ],
     'money_account_type' => [
         'cash' => 'ক্যাশ',
         'bank' => 'ব্যাংক',
         'mobile' => 'মোবাইল (বিকাশ, নগদ)',
+    ],
+    'money_entry_type' => [
+        'owner_out' => 'মালিক নিল',
+        'owner_in' => 'মালিক দিল',
+        'transfer' => 'টাকা সরানো',
+        'deposit_paid' => 'জামানত দেওয়া',
+        'deposit_back' => 'জামানত ফেরত',
+        'other_income' => 'অন্য আয়',
     ],
 ];

@@ -54,10 +54,19 @@ return [
         'shop_setting' => 'Settings',
         'user' => 'User',
         'money_account' => 'Money account',
+        'money_entry' => 'Money entry',
     ],
     'money_account_type' => [
         'cash' => 'Cash',
         'bank' => 'Bank',
         'mobile' => 'Mobile (bKash, Nagad)',
+    ],
+    'money_entry_type' => [
+        'owner_out' => 'Owner took money',
+        'owner_in' => 'Owner put money in',
+        'transfer' => 'Money moved',
+        'deposit_paid' => 'Deposit given',
+        'deposit_back' => 'Deposit came back',
+        'other_income' => 'Other income',
     ],
 ];

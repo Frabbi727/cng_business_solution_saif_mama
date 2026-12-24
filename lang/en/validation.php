@@ -68,5 +68,11 @@ return [
         'bank_name' => 'bank name',
         'branch' => 'branch',
         'account_number' => 'account number',
+        'date' => 'date',
+        'amount' => 'amount',
+        'fee' => 'charge',
+        'note' => 'note',
+        'money_account' => 'account',
+        'to_money_account' => 'to account',
     ],
 ];

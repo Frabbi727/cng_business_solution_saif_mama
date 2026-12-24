@@ -1,8 +1,13 @@
 <?php
 
+use App\Actions\Money\RecordMoneyEntry;
+use App\Actions\Money\SaveMoneyAccount;
 use App\Enums\AccountCode;
 use App\Enums\OperationType;
 use App\Models\Account;
+use App\Models\MoneyAccount;
+use App\Models\MoneyEntry;
+use App\Services\LedgerService;
 use App\Services\OperationRunner;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -27,4 +32,24 @@ function postTestEntry(string $amount, Account $debit, ?Account $credit = null, 
         ['journal_entry_id' => $entry, 'account_id' => $debit->id, 'debit' => $amount, 'credit' => '0', 'division' => 'common'],
         ['journal_entry_id' => $entry, 'account_id' => $credit->id, 'debit' => '0', 'credit' => $amount, 'division' => 'common'],
     ]);
+}
+
+function balanceOf(AccountCode $code): string
+{
+    return app(LedgerService::class)->balance(Account::fixed($code));
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function recordMoney(string $type, string $amount, array $data = [], bool $acceptBelowZero = true): MoneyEntry
+{
+    return app(RecordMoneyEntry::class)->handle((string) Str::uuid(), [
+        'type' => $type, 'amount' => $amount, 'date' => '2026-12-20', 'money_account_id' => MoneyAccount::orderBy('id')->value('id'), ...$data,
+    ], $acceptBelowZero);
+}
+
+function addMoneyAccount(string $name = 'bKash', string $type = 'mobile'): MoneyAccount
+{
+    return app(SaveMoneyAccount::class)->handle(['name' => $name, 'type' => $type, 'bank_name' => $name]);
 }

@@ -68,5 +68,11 @@ return [
         'bank_name' => 'ব্যাংকের নাম',
         'branch' => 'শাখা',
         'account_number' => 'অ্যাকাউন্ট নম্বর',
+        'date' => 'তারিখ',
+        'amount' => 'টাকা',
+        'fee' => 'চার্জ',
+        'note' => 'নোট',
+        'money_account' => 'অ্যাকাউন্ট',
+        'to_money_account' => 'যে অ্যাকাউন্টে গেল',
     ],
 ];

@@ -12,4 +12,6 @@ return [
     'activity' => 'Activity log',
     'money' => 'Money',
     'money_accounts' => 'Cash and bank',
+    'money_owner' => 'Owner money',
+    'money_transfer' => 'Move money',
 ];

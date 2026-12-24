@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\LogAction;
 use App\Http\Middleware\SetLocale;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
@@ -19,6 +21,8 @@ class ActivityLog extends Model
 
     /** Fields that hold an enum value, and the texts that name it. */
     private const ENUM_FIELDS = ['role' => 'user_role', 'interest_mode' => 'interest_mode', 'used_for' => 'brand_use'];
+
+    private const MONEY_FIELDS = ['amount', 'fee'];
 
     protected $guarded = [];
 
@@ -79,13 +83,16 @@ class ActivityLog extends Model
 
     private function readable(string $field, mixed $value): string
     {
-        $enumText = is_string($value) && isset(self::ENUM_FIELDS[$field]) ? 'enums.'.self::ENUM_FIELDS[$field].'.'.$value : null;
+        $enum = $field === 'type' ? $this->subject_type.'_type' : (self::ENUM_FIELDS[$field] ?? null);
+        $enumText = is_string($value) && $enum !== null ? "enums.{$enum}.{$value}" : null;
 
         return match (true) {
             $value === null, $value === '' => __('common.none'),
             is_bool($value) => __($value ? 'common.yes' : 'common.no'),
             is_array($value) => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             $enumText !== null && Lang::has($enumText) => __($enumText),
+            in_array($field, self::MONEY_FIELDS, true) => Money::format((string) $value),
+            $field === 'date' => CarbonImmutable::parse($value)->format('d/m/Y'),
             $field === 'locale' => SetLocale::LOCALES[$value] ?? $value,
             default => (string) $value,
         };

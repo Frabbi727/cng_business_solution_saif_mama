@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\MoneyEntryType;
 use App\Livewire\Auth\Login;
 use App\Models\User;
 use Illuminate\Support\Arr;
@@ -62,3 +63,9 @@ it('refuses a language the app does not have', function () {
     $this->actingAs($user)->post(route('language'), ['locale' => 'fr'])->assertSessionHasErrors('locale');
     expect($user->fresh()->locale)->toBe('bn');
 });
+
+it('has a name and a question for every kind of money entry', function (string $locale) {
+    $keys = collect(MoneyEntryType::cases())->flatMap(fn ($type) => [$type->labelKey(), $type->confirmKey()]);
+
+    expect($keys->diff(translationKeys($locale))->values()->all())->toBe([]);
+})->with(['bn', 'en']);
