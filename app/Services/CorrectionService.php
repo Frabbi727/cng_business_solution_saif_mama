@@ -14,6 +14,7 @@ use App\Support\CorrectionPreview;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +24,7 @@ use Illuminate\Validation\ValidationException;
  */
 class CorrectionService
 {
-    public function __construct(private OperationRunner $operations, private MoneyWarnings $warnings) {}
+    public function __construct(private OperationRunner $operations, private MoneyWarnings $warnings, private AccountsChecker $checker) {}
 
     /**
      * Do the work, note what it changed, and undo all of it.
@@ -40,7 +41,7 @@ class CorrectionService
             $firstDay = CarbonImmutable::create(1900);
             [$balances, $profits, $dayEnds, $closes] = [$this->balances(), $this->profits(), $this->warnings->dayEnds($firstDay), $this->closes()];
 
-            $this->operations->run((string) Str::uuid(), $type, $work);
+            $this->operations->run((string) Str::uuid(), $type, fn (): mixed => $this->checked($work));
 
             return new CorrectionPreview(
                 $this->changedBalances($balances, $this->balances()),
@@ -68,8 +69,30 @@ class CorrectionService
                 throw new StalePreviewException;
             }
 
-            return $work();
+            return $this->checked($work);
         });
+    }
+
+    /**
+     * Do the work, then make sure the accounts still match. Otherwise nothing of it is kept.
+     *
+     * @param  Closure(): mixed  $work
+     */
+    private function checked(Closure $work): mixed
+    {
+        $result = $work();
+        $operation = $this->operations->current();
+
+        if ($result instanceof Model) {
+            // The check looks at the subject even when nothing was posted for it.
+            $operation->subject()->associate($result)->save();
+        }
+
+        if ($this->checker->run($operation) !== []) {
+            throw ValidationException::withMessages(['item' => __('money.check_stopped_save')]);
+        }
+
+        return $result;
     }
 
     /**
