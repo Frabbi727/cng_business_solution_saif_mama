@@ -22,6 +22,7 @@ use App\Services\OperationRunner;
 use App\Services\PostingService;
 use App\Services\UnitReplay;
 use App\Support\BanglaText;
+use App\Support\Choice;
 use App\Support\Day;
 use App\Support\DocumentNumber;
 use App\Support\Money;
@@ -118,7 +119,7 @@ class BuyCng
         $typedPaid = Typed::text($data['paid_now'] ?? null);
         $clean = [
             'date' => $date,
-            'supplier_id' => $this->offered(Supplier::query(), $data['supplier_id'] ?? null, $existing?->supplier_id),
+            'supplier_id' => Choice::active(Supplier::query(), $data['supplier_id'] ?? null, $existing?->supplier_id),
             'invoice_no' => BanglaText::normalize(Typed::text($data['invoice_no'] ?? null)) ?: null,
             'note' => BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null,
             'extra_cost' => $typedExtra === '' ? '0.00' : Money::parseOrZero($typedExtra),
@@ -166,12 +167,12 @@ class BuyCng
             $old = $own[(int) Typed::text($row['id'] ?? null)] ?? null;
             unset($own[$old?->id]);
             $text = fn (string $field): string => Str::squish(BanglaText::normalize(Typed::text($row[$field] ?? null)));
-            $brandId = $this->offered(Brand::query()->whereIn('used_for', [BrandUse::Cng, BrandUse::Both]), $row['brand_id'] ?? null, $old?->brand_id);
+            $brandId = Choice::active(Brand::query()->whereIn('used_for', [BrandUse::Cng, BrandUse::Both]), $row['brand_id'] ?? null, $old?->brand_id);
             $unit = [
                 'id' => $old?->id,
                 'brand_id' => $brandId,
-                'model_id' => $this->offered(CngModel::query()->where('brand_id', $brandId), $row['model_id'] ?? null, $old?->model_id),
-                'color_id' => $this->offered(CngColor::query(), $row['color_id'] ?? null, $old?->color_id),
+                'model_id' => Choice::active(CngModel::query()->where('brand_id', $brandId), $row['model_id'] ?? null, $old?->model_id),
+                'color_id' => Choice::active(CngColor::query(), $row['color_id'] ?? null, $old?->color_id),
                 'chassis_no' => $text('chassis_no'),
                 'chassis_key' => VehicleNumber::key($text('chassis_no')),
                 'engine_no' => $text('engine_no'),
@@ -238,19 +239,5 @@ class BuyCng
         }
 
         return $units;
-    }
-
-    /**
-     * The id when it is switched on, or when the document already had it.
-     *
-     * @param  Builder<covariant \Illuminate\Database\Eloquent\Model>  $query
-     */
-    private function offered(Builder $query, mixed $id, ?int $current): ?int
-    {
-        $id = Typed::text($id);
-
-        return ctype_digit($id) && strlen($id) < 19
-            ? $query->whereKey((int) $id)->where(fn (Builder $query) => $query->where('is_active', true)->orWhere('id', $current))->value('id')
-            : null;
     }
 }

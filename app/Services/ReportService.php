@@ -2,16 +2,28 @@
 
 namespace App\Services;
 
+use App\Enums\AccountCode;
+use App\Ledger\Document;
+use App\Models\Account;
 use App\Models\CngUnitCost;
+use App\Models\Customer;
+use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Purchase;
+use App\Models\Supplier;
+use App\Models\SupplierPayment;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Collection as SupportCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Every total the owner sees comes from here, and from the books.
@@ -80,6 +92,43 @@ class ReportService
             MoneyEntry::class => ['moneyAccount', 'toMoneyAccount'],
             Purchase::class => ['supplier'],
             CngUnitCost::class => ['unit'],
+            SupplierPayment::class => ['supplier'],
         ]);
+    }
+
+    /**
+     * Everything with one customer or supplier that still counts, newest first, with the balance after each.
+     *
+     * @return LengthAwarePaginator<int, object{date: string, added: string, taken: string, balance: string, source: Model&Document}>
+     */
+    public function partyHistory(Customer|Supplier $person): LengthAwarePaginator
+    {
+        [$column, $code, $added, $taken] = $person instanceof Customer
+            ? ['customer_id', AccountCode::CustomerBaki, 'debit', 'credit']
+            : ['supplier_id', AccountCode::SupplierDena, 'credit', 'debit'];
+        $entries = JournalEntry::query()->live()->toBase()
+            ->join('journal_lines', 'journal_lines.journal_entry_id', '=', 'journal_entries.id')
+            ->where($column, $person->id)->where('account_id', Account::fixed($code)->id)
+            ->groupBy('journal_entries.id')
+            ->selectRaw("journal_entries.id, date::text as date, source_type, source_id, sum({$added})::text as added, sum({$taken})::text as taken, sum(sum({$added} - {$taken})) over (order by date, journal_entries.id)::text as balance");
+        $page = DB::query()->fromSub($entries, 'history')->orderByDesc('date')->orderByDesc('id')->paginate(25);
+        $sources = $this->sourcesOf($page->getCollection());
+
+        return $page->through(function (object $row) use ($sources): object {
+            $row->source = $sources[$row->source_type][$row->source_id];
+
+            return $row;
+        });
+    }
+
+    /**
+     * @param  SupportCollection<int, object>  $rows
+     * @return array<string, array<int, Model&Document>> by type and id
+     */
+    private function sourcesOf(SupportCollection $rows): array
+    {
+        return $rows->groupBy('source_type')
+            ->map(fn (SupportCollection $rows, string $type): array => Relation::getMorphedModel($type)::query()->findMany($rows->pluck('source_id'))->keyBy('id')->all())
+            ->all();
     }
 }

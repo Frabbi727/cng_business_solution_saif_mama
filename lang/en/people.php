@@ -27,4 +27,12 @@ return [
     'advance' => 'Advance paid',
     'supplier' => 'Supplier',
     'choose_supplier' => 'Choose a supplier.',
+    'pay' => 'Pay',
+    'history' => 'Purchases and payments',
+    'dena_added' => 'Added',
+    'dena_paid' => 'Paid',
+    'confirm_pay' => 'Pay :amount to :name?',
+    'confirm_refund' => 'Take back :amount of the advance from :name?',
+    'stays_as_advance' => ':amount will stay as an advance.',
+    'refund_above_advance' => 'This is more than the advance the supplier has.',
 ];

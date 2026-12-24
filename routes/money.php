@@ -3,8 +3,10 @@
 use App\Livewire\Money\AccountsPage;
 use App\Livewire\Money\DayClosePage;
 use App\Livewire\Money\EditEntryPage;
+use App\Livewire\Money\EditSupplierPaymentPage;
 use App\Livewire\Money\EntriesPage;
 use App\Livewire\Money\OwnerMoneyPage;
+use App\Livewire\Money\PayPage;
 use App\Livewire\Money\StatementPage;
 use App\Livewire\Money\TransferPage;
 use Illuminate\Support\Facades\Route;
@@ -13,6 +15,8 @@ Route::middleware('can:owner')->prefix('money')->name('money.')->group(function 
     Route::livewire('/accounts', AccountsPage::class)->name('accounts');
     Route::livewire('/accounts/{moneyAccount}', StatementPage::class)->whereNumber('moneyAccount')->name('accounts.statement');
     Route::livewire('/entries', EntriesPage::class)->name('entries');
+    Route::livewire('/pay', PayPage::class)->name('pay');
+    Route::livewire('/supplier-payments/{supplierPayment}', EditSupplierPaymentPage::class)->whereNumber('supplierPayment')->name('supplier-payments.edit');
     Route::livewire('/entries/{moneyEntry}', EditEntryPage::class)->whereNumber('moneyEntry')->name('entries.edit');
     Route::livewire('/day-close', DayClosePage::class)->name('day-close');
     Route::livewire('/owner', OwnerMoneyPage::class)->name('owner');

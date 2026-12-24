@@ -15,6 +15,7 @@ use App\Models\PartCategory;
 use App\Models\Purchase;
 use App\Models\ShopSetting;
 use App\Models\Supplier;
+use App\Models\SupplierPayment;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\OperationRunner;
@@ -58,6 +59,7 @@ class AppServiceProvider extends ServiceProvider
             'customer' => Customer::class,
             'supplier' => Supplier::class,
             'purchase' => Purchase::class,
+            'supplier_payment' => SupplierPayment::class,
             'cng_unit_cost' => CngUnitCost::class,
             'day_close' => DayClose::class,
             'money_account' => MoneyAccount::class,

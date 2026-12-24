@@ -63,6 +63,11 @@ class CngUnitCost extends Model implements Document
         return collect([$this->name, $this->unit->chassis_no, $this->note])->filter()->join(', ');
     }
 
+    public function correctionUrl(): string
+    {
+        return route('cng.costs.edit', $this);
+    }
+
     public function logValues(): array
     {
         return array_filter([

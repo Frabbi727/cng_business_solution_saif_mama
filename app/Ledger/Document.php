@@ -22,6 +22,11 @@ interface Document extends HasEntries
     public function logSummary(): array;
 
     /**
+     * The page where the owner corrects or deletes it.
+     */
+    public function correctionUrl(): string;
+
+    /**
      * @throws ValidationException
      */
     public function refuseIfCancelled(): void;

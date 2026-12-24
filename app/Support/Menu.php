@@ -50,7 +50,7 @@ class Menu
             ['key' => 'home', 'owner' => false, 'route' => 'home'],
             ['key' => 'cng', 'owner' => false, 'children' => ['cng.buy', 'cng.stock']],
             ['key' => 'people', 'owner' => false, 'children' => ['people.customers', 'people.suppliers']],
-            ['key' => 'money', 'owner' => true, 'children' => ['money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts']],
+            ['key' => 'money', 'owner' => true, 'children' => ['money.pay', 'money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts']],
             ['key' => 'activity', 'owner' => true, 'route' => 'activity'],
             ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.lists', 'settings.users', 'settings.money']],
         ];

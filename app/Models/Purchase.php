@@ -79,6 +79,11 @@ class Purchase extends Model implements Document
         return collect([$this->supplier->name, $this->invoice_no, $this->note])->filter()->join(', ');
     }
 
+    public function correctionUrl(): string
+    {
+        return route('cng.purchases.edit', $this);
+    }
+
     public function logValues(): array
     {
         $this->load(['supplier', 'units' => fn ($query) => $query->where('status', '<>', UnitStatus::Cancelled)->orderBy('id'), 'units.brand', 'units.cngModel', 'units.color']);

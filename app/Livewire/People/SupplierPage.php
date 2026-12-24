@@ -7,13 +7,15 @@ use App\Livewire\Concerns\EditsPerson;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Models\Supplier;
 use App\Services\LedgerService;
+use App\Services\ReportService;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class SupplierPage extends Component
 {
-    use EditsPerson, OwnerOnly;
+    use EditsPerson, OwnerOnly, WithPagination;
 
     #[Locked]
     public Supplier $supplier;
@@ -49,8 +51,11 @@ class SupplierPage extends Component
         return ['name', 'phone', 'address'];
     }
 
-    public function render(LedgerService $ledger): View
+    public function render(LedgerService $ledger, ReportService $reports): View
     {
-        return view('livewire.people.supplier-page', ['balance' => $ledger->supplierBalance($this->supplier)])->title($this->supplier->name);
+        return view('livewire.people.supplier-page', [
+            'balance' => $ledger->supplierBalance($this->supplier),
+            'history' => $reports->partyHistory($this->supplier),
+        ])->title($this->supplier->name);
     }
 }
