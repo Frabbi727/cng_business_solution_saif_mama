@@ -11,6 +11,9 @@ return [
         'created' => 'New user: :name',
         'updated' => 'User changed: :name',
         'language' => 'Changed own language',
+        'switched_on' => 'User switched on: :name',
+        'switched_off' => 'User switched off: :name',
+        'password_reset' => 'New password given to :name',
     ],
     'settings' => [
         'updated' => 'Shop settings changed',

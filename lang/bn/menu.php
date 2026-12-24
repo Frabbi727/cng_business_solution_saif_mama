@@ -8,4 +8,5 @@ return [
     'settings_shop' => 'দোকানের তথ্য',
     'settings_money' => 'টাকার নিয়ম',
     'settings_lists' => 'তালিকা',
+    'settings_users' => 'ইউজার',
 ];

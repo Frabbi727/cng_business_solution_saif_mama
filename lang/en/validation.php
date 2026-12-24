@@ -63,5 +63,6 @@ return [
         'parent_id' => 'under',
         'brand_id' => 'brand',
         'is_active' => 'switched on',
+        'role' => 'role',
     ],
 ];

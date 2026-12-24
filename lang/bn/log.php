@@ -11,6 +11,9 @@ return [
         'created' => 'নতুন ইউজার: :name',
         'updated' => 'ইউজার বদল: :name',
         'language' => 'নিজের ভাষা বদলেছে',
+        'switched_on' => 'ইউজার চালু: :name',
+        'switched_off' => 'ইউজার বন্ধ: :name',
+        'password_reset' => ':name কে নতুন পাসওয়ার্ড দেওয়া হয়েছে',
     ],
     'settings' => [
         'updated' => 'দোকানের সেটিংস বদল',
