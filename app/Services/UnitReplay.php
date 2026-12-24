@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Goes through everything that happened to a CNG in its original order, and saves what follows from it:
+ * Goes through everything that happened to a CNG by day, and within a day in its original order, and saves what follows from it:
  * what it cost, whether it is in stock, and the cost of each sale.
  */
 class UnitReplay
@@ -73,7 +73,7 @@ class UnitReplay
             ...$unit->costs()->standing()->get(),
             ...$unit->contracts()->standing()->get(),
             ...ContractReturn::query()->standing()->whereIn('contract_id', $unit->contracts()->standing()->select('id'))->get(),
-        ])->sortBy('sequence')->values();
+        ])->sortBy([['date', 'asc'], ['sequence', 'asc']])->values();
     }
 
     private function refuseWrongDay(CarbonImmutable $date, ?CarbonImmutable $notBefore): void

@@ -13,7 +13,7 @@
                 @if ($settlement = $settlements->get($payment->settlement_id))<x-bill-line :label="__('enums.adjustment_type.waiver')" :value="$settlement->amount" />@endif
                 <x-bill-line :label="__('people.baki_on', ['date' => today()->format('d/m/Y')])" :value="$sums[$payment->contract_id]['due']" />
             </dl>
-            @if ($payment->note)<p class="break-words">{{ __('money.note') }}: {{ $payment->note }}</p>@endif
+            @if ($payment->note && ! $payment->hasPrivateNote())<p class="break-words">{{ __('money.note') }}: {{ $payment->note }}</p>@endif
         </section>
     @endforeach
     @if ($payments->count() > 1)<dl class="border-t border-ink"><x-bill-line :label="__('people.total_received')" :value="Money::sum($payments->pluck('amount'))" strong /></dl>@endif

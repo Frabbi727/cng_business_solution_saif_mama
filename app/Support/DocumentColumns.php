@@ -22,11 +22,16 @@ class DocumentColumns
     }
 
     /**
-     * The place of a document among the others of the same CNG or contract. A correction never changes it.
+     * The place of a document among the others of the same CNG or contract. A correction changes it only when a sale moves to another CNG.
      */
     public static function sequence(Blueprint $table): void
     {
         $table->bigInteger('sequence')->default(DB::raw("nextval('document_sequence')"))->unique();
+    }
+
+    public static function nextSequence(): int
+    {
+        return (int) DB::scalar("select nextval('document_sequence')");
     }
 
     /**

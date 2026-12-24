@@ -87,6 +87,7 @@ class Contract extends Model implements Document
 
     /**
      * Everything that happened after the sale, in its original order, deleted ones included.
+     * The payment of a settlement follows its maf, also when it was added by a later correction.
      *
      * @return Collection<int, ContractEvent>
      */
@@ -94,7 +95,12 @@ class Contract extends Model implements Document
     {
         $all = fn (string $model): EloquentCollection => $model::query()->with(['paymentLines', 'creator'])->where('contract_id', $this->id)->get()->each->setRelation('contract', $this);
 
-        return collect([CustomerPayment::class, ContractAdjustment::class, ContractReschedule::class, ContractReturn::class])->flatMap($all)->sortBy('sequence')->values();
+        $events = collect([CustomerPayment::class, ContractAdjustment::class, ContractReschedule::class, ContractReturn::class])->flatMap($all);
+        $settledAt = $events->whereInstanceOf(ContractAdjustment::class)->whereNotNull('settlement_id')->pluck('sequence', 'settlement_id');
+
+        return $events->sortBy(fn (ContractEvent $event): array => [
+            $event instanceof CustomerPayment ? $settledAt[$event->settlement_id] ?? $event->sequence : $event->sequence, $event->sequence,
+        ])->values();
     }
 
     /**

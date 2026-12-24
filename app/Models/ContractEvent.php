@@ -41,6 +41,22 @@ abstract class ContractEvent extends Model implements Document
      */
     abstract public function shownAmount(): string;
 
+    /**
+     * Whether only the owner may see the note, because it is their reason for a decision.
+     */
+    public function hasPrivateNote(): bool
+    {
+        return true;
+    }
+
+    /**
+     * Whether only the owner may see the amount, because it is a cost.
+     */
+    public function hasPrivateAmount(): bool
+    {
+        return false;
+    }
+
     public function entryDetail(): ?string
     {
         return collect([$this->contract->contract_no, $this->contract->customer->name, $this->note])->filter()->join(', ');

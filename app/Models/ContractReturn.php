@@ -28,6 +28,14 @@ class ContractReturn extends ContractEvent
     }
 
     /**
+     * It becomes the cost of the CNG in stock.
+     */
+    public function hasPrivateAmount(): bool
+    {
+        return true;
+    }
+
+    /**
      * What the shop loses. Below zero the shop gains.
      */
     public static function loss(string $due, string $interest, string $agreedValue, string $refund): string

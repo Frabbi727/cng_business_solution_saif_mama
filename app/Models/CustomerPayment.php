@@ -26,6 +26,11 @@ class CustomerPayment extends ContractEvent
         return $this->amount;
     }
 
+    public function hasPrivateNote(): bool
+    {
+        return $this->settlement_id !== null;
+    }
+
     public function entryDrafts(): array
     {
         return $this->isCancelled() ? [] : [new EntryDraft('payment', CarbonImmutable::parse($this->date), [

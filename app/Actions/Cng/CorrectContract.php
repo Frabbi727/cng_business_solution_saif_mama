@@ -7,8 +7,10 @@ use App\Ledger\Document;
 use App\Models\CngUnit;
 use App\Models\Contract;
 use App\Models\ContractEvent;
+use App\Models\ContractReturn;
 use App\Services\ContractReplay;
 use App\Services\UnitReplay;
+use App\Support\DocumentColumns;
 use Illuminate\Database\Eloquent\Model;
 
 class CorrectContract extends DocumentCorrection
@@ -32,11 +34,26 @@ class CorrectContract extends DocumentCorrection
     protected function change(Model&Document $document, array $clean): void
     {
         $oldUnitId = $document->cng_unit_id;
+
+        if ($oldUnitId !== $clean['cng_unit_id']) {
+            $this->moveToEndOfDay($document);
+        }
+
         app(SellCng::class)->write($document, $clean);
 
         if ($oldUnitId !== $clean['cng_unit_id']) {
             app(UnitReplay::class)->run(CngUnit::query()->findOrFail($oldUnitId));
         }
+    }
+
+    /**
+     * On another CNG the old place among the entries means nothing. The sale, and then its return, come last on their day.
+     */
+    private function moveToEndOfDay(Contract $contract): void
+    {
+        $contract->sequence = DocumentColumns::nextSequence();
+        $contract->events()->first(fn (ContractEvent $event): bool => $event instanceof ContractReturn && ! $event->isCancelled())
+            ?->update(['sequence' => DocumentColumns::nextSequence()]);
     }
 
     /**
