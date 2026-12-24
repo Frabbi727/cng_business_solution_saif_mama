@@ -36,4 +36,22 @@ return [
         'units' => 'Units',
         'expense_categories' => 'Expense categories',
     ],
+    'date_preset' => [
+        'today' => 'Today',
+        'seven_days' => '7 days',
+        'this_month' => 'This month',
+        'last_month' => 'Last month',
+        'this_year' => 'This year',
+        'own' => 'Own dates',
+    ],
+    'item_type' => [
+        'brand' => 'Brand',
+        'cng_color' => 'CNG colour',
+        'cng_model' => 'CNG model',
+        'expense_category' => 'Expense category',
+        'part_category' => 'Parts category',
+        'unit' => 'Unit',
+        'shop_setting' => 'Settings',
+        'user' => 'User',
+    ],
 ];

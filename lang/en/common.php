@@ -12,4 +12,7 @@ return [
     'forbidden' => 'Only the owner can open this page.',
     'not_found' => 'This page was not found.',
     'back_home' => 'Back to Home',
+    'yes' => 'Yes',
+    'no' => 'No',
+    'none' => 'None',
 ];

@@ -27,7 +27,7 @@ class ListsPage extends Component
     private const EMPTY_FORM = ['name' => '', 'parent_id' => '', 'used_for' => 'both'];
 
     #[Url]
-    public ListType $tab = ListType::Brands;
+    public string $tab = 'brands';
 
     #[Url]
     public string $search = '';
@@ -57,7 +57,7 @@ class ListsPage extends Component
         $this->editingId = $id;
         $this->form = [
             'name' => $item->name,
-            'parent_id' => $this->tab->parentColumn() === null ? '' : ($item->{$this->tab->parentColumn()} ?? ''),
+            'parent_id' => $this->list()->parentColumn() === null ? '' : ($item->{$this->list()->parentColumn()} ?? ''),
             'used_for' => $item instanceof Brand ? $item->used_for->value : 'both',
         ];
     }
@@ -74,14 +74,14 @@ class ListsPage extends Component
         $this->validate(['form.name' => ['required', 'string', 'max:80']], attributes: ['form.name' => __('validation.attributes.name')]);
 
         $this->askToConfirm($this->editingId === null
-            ? __('settings.confirm_add_item', ['name' => $this->form['name'], 'list' => $this->tab->label()])
+            ? __('settings.confirm_add_item', ['name' => $this->form['name'], 'list' => $this->list()->label()])
             : __('settings.confirm_change_item', ['old' => $this->find($this->editingId)->name, 'name' => $this->form['name']]), 'store');
     }
 
     protected function store(): void
     {
         try {
-            app(SaveListItem::class)->handle($this->tab, $this->form, $this->editingId);
+            app(SaveListItem::class)->handle($this->list(), $this->form, $this->editingId);
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(
                 collect($exception->errors())->mapWithKeys(fn (array $messages, string $field): array => ["form.{$field}" => $messages])->all(),
@@ -102,7 +102,7 @@ class ListsPage extends Component
 
     protected function toggle(int $id): void
     {
-        app(ToggleListItem::class)->handle($this->tab, $id);
+        app(ToggleListItem::class)->handle($this->list(), $id);
         $this->notify(__('settings.saved'));
     }
 
@@ -113,7 +113,7 @@ class ListsPage extends Component
 
     protected function delete(int $id): void
     {
-        app(DeleteListItem::class)->handle($this->tab, $id);
+        app(DeleteListItem::class)->handle($this->list(), $id);
 
         if ($this->editingId === $id) {
             $this->stopEditing();
@@ -122,9 +122,17 @@ class ListsPage extends Component
         $this->notify(__('settings.deleted'));
     }
 
+    /**
+     * The open list. A wrong name in the address opens the first one.
+     */
+    private function list(): ListType
+    {
+        return ListType::tryFrom($this->tab) ?? ListType::Brands;
+    }
+
     private function find(int $id): ListItem
     {
-        return $this->tab->model()::query()->findOrFail($id);
+        return $this->list()->model()::query()->findOrFail($id);
     }
 
     /**
@@ -132,13 +140,13 @@ class ListsPage extends Component
      */
     private function items(): LengthAwarePaginator
     {
-        $table = (new ($this->tab->model()))->getTable();
-        $query = $this->tab->model()::query()->select("{$table}.*");
+        $table = (new ($this->list()->model()))->getTable();
+        $query = $this->list()->model()::query()->select("{$table}.*");
 
-        if ($this->tab->parentColumn() !== null) {
-            $parentTable = $this->tab === ListType::CngModels ? 'brands' : 'part_categories';
+        if ($this->list()->parentColumn() !== null) {
+            $parentTable = $this->list() === ListType::CngModels ? 'brands' : 'part_categories';
             $query->with('parent')
-                ->leftJoin("{$parentTable} as parents", 'parents.id', '=', "{$table}.{$this->tab->parentColumn()}")
+                ->leftJoin("{$parentTable} as parents", 'parents.id', '=', "{$table}.{$this->list()->parentColumn()}")
                 ->orderByRaw("coalesce(parents.name, {$table}.name)")
                 ->orderByRaw('parents.id is not null');
         }
@@ -155,7 +163,7 @@ class ListsPage extends Component
      */
     private function parentOptions(): ?array
     {
-        return match ($this->tab) {
+        return match ($this->list()) {
             ListType::CngModels => ['' => __('settings.choose')] + Brand::active()->whereIn('used_for', [BrandUse::Cng, BrandUse::Both])->orderBy('name')->pluck('name', 'id')->all(),
             ListType::PartCategories => ['' => __('settings.main_category')] + PartCategory::active()->whereNull('parent_id')->orderBy('name')->pluck('name', 'id')->all(),
             default => null,
@@ -165,6 +173,7 @@ class ListsPage extends Component
     public function render(): View
     {
         return view('livewire.settings.lists-page', [
+            'list' => $this->list(),
             'items' => $this->items(),
             'parentOptions' => $this->editingId === null ? $this->parentOptions() : null,
             'brandUses' => collect(BrandUse::cases())->mapWithKeys(fn (BrandUse $use): array => [$use->value => $use->label()])->all(),

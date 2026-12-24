@@ -36,4 +36,22 @@ return [
         'units' => 'ইউনিট',
         'expense_categories' => 'খরচের ধরন',
     ],
+    'date_preset' => [
+        'today' => 'আজ',
+        'seven_days' => '7 দিন',
+        'this_month' => 'এই মাস',
+        'last_month' => 'গত মাস',
+        'this_year' => 'এই বছর',
+        'own' => 'নিজের তারিখ',
+    ],
+    'item_type' => [
+        'brand' => 'ব্র্যান্ড',
+        'cng_color' => 'CNG রং',
+        'cng_model' => 'CNG মডেল',
+        'expense_category' => 'খরচের ধরন',
+        'part_category' => 'পার্টসের ক্যাটাগরি',
+        'unit' => 'ইউনিট',
+        'shop_setting' => 'সেটিংস',
+        'user' => 'ইউজার',
+    ],
 ];

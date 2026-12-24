@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Enums\LogAction;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * Append-only. The database refuses updates and deletes.
@@ -13,6 +15,9 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class ActivityLog extends Model
 {
     public const UPDATED_AT = null;
+
+    /** Fields that hold an enum value, and the texts that name it. */
+    private const ENUM_FIELDS = ['role' => 'user_role', 'interest_mode' => 'interest_mode', 'used_for' => 'brand_use'];
 
     protected $guarded = [];
 
@@ -55,5 +60,33 @@ class ActivityLog extends Model
             fn (mixed $value): mixed => is_string($value) && str_starts_with($value, 'trans:') ? __(substr($value, 6)) : $value,
             $this->summary_data,
         ));
+    }
+
+    /**
+     * Old and new values with readable names.
+     *
+     * @return list<array{label: string, old: string, new: string}>
+     */
+    public function changes(): array
+    {
+        return array_map(fn (string $field): array => [
+            'label' => Lang::has("validation.attributes.{$field}") ? __("validation.attributes.{$field}") : $field,
+            'old' => $this->readable($field, $this->old_values[$field] ?? null),
+            'new' => $this->readable($field, $this->new_values[$field] ?? null),
+        ], array_keys($this->old_values + $this->new_values));
+    }
+
+    private function readable(string $field, mixed $value): string
+    {
+        $enumText = is_string($value) && isset(self::ENUM_FIELDS[$field]) ? 'enums.'.self::ENUM_FIELDS[$field].'.'.$value : null;
+
+        return match (true) {
+            $value === null, $value === '' => __('common.none'),
+            is_bool($value) => __($value ? 'common.yes' : 'common.no'),
+            is_array($value) => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            $enumText !== null && Lang::has($enumText) => __($enumText),
+            $field === 'locale' => SetLocale::LOCALES[$value] ?? $value,
+            default => (string) $value,
+        };
     }
 }

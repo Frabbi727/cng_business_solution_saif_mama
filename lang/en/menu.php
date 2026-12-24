@@ -9,4 +9,5 @@ return [
     'settings_money' => 'Money rules',
     'settings_lists' => 'Lists',
     'settings_users' => 'Users',
+    'activity' => 'Activity log',
 ];

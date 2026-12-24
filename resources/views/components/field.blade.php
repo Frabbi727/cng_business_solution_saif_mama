@@ -4,7 +4,7 @@
     $describedBy = trim(($hint ? $name.'-hint ' : '').($errors->has($name) ? $name.'-error' : ''));
     $control = $attributes->merge([
         'id' => $name,
-        'wire:model' => $name,
+        ...($attributes->whereStartsWith('wire:model')->isEmpty() ? ['wire:model' => $name] : []),
         'aria-describedby' => $describedBy ?: null,
         'aria-invalid' => $errors->has($name) ? 'true' : null,
     ])->class('min-h-11 w-full rounded-lg border bg-white px-3 '.($errors->has($name) ? 'border-act-pay' : 'border-line'));

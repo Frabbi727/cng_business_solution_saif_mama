@@ -9,4 +9,5 @@ return [
     'settings_money' => 'টাকার নিয়ম',
     'settings_lists' => 'তালিকা',
     'settings_users' => 'ইউজার',
+    'activity' => 'কাজের লগ',
 ];
