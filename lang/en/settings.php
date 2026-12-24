@@ -65,4 +65,5 @@ return [
     'confirm_user_on' => 'Let :name log in again?',
     'confirm_reset' => 'Give :name this new password? They will be logged out everywhere else.',
     'last_owner' => 'This is the only active owner. Add another owner first.',
+    'item_protected' => 'The app needs this one, so it can only be renamed.',
 ];

@@ -28,7 +28,8 @@ class DeleteListItem
         try {
             DB::transaction(function () use ($list, $id): void {
                 $item = $list->model()::query()->lockForUpdate()->findOrFail($id);
-                $old = Arr::except($item->attributesToArray(), ['id', 'created_at', 'updated_at']);
+                $item->refuseIfProtected();
+                $old = Arr::except($item->attributesToArray(), ['id', 'account_id', 'is_system', 'created_at', 'updated_at']);
                 $item->delete();
 
                 $this->logger->record(LogAction::Deleted, $item, 'log.list.deleted', [

@@ -42,8 +42,10 @@
                             </div>
                             <div class="flex gap-1">
                                 <x-button variant="plain" class="px-3 text-sm" wire:click="edit({{ $item->id }})" :aria-label="__('settings.edit').' '.$item->name">{{ __('settings.edit') }}</x-button>
+                                @unless ($item->isProtected())
                                 <x-button variant="plain" class="px-3 text-sm" wire:click="askToToggle({{ $item->id }})" :aria-label="($item->is_active ? __('settings.switch_off') : __('settings.switch_on')).' '.$item->name">{{ $item->is_active ? __('settings.switch_off') : __('settings.switch_on') }}</x-button>
                                 <x-button variant="plain" class="px-3 text-sm text-act-pay" wire:click="askToDelete({{ $item->id }})" :aria-label="__('settings.delete').' '.$item->name">{{ __('settings.delete') }}</x-button>
+                                @endunless
                             </div>
                         </li>
                     @endforeach

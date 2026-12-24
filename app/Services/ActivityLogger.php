@@ -11,6 +11,8 @@ class ActivityLogger
 {
     private const SECRET_KEYS = ['password', 'password_confirmation', 'current_password', 'remember_token'];
 
+    public function __construct(private OperationRunner $operations) {}
+
     /**
      * Save one log row. Call it inside the same transaction as the action it describes.
      *
@@ -39,6 +41,7 @@ class ActivityLogger
             'reason' => $reason,
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
+            'operation_id' => $this->operations->current()?->id,
         ]);
     }
 

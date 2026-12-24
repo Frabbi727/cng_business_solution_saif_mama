@@ -10,6 +10,7 @@ use App\Models\PartCategory;
 use App\Models\ShopSetting;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\OperationRunner;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Gate;
@@ -22,7 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One per request, so everything in it sees the same running operation.
+        $this->app->scoped(OperationRunner::class);
     }
 
     /**

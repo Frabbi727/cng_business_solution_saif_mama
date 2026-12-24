@@ -22,6 +22,7 @@ class ToggleListItem
 
         return DB::transaction(function () use ($list, $id, $active): ListItem {
             $item = $list->model()::query()->lockForUpdate()->findOrFail($id);
+            $item->refuseIfProtected();
 
             if ($item->is_active === $active) {
                 return $item;

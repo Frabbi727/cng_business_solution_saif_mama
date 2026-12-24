@@ -20,7 +20,7 @@ class StartingListsSeeder extends Seeder
         ];
 
         foreach ($lists as $model => $names) {
-            if ($model::query()->exists()) {
+            if ($model::query()->when($model === ExpenseCategory::class, fn ($query) => $query->where('is_system', false))->exists()) {
                 continue;
             }
 
