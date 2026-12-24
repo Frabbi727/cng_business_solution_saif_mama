@@ -1,11 +1,11 @@
 <div class="flex flex-col gap-4">
     <x-filter-bar :$preset :error="$dateError" />
     @if ($statement)
-        <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <dl class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             @foreach (['opening' => [__('money.statement_opening'), 'bg-act-owner'], 'in' => [__('money.statement_in'), 'bg-act-buy'], 'out' => [__('money.statement_out'), 'bg-act-pay'], 'closing' => [__('money.statement_closing'), 'bg-brand-dark']] as $part => [$label, $colour])
-                <div class="rounded-xl p-4 text-white {{ $colour }}">
+                <div class="flex items-baseline justify-between gap-3 rounded-xl px-4 py-3 text-white sm:block sm:p-4 {{ $colour }}">
                     <dt>{{ $label }}</dt>
-                    <dd class="text-xl font-bold break-words tabular-nums sm:text-2xl">{{ App\Support\Money::format($statement[$part]) }}</dd>
+                    <dd class="text-lg font-bold whitespace-nowrap tabular-nums sm:text-2xl">{{ App\Support\Money::format($statement[$part]) }}</dd>
                 </div>
             @endforeach
         </dl>

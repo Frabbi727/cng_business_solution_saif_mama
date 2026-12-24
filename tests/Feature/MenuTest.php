@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\MoneyAccount;
 use App\Models\User;
 use App\Support\Menu;
 use Illuminate\Support\Facades\Route;
@@ -37,4 +38,13 @@ it('shows a page in the user\'s language when access is refused', function () {
 
     $this->actingAs(User::factory()->salesman()->create())->get('/owner-only')
         ->assertForbidden()->assertSee(__('common.forbidden', locale: 'bn'));
+});
+
+it('keeps the menu open on a page below a menu item', function () {
+    $this->actingAs(User::factory()->owner()->create());
+
+    $html = $this->get(route('money.accounts.statement', MoneyAccount::sole()))->assertOk()->getContent();
+
+    expect($html)->toMatch('/<details[^>]*\sopen\b/')
+        ->toMatch('#href="'.preg_quote(route('money.accounts'), '#').'"[^>]*aria-current#');
 });

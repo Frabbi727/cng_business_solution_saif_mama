@@ -6,11 +6,11 @@
         <x-field name="search" type="search" :label="__('filters.search')" wire:model.live.debounce.300ms="search" />
     </x-filter-bar>
     @if ($status !== 'deleted')
-        <dl class="grid grid-cols-3 gap-3">
+        <dl class="grid gap-3 sm:grid-cols-3">
             @foreach (['in' => [__('money.total_in'), 'bg-act-buy'], 'out' => [__('money.total_out'), 'bg-act-pay'], 'moved' => [__('money.total_moved'), 'bg-act-receive']] as $part => [$label, $colour])
-                <div class="rounded-xl p-3 text-white sm:p-4 {{ $colour }}">
-                    <dt class="text-sm sm:text-base">{{ $label }}</dt>
-                    <dd class="font-bold break-words tabular-nums sm:text-2xl">{{ App\Support\Money::format($totals[$part]) }}</dd>
+                <div class="flex items-baseline justify-between gap-3 rounded-xl px-4 py-3 text-white sm:block sm:p-4 {{ $colour }}">
+                    <dt>{{ $label }}</dt>
+                    <dd class="text-lg font-bold whitespace-nowrap tabular-nums lg:text-2xl">{{ App\Support\Money::format($totals[$part]) }}</dd>
                 </div>
             @endforeach
         </dl>

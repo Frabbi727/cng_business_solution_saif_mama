@@ -8,14 +8,14 @@
                     <x-icon :name="$item['icon']" /><span class="menu-text">{{ $item['label'] }}</span>
                 </a>
             @else
-                <details name="side-menu" class="group" @if (request()->routeIs(...array_column($item['children'], 'route'))) open @endif>
+                <details name="side-menu" class="group" @if (request()->routeIs(...collect($item['children'])->flatMap(fn (array $child): array => [$child['route'], $child['route'].'.*']))) open @endif>
                     <summary title="{{ $item['label'] }}" class="menu-link list-none [&::-webkit-details-marker]:hidden">
                         <x-icon :name="$item['icon']" /><span class="menu-text flex-1">{{ $item['label'] }}</span>
                         <x-icon name="chevron" class="size-4 transition-transform group-open:rotate-90 lg:mini:hidden" />
                     </summary>
                     <div class="mt-1 ml-5 flex flex-col gap-1 border-l border-brand-soft pl-2 lg:mini:hidden">
                         @foreach ($item['children'] as $child)
-                            <a href="{{ route($child['route']) }}" class="menu-link" @if (request()->routeIs($child['route'])) aria-current="page" @endif>{{ $child['label'] }}</a>
+                            <a href="{{ route($child['route']) }}" class="menu-link" @if (request()->routeIs($child['route'], $child['route'].'.*')) aria-current="page" @endif>{{ $child['label'] }}</a>
                         @endforeach
                     </div>
                 </details>
