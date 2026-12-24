@@ -1,6 +1,6 @@
 # CNG & Parts Shop App: design
 
-Status: draft, waiting for the owner's approval.
+Status: approved on 25/12/2026.
 
 This design sits on top of the files in `documents/` (01 to 06). Those files still hold the business rules, accounting entries, screens and golden scenario. **Where this design and those files disagree, this design wins.** The differences are listed in "Changes to the existing documents".
 
@@ -109,7 +109,7 @@ Enum `UserRole`: `super_admin`, `salesman`. No public registration. The owner cr
 
 **Logo**: optional. Accept JPG, PNG or WebP up to 10 MB; refuse SVG and files that are not really images. The app resizes and recompresses until the saved file is 200 KB or less, and discards the original. With no logo, or the toggle off, the bill layout closes the gap.
 
-**Lists the owner manages** (tables, not enums): brands (used for CNG, parts or both), CNG models under a brand, parts categories with one level of sub-category, units of measure, expense categories.
+**Lists the owner manages** (tables, not enums): brands (used for CNG, parts or both), CNG models under a brand, CNG colours, parts categories with one level of sub-category, units of measure, expense categories.
 - Names are unique within their list, ignoring case and extra spaces.
 - An item in use cannot be deleted; it can be switched off, which hides it from new entries only. An unused item can be deleted.
 - `parts` uses `category_id`, `brand_id`, `unit_id`; `cng_units` uses `brand_id`, `model_id`. These replace the text columns in `03-database.md`.
@@ -344,3 +344,10 @@ The shop is already trading, so its existing customers, suppliers, products and 
 - Go-live check: opening totals match the khata, `accounts:check` is clean, and app and khata run side by side for two weeks.
 
 Tests: a full opening import gives a balanced balance sheet with profit 0; a file with one bad row saves nothing; an old customer added later changes capital and baki but not profit.
+
+## 21. Required fields
+
+- CNG: brand, model, chassis number and engine number are mandatory. Chassis and engine numbers cannot repeat, ignoring capitals, spaces and dashes. **[Decided]** mandatory, **[Call]** the matching rule.
+- Customer: name, phone and NID are mandatory, for the owner and the salesman. **[Decided]** NID must be 10, 13 or 17 digits and cannot repeat. A repeated phone shows a warning only. [Call]
+- A cash parts sale to a walk-in buyer needs no customer. Any baki or kisti sale does. [Call]
+- Old customers from the Excel file may have no NID. They are marked "NID missing" and need an NID before a new baki or kisti sale. [Call]

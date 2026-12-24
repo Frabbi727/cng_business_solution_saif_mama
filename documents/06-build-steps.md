@@ -3,12 +3,12 @@
 Give the agent one prompt at a time. Try the result by hand, commit to git, then go to the next.
 
 Start every new agent session with:
-> Read CLAUDE.md and the docs it names. Tell me which step in docs/06-build-steps.md is next. Do not code yet.
+> Read CLAUDE.md and the docs it names. Tell me which step in documents/06-build-steps.md is next. Do not code yet.
 
 ---
 
 ## [ ] Step 1. Project setup
-> Do Step 1. Create the Laravel app with PostgreSQL, Livewire, Tailwind and Pest. Add login, owner and staff roles, the Asia/Dhaka timezone, the Money helper with South Asian number format, and an empty mobile-first layout with the menu from docs/05-screens.md. Do not allow public registration.
+> Do Step 1. Create the Laravel app with PostgreSQL, Livewire, Tailwind and Pest. Add login, owner and staff roles, the Asia/Dhaka timezone, the Money helper with South Asian number format, and an empty mobile-first layout with the menu from documents/05-screens.md. Do not allow public registration.
 
 Done when: login works for both roles, tests run on PostgreSQL, and `Money::format('320000')` gives ৳3,20,000.
 
@@ -38,7 +38,7 @@ Done when: a 5,00,000 sale with 2,00,000 down and 30,000 interest gives baki 3,3
 Done when: part payment, early payment and several contracts at once all work; paying more than the baki is refused; the first 27,500 gives an interest part of 2,500; cancelling a payment restores the baki.
 
 ## [ ] Step 7. Settle and flexibility
-> Do Step 7. Build Settle, Maf, Late fee, Reschedule and CNG ferot from docs/04-accounting.md, with cancelling for each.
+> Do Step 7. Build Settle, Maf, Late fee, Reschedule and CNG ferot from documents/04-accounting.md, with cancelling for each.
 
 Done when: with baki 3,20,000 including 30,000 interest, receiving 3,00,000 gives interest 10,000 and loss 0; receiving 2,80,000 gives interest 0 and loss 10,000; cancelling a settlement reopens the contract; a returned unit can be sold again.
 
@@ -53,9 +53,9 @@ Done when: a 12,000 salary after a 3,000 advance pays 9,000 cash but counts 12,0
 Done when: 100 bought at 500 and 40 sold at 650 gives profit 6,000 and stock value 30,000; stock never goes below zero; buying again at a new price changes the average correctly.
 
 ## [ ] Step 10. Home and reports
-> Do Step 10. Build Home and every report in docs/05-screens.md using ReportService. Add the accountant page. Add the accounts:check command.
+> Do Step 10. Build Home and every report in documents/05-screens.md using ReportService. Add the accountant page. Add the accounts:check command.
 
-Done when: the golden scenario in docs/04-accounting.md passes in full, and accounts:check is clean after it.
+Done when: the golden scenario in documents/04-accounting.md passes in full, and accounts:check is clean after it.
 
 ## [ ] Step 11. Opening balances
 > Do Step 11. Build the opening balance wizard: cash, CNG units, parts, old kisti customers, parts baki, supplier dena, unpaid bills, staff advance, deposit. Show a summary before saving.
@@ -70,7 +70,7 @@ Done when: a backup has been restored on another database and accounts:check is 
 ---
 
 ## Before real use
-1. Owner confirms the three defaults in docs/01-business.md.
+1. Owner confirms the three defaults in documents/01-business.md.
 2. Enter opening balances and match cash and stock by hand.
 3. Use the app and the paper khata side by side for two weeks. Stop the khata only when both match.
 
