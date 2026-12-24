@@ -28,7 +28,7 @@
 
 - **Order of events:** payments, maf, late fees, reschedules and returns take a number from one PostgreSQL sequence, `document_sequence`, when first saved. Replay uses that number, so a corrected entry keeps its place. In a settlement the maf comes before the payment.
 - **Dates:** no document on a contract may be dated before its sale, and no sale before the purchase of its unit.
-- **First kisti:** suggested one month after the sale. A date like 31 becomes the last day of a shorter month and returns to 31 after it.
+- **First kisti [Decided by the user]:** it varies per sale, in the same month or a later one. The owner and the salesman choose any date from the sale date up to 12 months after it. Two quick buttons fill the date: "This month" (last day of the sale's month) and "Next month" (one month after the sale, filled in at the start). The date can always be typed over. Later kisti follow monthly from the chosen date. A date like 31 becomes the last day of a shorter month and returns to 31 after it.
 - **Several contracts in one payment:** one row and one receipt number per contract, all in one operation and printed on one receipt. Money accounts are used up in the order typed.
 - **Extra cost** can be added while the unit is in stock. A cost forgotten until after the sale is added by correcting the purchase, which also corrects the profit of the sale.
 - **Interest:** the salesman's interest is always recalculated on the server from the rate in settings. The owner may type any amount from 0 up.
@@ -95,7 +95,7 @@
   - `ContractReplay::run(Contract): void`: sets splits, schedule, `schedule_base`, status and `closed_at`, then syncs every document of the contract
   - `SellCng::handle(string $requestId, array $data, bool $acceptBelowCost = false, bool $acceptBelowZero = false): Contract`
 - Entries: debit money (down payment), 1100 (principal and interest) and 4090 (discount); credit 4000 (full price) and 2100 (interest); debit 5000 and credit 1200 (unit cost). Division `cng`.
-- [ ] Tests first: golden step 3; a cash sale closes at once with no kisti; down payment above the price refused; discount flat and percentage change principal and kisti; the salesman's typed interest is ignored; below cost through price and through discount refused for a salesman, logged, and without cost in the response or snapshot; at cost passes; the owner is asked, then it is marked in the log and on Home; two real processes selling one unit give one sale; a sale dated before the purchase refused; a new customer can be added inside the form; a closed day refuses a salesman.
+- [ ] Tests first: golden step 3; a cash sale closes at once with no kisti; down payment above the price refused; discount flat and percentage change principal and kisti; the salesman's typed interest is ignored; below cost through price and through discount refused for a salesman, logged, and without cost in the response or snapshot; at cost passes; the owner is asked, then it is marked in the log and on Home; two real processes selling one unit give one sale; a sale dated before the purchase refused; a new customer can be added inside the form; the first kisti can be on the sale date, later in the same month, next month or 12 months later, and the rest follow monthly from it; a first kisti before the sale or more than 12 months after it is refused; both quick buttons fill the right date and it can be typed over; a closed day refuses a salesman.
 - [ ] Run, expect FAIL. Implement. Run, expect PASS. Commit.
 
 ### Task 7: Receiving kisti
