@@ -49,8 +49,9 @@ Skip any line whose amount is zero.
 | Staff advance | Staff advance | Cash |
 | Owner takes money | Owner drawings | Cash |
 | Owner puts money in | Cash | Owner capital |
+| Transfer between money accounts | Receiving account: amount; Bank charge: fee | Giving account: amount + fee |
+| Other income | Cash | Late fee and other income |
 | Security deposit paid / returned | Deposit / Cash | Cash / Deposit |
-| Move money | Receiving account | Giving account |
 | Cash short / over | Cash short or over / Cash | Cash / Cash short or over |
 
 Posting parts sales and expenses first as baki or unpaid, then posting the payment, means one path for paid, part paid and unpaid.
@@ -92,19 +93,17 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 - Selling: `cost = round(stock_value × qty ÷ qty_on_hand, 2)`. If selling the last of it, cost = all of `stock_value`.
 - CNG extra cost is split equally between units; the owner can change the split. The last unit takes the rounding difference.
 
-## Cancelling
-- Post a new entry with debit and credit swapped, `reverses_id` set, and the **original date**, so the old month's profit is corrected.
-- Mark the business row cancelled with a reason, and restore stock and unit status at the original cost.
-- Cancelling either half of a settlement cancels both.
-- Block, and explain why, when something later depends on it:
-  - Purchase: a CNG from it is sold or has extra costs, or parts stock would go below zero in qty or value.
-  - CNG extra cost: the unit is already sold.
-  - CNG sale: it has active payments, maf, charges or a return.
-  - Parts sale: it has active payments or maf.
-  - Expense: it has active payments.
-  - Contract return: the unit has been sold again.
-  - Anything on a contract that was returned: cancel the return first.
-- For something entered in one go (expense paid at once, parts sold for cash), offer one button that cancels payment and parent together.
+## Correcting and deleting
+Section 11 of the design is the rule. In short:
+- Only the owner corrects or deletes, always with a reason, after a preview of what changes.
+- The wrong entry is reversed on its **original date** (debit and credit swapped, `reverses_id` set) and the right one is posted. The books are then as if it had been entered right the first time.
+- A deleted row stays in its table, marked cancelled, and counts nowhere.
+- Every business row implements `HasEntries` and says which entries it should have. `LedgerService::sync` posts only the difference.
+- `CorrectionService` runs the same work for the preview and for the save. It refuses to save if anything changed since the preview, or if `accounts:check` would fail.
+
+## Day close
+- `expected` = the account's balance at the end of the day, without that day's own difference. `difference` = counted − expected, posted to 6920.
+- A correction on or before a closed day recalculates the closes from that date on. The counted amount never changes, so an entry missed before the count reduces the difference and is not counted twice.
 
 ## Opening balances
 Entered once, on the start date, as one entry. Debit cash, stock, customer baki, staff advance and deposit. Credit supplier dena, unpaid bills and interest not yet earned. The difference goes to owner capital.

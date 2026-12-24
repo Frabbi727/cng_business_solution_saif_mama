@@ -12,35 +12,27 @@ Allowed stored balances: `parts.qty_on_hand`, `parts.stock_value`, `cng_units.to
 ## Ledger
 **accounts**: `code` unique, `name`, `type` (asset, liability, equity, income, expense)
 
-**journal_entries**: `date`, `event` (e.g. `cng_sale`), `source_type`, `source_id`, `reverses_id` nullable unique → journal_entries, `request_id` uuid unique, `note`, `created_by`
+**operations**: `request_id` uuid unique, `type`, `user_id`, `subject_type`, `subject_id`, `created_at`. One tap on Save is one operation. A repeated tap returns the first result. Only one operation runs at a time (`pg_advisory_xact_lock`).
 
-**journal_lines**: `journal_entry_id`, `account_id`, `debit` default 0, `credit` default 0, `division` (cng, parts, common), `customer_id`, `supplier_id`, `staff_id` (nullable)
+**journal_entries**: `operation_id`, `date`, `event` (e.g. `transfer`), `source_type`, `source_id`, `reverses_id` nullable unique → journal_entries, `created_at`. Notes and names stay on the business row and the operation.
+
+**journal_lines**: `journal_entry_id`, `account_id`, `debit` default 0, `credit` default 0, `division` (cng, parts, common). `customer_id`, `supplier_id` and `staff_id` (nullable) are added with those tables.
 - Check: `(debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0)`
 
-Balance trigger, checked at commit:
-```sql
-CREATE FUNCTION check_journal_balance() RETURNS trigger AS $$
-DECLARE
-  entry_id bigint := COALESCE(NEW.journal_entry_id, OLD.journal_entry_id);
-BEGIN
-  IF (SELECT COALESCE(SUM(debit), 0) <> COALESCE(SUM(credit), 0)
-      FROM journal_lines WHERE journal_entry_id = entry_id) THEN
-    RAISE EXCEPTION 'Journal entry % is not balanced', entry_id;
-  END IF;
-  RETURN NULL;
-END;
-$$ LANGUAGE plpgsql;
+Triggers (migration `2026_12_25_000400_create_ledger_tables.php`):
+- At commit, every entry has lines and its debit equals its credit.
+- `journal_entries` and `journal_lines` refuse update, delete and truncate.
 
-CREATE CONSTRAINT TRIGGER journal_balance
-AFTER INSERT OR UPDATE OR DELETE ON journal_lines
-DEFERRABLE INITIALLY DEFERRED
-FOR EACH ROW EXECUTE FUNCTION check_journal_balance();
-```
+**account_checks**: `created_at`, `passed`, `problems` (jsonb). One row per run of `accounts:check`.
 
 ## Money and people
-**money_accounts**: `name` (Cash, Bank, bKash), `account_id` unique, `is_active`
+**money_accounts**: `name` unique, `type` (cash, bank, mobile), `bank_name`, `branch`, `account_number` nullable, `account_id` unique, `is_active`. Can be switched off only at zero balance.
 
-**money_entries** (T): `type` (owner_in, owner_out, transfer, deposit_paid, deposit_back, cash_short, cash_over), `money_account_id`, `to_money_account_id` nullable (transfer only), `amount`
+**money_entries** (T): `type` (owner_in, owner_out, transfer, deposit_paid, deposit_back, other_income), `money_account_id`, `to_money_account_id` (transfer only), `amount`, `fee` (transfer only)
+
+**day_closes**: `date` (one standing close per date), `closed_by`, `closed_at`, `corrected_at`, `reopened_by`, `reopened_at`
+**day_close_counts**: `day_close_id`, `money_account_id`, `expected`, `counted`, `difference`
+- Check: `counted >= 0 AND difference = counted - expected`
 
 **customers**: `name`, `phone`, `address`, `nid` nullable, `guarantor_name`, `guarantor_phone` nullable
 **suppliers**: `name`, `phone`, `address`
