@@ -60,11 +60,14 @@
             @if ($toCollectCount > count($toCollect))<x-button variant="plain" class="mt-3" :href="route('cng.contracts', ['status' => 'overdue'])">{{ __('home.see_all', ['count' => $toCollectCount]) }}</x-button>@endif
         </x-card>
     @endif
-    @if ($belowCost->isNotEmpty())
+    @if ($belowCost->isNotEmpty() || $partsBelowCost->isNotEmpty())
         <x-card :title="__('home.below_cost')">
             <ul class="divide-y divide-line">
                 @foreach ($belowCost as $contract)
                     <li wire:key="below-{{ $contract->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('cng.contracts.show', $contract) }}" class="min-w-0 break-words text-brand-dark underline">{{ $contract->contract_no }}, {{ $contract->customer->name }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($contract->netPrice()) }}</span></li>
+                @endforeach
+                @foreach ($partsBelowCost as $sale)
+                    <li wire:key="parts-below-{{ $sale->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('parts.sales.show', $sale) }}" class="min-w-0 break-words text-brand-dark underline">{{ $sale->sale_no }}, {{ $sale->buyerName() }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($sale->total) }}</span></li>
                 @endforeach
             </ul>
         </x-card>

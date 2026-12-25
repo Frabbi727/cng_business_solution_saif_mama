@@ -43,4 +43,9 @@ it('divides an amount by weight without losing a paisa or going past any weight'
     ['29.99', ['10', '10', '10', '0.01'], ['9.99', '9.99', '10.00', '0.01']],
     ['0', ['5', '5'], ['0.00', '0.00']],
     ['5', [], []],
+    ['0', ['0', '0'], ['0.00', '0.00']],
 ]);
+
+it('takes a share by a quantity with three decimals exactly', function () {
+    expect(Money::share('0.05', '0.999', '1.998'))->toBe('0.03')->and(Money::share('100.01', '0.333', '0.999'))->toBe('33.34');
+});

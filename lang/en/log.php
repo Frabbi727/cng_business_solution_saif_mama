@@ -54,6 +54,9 @@ return [
         'deleted' => 'Deleted: :type :name, :amount',
         'printed' => 'Printed :type :name, :amount',
     ],
+    'part' => [
+        'refused_below_cost' => 'Tried to sell :name too cheaply, for :amount',
+    ],
     'contract' => [
         'below_cost' => 'Sold below cost: :type :name, :amount',
         'refused_below_cost' => 'Tried to sell CNG :name too cheaply, for :amount',

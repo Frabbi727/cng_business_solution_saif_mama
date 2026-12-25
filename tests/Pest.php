@@ -8,6 +8,7 @@ use App\Actions\DocumentCorrection;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
 use App\Actions\Parts\BuyParts;
+use App\Actions\Parts\SellParts;
 use App\Enums\AccountCode;
 use App\Enums\OperationType;
 use App\Models\Account;
@@ -20,6 +21,7 @@ use App\Models\CustomerPayment;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
+use App\Models\PartSale;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Services\LedgerService;
@@ -168,6 +170,39 @@ function buyParts(array $items, array $data = [], bool $acceptBelowZero = true):
     $data['supplier_id'] ??= Supplier::factory()->create()->id;
 
     return app(BuyParts::class)->handle((string) Str::uuid(), partsPurchaseForm($items, $data), $acceptBelowZero);
+}
+
+/**
+ * One product on a parts bill as typed.
+ *
+ * @param  array<string, mixed>  $change
+ * @return array<string, mixed>
+ */
+function saleRow(Part $part, string $qty, string $price, array $change = []): array
+{
+    return [...['part_id' => (string) $part->id, 'qty' => $qty, 'unit_price' => $price, 'discount_type' => '', 'discount_value' => ''], ...$change];
+}
+
+/**
+ * @param  list<array<string, mixed>>  $items
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function partSaleForm(array $items, array $data = []): array
+{
+    return [...[
+        'date' => today()->toDateString(), 'customer_id' => '', 'new_customer' => null, 'items' => $items, 'discount_type' => '', 'discount_value' => '',
+        'paid_now' => '', 'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']], 'note' => '',
+    ], ...$data];
+}
+
+/**
+ * @param  list<array<string, mixed>>  $items
+ * @param  array<string, mixed>  $data
+ */
+function sellParts(array $items, array $data = [], bool $acceptBelowCost = true): PartSale
+{
+    return app(SellParts::class)->handle((string) Str::uuid(), partSaleForm($items, $data), $acceptBelowCost);
 }
 
 /**

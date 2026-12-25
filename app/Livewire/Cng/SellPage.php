@@ -36,12 +36,6 @@ class SellPage extends Component
         $this->firstKistiNextMonth();
     }
 
-    public function startCustomer(): void
-    {
-        $this->form['customer_id'] = '';
-        $this->form['new_customer'] = ['name' => '', 'phone' => '', 'nid' => '', 'address' => '', 'guarantor_name' => '', 'guarantor_phone' => ''];
-    }
-
     public function save(): void
     {
         $this->ask($this->requestId, $this->form, false, false);

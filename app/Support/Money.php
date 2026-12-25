@@ -77,11 +77,11 @@ class Money
     }
 
     /**
-     * The part of an amount that belongs to a share of the whole: amount × part ÷ whole, rounded to paisa.
+     * The part of an amount that belongs to a share of the whole: amount × part ÷ whole, rounded to paisa. Part and whole can be quantities.
      */
     public static function share(string $amount, string $part, string $whole): string
     {
-        return bcround(bcdiv(bcmul($amount, $part, 4), $whole, 8), 2);
+        return bcround(bcdiv(bcmul($amount, $part, 5), $whole, 10), 2);
     }
 
     /**
@@ -112,6 +112,11 @@ class Money
     public static function splitBy(string $total, array $weights): array
     {
         $all = self::sum($weights);
+
+        if (self::isZero($all)) {
+            return array_fill(0, count($weights), '0.00');
+        }
+
         $weighed = $given = '0.00';
         $parts = [];
 

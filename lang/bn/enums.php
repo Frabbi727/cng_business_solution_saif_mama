@@ -51,6 +51,7 @@ return [
         'cng_model' => 'CNG মডেল',
         'expense_category' => 'খরচের ধরন',
         'part' => 'মাল',
+        'part_sale' => 'পার্টসের বিল',
         'part_category' => 'পার্টসের ক্যাটাগরি',
         'unit' => 'ইউনিট',
         'shop_setting' => 'সেটিংস',

@@ -23,6 +23,8 @@ return [
     'cng_buy' => 'Buy CNG',
     'cng_stock' => 'CNG stock',
     'parts' => 'Mobil and parts',
+    'parts_sell' => 'Sell parts',
+    'parts_sales' => 'Parts sales',
     'parts_buy' => 'Buy parts',
     'parts_stock' => 'Parts stock',
     'money_pay' => 'Pay supplier',

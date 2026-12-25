@@ -15,6 +15,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
+use App\Models\PartSale;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
@@ -97,7 +98,10 @@ class ReportService
         $moves = $this->movementsOn($day)->reject(fn (JournalLine $line): bool => $line->entry->source instanceof MoneyEntry && $line->entry->source->type === MoneyEntryType::Transfer);
 
         return [
-            'sales' => Money::add((string) Contract::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(sale_price - discount_amount), 0)::text as total')->value('total'), '0'),
+            'sales' => Money::add(
+                (string) Contract::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(sale_price - discount_amount), 0)::text as total')->value('total'),
+                (string) PartSale::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(total), 0)::text as total')->value('total'),
+            ),
             'in' => Money::sum($moves->pluck('debit')),
             'out' => Money::sum($moves->pluck('credit')),
         ];
@@ -114,6 +118,7 @@ class ReportService
             CngUnitCost::class => ['unit'],
             SupplierPayment::class => ['supplier'],
             Contract::class => ['customer', 'unit'],
+            PartSale::class => ['customer'],
             CustomerPayment::class => ['contract.customer'],
             ContractReturn::class => ['contract.customer'],
         ]);

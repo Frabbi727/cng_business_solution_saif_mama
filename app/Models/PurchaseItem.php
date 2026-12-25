@@ -43,6 +43,11 @@ class PurchaseItem extends Model
         return $this->belongsTo(Part::class);
     }
 
+    public function document(): Purchase
+    {
+        return $this->purchase;
+    }
+
     /**
      * For the owner's activity log, such as "Super 4T 10 Bottle ৳5,000 + ৳50".
      */

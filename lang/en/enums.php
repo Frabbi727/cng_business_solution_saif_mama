@@ -51,6 +51,7 @@ return [
         'cng_model' => 'CNG model',
         'expense_category' => 'Expense category',
         'part' => 'Product',
+        'part_sale' => 'Parts bill',
         'part_category' => 'Parts category',
         'unit' => 'Unit',
         'shop_setting' => 'Settings',

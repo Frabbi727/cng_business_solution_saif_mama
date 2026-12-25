@@ -3,10 +3,16 @@
 use App\Livewire\Parts\BuyPage;
 use App\Livewire\Parts\EditPartsPurchasePage;
 use App\Livewire\Parts\PartPage;
+use App\Livewire\Parts\SalePage;
+use App\Livewire\Parts\SalesPage;
+use App\Livewire\Parts\SellPage;
 use App\Livewire\Parts\StockPage;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('parts')->name('parts.')->group(function () {
+    Route::livewire('/sell', SellPage::class)->name('sell');
+    Route::livewire('/sales', SalesPage::class)->name('sales');
+    Route::livewire('/sales/{partSale}', SalePage::class)->whereNumber('partSale')->name('sales.show');
     Route::livewire('/stock', StockPage::class)->name('stock');
     Route::livewire('/stock/{part}', PartPage::class)->whereNumber('part')->name('stock.show');
 

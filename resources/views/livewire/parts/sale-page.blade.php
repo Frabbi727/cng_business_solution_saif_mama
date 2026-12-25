@@ -1,0 +1,49 @@
+<div class="flex max-w-4xl flex-col gap-4">
+    <x-item-error />
+    <x-card class="flex flex-col gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="min-w-0">
+                <h2 class="text-2xl font-semibold">{{ $sale->sale_no }}</h2>
+                @if ($sale->customer)
+                    <p class="break-words"><a href="{{ route('people.customers.show', $sale->customer) }}" class="font-medium text-brand-dark underline">{{ $sale->customer->name }}</a>, <a href="tel:{{ $sale->customer->phone }}" class="text-brand-dark underline">{{ $sale->customer->phone }}</a></p>
+                @else
+                    <p>{{ __('parts.walk_in') }}</p>
+                @endif
+                <p class="text-sm text-mute">{{ $sale->date->format('d/m/Y') }}, {{ __('money.written_by', ['name' => $sale->creator->name, 'time' => $sale->created_at->format('d/m/Y H:i')]) }}</p>
+            </div>
+            <p class="rounded-xl bg-brand-dark px-5 py-3 text-white">{{ __('people.baki') }}<span class="block text-3xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($sums['due']) }}</span></p>
+        </div>
+        @if ($sale->isCancelled())
+            <div class="rounded-lg bg-act-pay/10 px-4 py-3">
+                <p class="font-semibold text-act-pay">{{ __('money.already_deleted') }}</p>
+                @can('owner')<p>{{ __('money.deleted_by', ['name' => $sale->canceller->name, 'time' => $sale->cancelled_at->format('d/m/Y H:i')]) }} {{ __('filters.reason') }}: {{ $sale->cancel_reason }}</p>@endcan
+            </div>
+        @endif
+        <ul class="divide-y divide-line border-y border-line">
+            @foreach ($sale->items as $item)
+                <li wire:key="item-{{ $item->id }}" class="flex items-start justify-between gap-4 py-3">
+                    <div class="min-w-0">
+                        <a href="{{ route('parts.stock.show', $item->part) }}" class="font-medium break-words text-brand-dark underline">{{ $item->part->fullName() }}</a>
+                        <p class="text-sm text-mute tabular-nums">{{ App\Support\Quantity::format($item->qty) }} {{ $item->part->unit->name }} × {{ App\Support\Money::format($item->unit_price) }}
+                            @unless (App\Support\Money::isZero($item->discount_amount)), {{ __('cng.discount') }} {{ App\Support\Money::format($item->discount_amount) }}@endunless</p>
+                    </div>
+                    <p class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format(App\Support\Money::add($item->line_total, $item->bill_discount_share)) }}</p>
+                </li>
+            @endforeach
+        </ul>
+        <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            @unless (App\Support\Money::isZero($sale->discount_amount))<x-amount :label="__('parts.bill_discount')" :value="$sale->discount_amount" />@endunless
+            <x-amount :label="__('parts.total')" :value="$sale->total" />
+            <x-amount :label="__('parts.received')" :value="$sums['paid']" />
+        </dl>
+        @if ($sale->note)<p class="break-words text-mute">{{ __('money.note') }}: {{ $sale->note }}</p>@endif
+    </x-card>
+    @if ($cost !== null && ! $sale->isCancelled())
+        <x-card :title="__('cng.only_owner_sees')">
+            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <x-amount :label="__('parts.cost')" :value="$cost" />
+                <x-amount :label="__('parts.profit')" :value="$profit" @class(['text-act-pay' => str_starts_with($profit, '-')]) />
+            </dl>
+        </x-card>
+    @endif
+</div>

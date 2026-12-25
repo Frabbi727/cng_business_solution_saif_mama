@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\AccountCode;
+use App\Enums\DiscountType;
+use App\Enums\Division;
+use App\Enums\PaymentPurpose;
+use App\Ledger\Document;
+use App\Ledger\EntryDraft;
+use App\Ledger\EntryLine;
+use App\Models\Concerns\CanBeCancelled;
+use App\Models\Concerns\HasPaymentLines;
+use App\Support\BanglaText;
+use App\Support\Digits;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * One bill of mobil and parts. Someone who pays all of it needs no name.
+ */
+class PartSale extends Model implements Document
+{
+    use CanBeCancelled, HasPaymentLines;
+
+    protected $guarded = ['id'];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            ...$this->documentCasts(), 'discount_type' => DiscountType::class, 'discount_value' => 'decimal:2', 'discount_amount' => 'decimal:2',
+            'total' => 'decimal:2', 'paid_now' => 'decimal:2',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Customer, $this>
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
+    }
+
+    /**
+     * @return HasMany<PartSaleItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(PartSaleItem::class)->orderBy('id');
+    }
+
+    public function buyerName(): string
+    {
+        return $this->customer?->name ?? __('parts.walk_in');
+    }
+
+    public function isBelowCost(): bool
+    {
+        return $this->items->contains(fn (PartSaleItem $item): bool => Money::compare($item->line_total, $item->cost_total) < 0);
+    }
+
+    /**
+     * By bill number, customer or product.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function search(Builder $query, string $typed): void
+    {
+        $text = trim(BanglaText::normalize($typed));
+
+        if ($text !== '') {
+            $query->where(fn (Builder $query) => $query
+                ->whereLike('sale_no', '%'.addcslashes(Digits::western($text), '%_\\').'%')
+                ->orWhereIn('customer_id', Customer::query()->search($text)->select('id'))
+                ->orWhereIn('id', PartSaleItem::query()->whereIn('part_id', Part::query()->search($text)->select('id'))->select('part_sale_id')));
+        }
+    }
+
+    public function entryDrafts(): array
+    {
+        if ($this->isCancelled()) {
+            return [];
+        }
+
+        $entry = fn (string $side, AccountCode $code, string $amount): EntryLine => EntryLine::$side(Account::fixed($code), $amount, Division::Parts);
+        $baki = Money::sub($this->total, $this->paid_now);
+        $gross = Money::sum($this->items->map(fn (PartSaleItem $item): string => $item->gross()));
+        $cost = Money::sum($this->items->pluck('cost_total'));
+
+        return [new EntryDraft('part_sale', CarbonImmutable::parse($this->date), [
+            ...$this->moneyIn(PaymentPurpose::Payment, Division::Parts),
+            ...(Money::isZero($baki) ? [] : [EntryLine::debit(Account::fixed(AccountCode::CustomerBaki), $baki, Division::Parts, customerId: $this->customer_id)]),
+            $entry('debit', AccountCode::DiscountGiven, Money::sub($gross, $this->total)),
+            $entry('credit', AccountCode::PartsSales, $gross),
+            $entry('debit', AccountCode::PartsCost, $cost),
+            $entry('credit', AccountCode::PartsStock, $cost),
+        ])];
+    }
+
+    public static function entryRelations(): array
+    {
+        return ['paymentLines', 'items'];
+    }
+
+    public function entryTitle(): string
+    {
+        return __('enums.item_type.part_sale').' '.$this->sale_no;
+    }
+
+    public function entryDetail(): ?string
+    {
+        return collect([$this->buyerName(), $this->note])->filter()->join(', ');
+    }
+
+    public function correctionUrl(): string
+    {
+        return route('parts.sales.show', $this);
+    }
+
+    public function logValues(): array
+    {
+        $this->load(['customer', 'items.part.brand', 'items.part.unit']);
+
+        return array_filter([
+            'date' => $this->date->toDateString(),
+            'customer' => $this->buyerName(),
+            'items' => $this->items->map(fn (PartSaleItem $item): string => $item->describe())->join('; '),
+            'discount' => match ($this->discount_type) {
+                null => null,
+                DiscountType::Flat => Money::format($this->discount_amount),
+                DiscountType::Percent => $this->discount_value.'% = '.Money::format($this->discount_amount),
+            },
+            'total' => $this->total,
+            'paid_now' => $this->paid_now,
+            'money_account' => $this->linesInWords(PaymentPurpose::Payment),
+            'note' => $this->note,
+        ], fn (?string $value): bool => $value !== null);
+    }
+
+    public function logSummary(): array
+    {
+        return ['type' => 'trans:enums.item_type.part_sale', 'name' => $this->sale_no, 'amount' => Money::format($this->total)];
+    }
+}

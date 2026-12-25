@@ -14,6 +14,7 @@ enum OperationType: string
     case CngSale = 'cng_sale';
     case CustomerPayment = 'customer_payment';
     case ContractChange = 'contract_change';
+    case PartSale = 'part_sale';
     case Correction = 'correction';
     case Deletion = 'deletion';
     case DayClose = 'day_close';

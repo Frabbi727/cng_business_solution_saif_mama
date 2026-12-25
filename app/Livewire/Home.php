@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\AccountCheck;
 use App\Models\Contract;
 use App\Models\MoneyAccount;
+use App\Models\PartSale;
 use App\Services\AccountsChecker;
 use App\Services\ContractCalculator;
 use App\Services\LedgerService;
@@ -52,6 +53,8 @@ class Home extends Component
             'day' => $isOwner ? $reports->dayTotals(today()->toImmutable()) : null,
             'baki' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::CustomerBaki)) : null,
             'dena' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::SupplierDena)) : null,
+            'partsBelowCost' => $isOwner ? PartSale::query()->standing()->with('customer')->where('date', '>', today()->subDays(30)->toDateString())
+                ->whereHas('items', fn ($items) => $items->whereColumn('line_total', '<', 'cost_total'))->orderByDesc('date')->orderByDesc('id')->limit(5)->get() : collect(),
             'belowCost' => $isOwner ? Contract::query()->standing()->with('customer')->where('date', '>', today()->subDays(30)->toDateString())
                 ->whereRaw('sale_price - discount_amount < unit_cost')->orderByDesc('date')->orderByDesc('id')->limit(5)->get() : collect(),
         ])->title(__('menu.home'));

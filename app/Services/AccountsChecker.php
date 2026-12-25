@@ -35,6 +35,7 @@ class AccountsChecker
         private LedgerService $ledger,
         private DayCloseService $days,
         private ContractCalculator $contracts,
+        private PartSaleCalculator $partSales,
         private UnitReplay $unitReplay,
         private ContractReplay $contractReplay,
         private OperationRunner $operations,
@@ -104,7 +105,7 @@ class AccountsChecker
     }
 
     /**
-     * What each customer owes in the books must be what their contracts say.
+     * What each customer owes in the books must be what their contracts and parts bills say.
      *
      * @return list<array{key: string, data: array<string, string>}>
      */
@@ -115,11 +116,15 @@ class AccountsChecker
             ->where('operation_id', $only->id)->where('account_id', $account)->distinct()->pluck('customer_id')->all();
         $books = DB::table('journal_lines')->where('account_id', $account)->when($touched !== null, fn ($query) => $query->whereIn('customer_id', $touched))
             ->groupBy('customer_id')->selectRaw('customer_id, sum(debit - credit)::text as balance')->pluck('balance', 'customer_id');
-        $customerOf = DB::table('contracts')->when($touched !== null, fn ($query) => $query->whereIn('customer_id', $touched))->pluck('customer_id', 'id');
         $due = [];
 
-        foreach ($this->contracts->sums($touched === null ? null : $customerOf->keys()->all()) as $id => $sums) {
-            $due[$customerOf[$id]] = Money::add($due[$customerOf[$id]] ?? '0', $sums['due']);
+        foreach (['contracts' => $this->contracts, 'part_sales' => $this->partSales] as $table => $calculator) {
+            $customerOf = DB::table($table)->whereNotNull('customer_id')->when($touched !== null, fn ($query) => $query->whereIn('customer_id', $touched))->pluck('customer_id', 'id');
+            $sums = $calculator->sums($touched === null ? null : $customerOf->keys()->all());
+
+            foreach ($customerOf as $id => $customerId) {
+                $due[$customerId] = Money::add($due[$customerId] ?? '0', $sums[$id]['due']);
+            }
         }
 
         $different = $books->keys()->merge(array_keys($due))->unique()

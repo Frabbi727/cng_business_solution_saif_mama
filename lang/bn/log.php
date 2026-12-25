@@ -54,6 +54,9 @@ return [
         'deleted' => 'মুছে ফেলা হয়েছে: :type :name, :amount',
         'printed' => ':type :name প্রিন্ট করা হলো, :amount',
     ],
+    'part' => [
+        'refused_below_cost' => ':name কম দামে, :amount-এ বিক্রির চেষ্টা',
+    ],
     'contract' => [
         'below_cost' => 'কেনা দামের নিচে বিক্রি: :type :name, :amount',
         'refused_below_cost' => 'সিএনজি :name কম দামে, :amount-এ বিক্রির চেষ্টা',

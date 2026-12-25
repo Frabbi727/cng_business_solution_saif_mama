@@ -109,5 +109,7 @@ return [
         'size' => 'size',
         'min_stock' => 'low stock level',
         'items' => 'products',
+        'total' => 'total',
+        'paid_now' => 'received now',
     ],
 ];

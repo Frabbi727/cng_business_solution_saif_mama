@@ -1,0 +1,328 @@
+<?php
+
+namespace App\Actions\Parts;
+
+use App\Actions\People\ReadsBuyer;
+use App\Actions\People\SaveCustomer;
+use App\Enums\DiscountType;
+use App\Enums\LogAction;
+use App\Enums\OperationType;
+use App\Enums\PaymentPurpose;
+use App\Exceptions\BelowCostException;
+use App\Exceptions\RequestAlreadySavedException;
+use App\Exceptions\SamePhoneException;
+use App\Models\Part;
+use App\Models\PartSale;
+use App\Models\ShopSetting;
+use App\Services\ActivityLogger;
+use App\Services\DayCloseService;
+use App\Services\LedgerService;
+use App\Services\OperationRunner;
+use App\Services\PartReplay;
+use App\Services\PostingService;
+use App\Support\BanglaText;
+use App\Support\BillTotals;
+use App\Support\Choice;
+use App\Support\Day;
+use App\Support\DocumentNumber;
+use App\Support\Money;
+use App\Support\PaymentLines;
+use App\Support\Quantity;
+use App\Support\Typed;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
+
+class SellParts
+{
+    use ReadsBuyer;
+
+    private const MOST_ITEMS = 100;
+
+    public function __construct(
+        private OperationRunner $operations,
+        private PostingService $posting,
+        private LedgerService $ledger,
+        private DayCloseService $days,
+        private PartReplay $replay,
+        private SaveCustomer $customers,
+        private ActivityLogger $logger,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $data  date, customer_id or new_customer, items, discount_type, discount_value, paid_now, lines, note
+     *
+     * @throws BelowCostException when the owner has not agreed yet to sell below cost
+     * @throws SamePhoneException when another customer has the phone of the new one
+     * @throws RequestAlreadySavedException
+     */
+    public function handle(string $requestId, array $data, bool $acceptBelowCost = false, bool $acceptSamePhone = false): PartSale
+    {
+        Gate::authorize('sell');
+
+        try {
+            return $this->operations->run($requestId, OperationType::PartSale, function () use ($data, $acceptBelowCost, $acceptSamePhone): PartSale {
+                $clean = $this->validate($data);
+                $this->refuseBelowCost($clean, $acceptBelowCost);
+
+                if ($clean['new_customer'] !== null) {
+                    $clean['customer_id'] = $this->customers->handle($clean['new_customer'], acceptSamePhone: $acceptSamePhone)->id;
+                }
+
+                $sale = new PartSale(['sale_no' => DocumentNumber::next(PartSale::class, 'sale_no', 'B'), 'created_by' => Auth::id()]);
+                // A sale only brings money in, so no account can go below zero.
+                $this->posting->apply($clean['date'], true, fn () => $this->write($sale, $clean));
+                $values = $sale->logValues();
+                $this->logger->record(LogAction::Created, $sale, $sale->isBelowCost() ? 'log.contract.below_cost' : 'log.document.created', $sale->logSummary(), [], $values);
+
+                return $sale;
+            }, $data)->subject;
+        } catch (BelowCostException $exception) {
+            // Outside the operation, so the refusal stays in the log.
+            throw $this->answerBelowCost($exception);
+        }
+    }
+
+    /**
+     * Check a typed sale before asking for confirmation. The page asks the owner about a price below cost itself.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     *
+     * @throws BelowCostException
+     * @throws SamePhoneException
+     */
+    public function check(array $data, bool $acceptBelowCost = false, bool $acceptSamePhone = false): array
+    {
+        Gate::authorize('sell');
+        $clean = $this->validate($data);
+
+        try {
+            $this->refuseBelowCost($clean, $acceptBelowCost);
+        } catch (BelowCostException $exception) {
+            throw $this->answerBelowCost($exception);
+        }
+
+        if ($clean['new_customer'] !== null && ! $acceptSamePhone) {
+            $this->customers->askAboutSamePhone($clean['new_customer']['phone']);
+        }
+
+        return $clean;
+    }
+
+    /**
+     * Save the sale with its products and money, then work out its cost and post it. Also used to correct one.
+     *
+     * @param  array<string, mixed>  $clean  from validate()
+     */
+    public function write(PartSale $sale, array $clean): void
+    {
+        $sale->fill(collect($clean)->except('items', 'subtotal', 'lines', 'new_customer')->all())->save();
+        $sale->unsetRelation('customer');
+        $sale->setLines(PaymentPurpose::Payment, $clean['lines']);
+
+        // A product taken off the bill goes back into stock.
+        $before = $sale->items()->pluck('part_id');
+        $sale->items()->delete();
+        $sale->items()->createMany(array_map(fn (array $item): array => collect($item)->except('gross')->all(), $clean['items']));
+
+        $this->replay->run($before->merge(array_column($clean['items'], 'part_id')));
+        $this->ledger->sync($sale->load(PartSale::entryRelations()));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  PartSale|null  $existing  the sale being corrected
+     * @return array<string, mixed>
+     *
+     * @throws ValidationException
+     */
+    public function validate(array $data, ?PartSale $existing = null): array
+    {
+        [$clean, $errors] = $this->read($data, $existing);
+        [$buyer, $buyerErrors] = $this->readBuyer($data, $existing === null, $existing?->customer_id);
+        $errors += $buyerErrors;
+        $hasBuyer = $buyer['customer_id'] !== null || is_array($data['new_customer'] ?? null);
+        $isUnknownBuyer = ! $hasBuyer && Typed::text($data['customer_id'] ?? null) !== '';
+
+        if ($errors === []) {
+            $hasBaki = Money::compare($clean['paid_now'], $clean['total']) < 0;
+            $errors = array_filter([
+                'customer_id' => $isUnknownBuyer ? __('people.choose_customer') : ($hasBaki && ! $hasBuyer ? __('parts.baki_needs_customer') : null),
+                'paid_now' => $hasBaki && $existing === null && ! ShopSetting::current()->parts_credit_allowed ? __('parts.no_baki_allowed') : null,
+            ]);
+        }
+
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        if ($existing === null) {
+            $this->days->refuseIfClosed(Auth::user(), $clean['date']);
+        }
+
+        $used = $existing?->paymentLines->pluck('money_account_id')->all() ?? [];
+
+        return [...$clean, ...$buyer, 'lines' => PaymentLines::parse($data['lines'] ?? null, $clean['paid_now'], 'lines', $used)];
+    }
+
+    /**
+     * Work out the bill from what is typed. A row that cannot be read has a message and does not count in the sums.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{array<string, mixed>, array<string, string>} values and messages
+     */
+    public function read(array $data, ?PartSale $existing = null): array
+    {
+        $date = Day::parse(Typed::text($data['date'] ?? null));
+        $note = BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null;
+        $typedPaid = Typed::text($data['paid_now'] ?? null);
+        $paid = $typedPaid === '' ? '0.00' : Money::parseOrZero($typedPaid);
+        [$items, $errors] = $this->items($data['items'] ?? null, $existing);
+        [$type, $value] = $this->discount($data);
+        $bill = BillTotals::for($items, $type, $value ?? '0.00');
+
+        foreach ($bill['lines'] as $index => $line) {
+            $items[$index] = [...$items[$index], ...$line];
+            $errors += array_filter([
+                "items.{$index}.discount_value" => $line['discount_amount'] === null ? __('cng.discount_too_much') : null,
+                "items.{$index}.qty" => Money::isZero($line['gross']) ? __('parts.wrong_quantity') : null,
+            ]);
+        }
+
+        return [[
+            'date' => $date,
+            'note' => $note,
+            'items' => $items,
+            'subtotal' => $bill['subtotal'],
+            'discount_type' => $type,
+            'discount_value' => $value,
+            'discount_amount' => $bill['discount_amount'],
+            'total' => $bill['total'],
+            'paid_now' => $paid,
+        ], $errors + array_filter([
+            'date' => Day::problem($date),
+            'note' => mb_strlen((string) $note) > 300 ? __('money.note_too_long') : null,
+            'discount_value' => match (true) {
+                $value === null => __('money.wrong_amount'),
+                $bill['discount_amount'] === null => __('cng.discount_too_much'),
+                default => null,
+            },
+            'paid_now' => match (true) {
+                $paid === null => __('money.wrong_amount'),
+                Money::compare($paid, $bill['total']) > 0 => __('parts.paid_too_much', ['total' => Money::format($bill['total'])]),
+                default => null,
+            },
+        ])];
+    }
+
+    /**
+     * @return array{array<int, array<string, mixed>>, array<string, string>} readable rows, and messages by field
+     */
+    private function items(mixed $typed, ?PartSale $existing): array
+    {
+        $rows = is_array($typed) ? array_values(array_filter($typed, is_array(...))) : [];
+
+        if ($rows === [] || count($rows) > self::MOST_ITEMS) {
+            return [[], ['items' => __('parts.items_missing', ['most' => self::MOST_ITEMS])]];
+        }
+
+        $own = $existing?->items()->pluck('part_id')->all() ?? [];
+        $items = $errors = $seen = [];
+
+        foreach ($rows as $index => $row) {
+            $typedId = Typed::text($row['part_id'] ?? null);
+            $part = Part::query()->find(Choice::active(Part::query(), $typedId, in_array((int) $typedId, $own, true) ? (int) $typedId : null));
+            $qty = Quantity::parse(Typed::text($row['qty'] ?? null));
+            $price = Money::parse(Typed::text($row['unit_price'] ?? null));
+            [$type, $value] = $this->discount($row);
+            $problems = array_filter([
+                'part_id' => match (true) {
+                    $part === null => __('parts.choose_part'),
+                    in_array($part->id, $seen, true) => __('parts.part_twice'),
+                    default => null,
+                },
+                'qty' => match (true) {
+                    $qty === null => __('parts.wrong_quantity'),
+                    // For a correction the replay looks at the stock on every day.
+                    $existing === null && $part !== null && bccomp($qty, $part->qty_on_hand, 3) > 0 => __('parts.not_enough', ['left' => Quantity::format($part->qty_on_hand)]),
+                    default => null,
+                },
+                'unit_price' => $price === null ? __('money.wrong_amount') : null,
+                'discount_value' => $value === null ? __('money.wrong_amount') : null,
+            ]);
+            $seen[] = $part?->id;
+
+            foreach ($problems as $field => $message) {
+                $errors["items.{$index}.{$field}"] = $message;
+            }
+
+            if ($part !== null && $qty !== null && $price !== null && $value !== null) {
+                $items[$index] = ['part_id' => $part->id, 'qty' => $qty, 'unit_price' => $price, 'discount_type' => $type, 'discount_value' => $value];
+            }
+        }
+
+        return [$items, $errors];
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @return array{?DiscountType, ?string} the value is null when it cannot be read
+     */
+    private function discount(array $row): array
+    {
+        $type = DiscountType::tryFrom(Typed::text($row['discount_type'] ?? null));
+        $typed = Typed::text($row['discount_value'] ?? null);
+        $value = $type === null || $typed === '' ? '0.00' : Money::parseOrZero($typed);
+
+        return [$value !== null && Money::isZero($value) ? null : $type, $value];
+    }
+
+    /**
+     * Every line is compared with its own cost, after both discounts, so a good price on one cannot hide a bad one on another.
+     *
+     * @param  array<string, mixed>  $clean
+     *
+     * @throws BelowCostException
+     */
+    private function refuseBelowCost(array $clean, bool $accept): void
+    {
+        $parts = Part::query()->findMany(array_column($clean['items'], 'part_id'))->keyBy('id');
+        $lines = [];
+        $shortfall = '0.00';
+
+        foreach ($clean['items'] as $index => $item) {
+            $part = $parts[$item['part_id']];
+            $short = Money::sub(PartReplay::cost($item['qty'], $part->qty_on_hand, $part->stock_value), $item['line_total']);
+
+            if (Money::compare($short, '0') > 0) {
+                $lines[$index] = ['part_id' => $part->id, 'amount' => $item['line_total']];
+                $shortfall = Money::add($shortfall, $short);
+            }
+        }
+
+        if ($lines !== [] && ! ($accept && Gate::allows('owner'))) {
+            throw new BelowCostException($shortfall, 'parts.below_cost_by', $lines);
+        }
+    }
+
+    /**
+     * The owner gets the question. A salesman is refused without learning the cost, and the try is logged.
+     */
+    private function answerBelowCost(BelowCostException $exception): BelowCostException|ValidationException
+    {
+        if (Gate::allows('owner')) {
+            return $exception;
+        }
+
+        $errors = [];
+
+        foreach ($exception->lines as $index => $line) {
+            $part = Part::query()->findOrFail($line['part_id']);
+            $this->logger->record(LogAction::AccessRefused, $part, 'log.part.refused_below_cost', ['name' => $part->fullName(), 'amount' => Money::format($line['amount'])]);
+            $errors["items.{$index}.unit_price"] = __('parts.price_too_low');
+        }
+
+        return ValidationException::withMessages($errors);
+    }
+}

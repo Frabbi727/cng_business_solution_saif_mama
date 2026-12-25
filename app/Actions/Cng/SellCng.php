@@ -2,6 +2,7 @@
 
 namespace App\Actions\Cng;
 
+use App\Actions\People\ReadsBuyer;
 use App\Actions\People\SaveCustomer;
 use App\Enums\ContractStatus;
 use App\Enums\DiscountType;
@@ -15,7 +16,6 @@ use App\Exceptions\RequestAlreadySavedException;
 use App\Exceptions\SamePhoneException;
 use App\Models\CngUnit;
 use App\Models\Contract;
-use App\Models\Customer;
 use App\Models\ShopSetting;
 use App\Services\ActivityLogger;
 use App\Services\ContractReplay;
@@ -40,6 +40,8 @@ use Illuminate\Validation\ValidationException;
 
 class SellCng
 {
+    use ReadsBuyer;
+
     public const MOST_MONTHS = 120;
 
     public function __construct(
@@ -143,23 +145,13 @@ class SellCng
         [$terms, $errors] = $this->terms($data, $existing);
         $unit = CngUnit::query()->with('purchase')->find(Choice::any(CngUnit::query(), $data['cng_unit_id'] ?? null));
         $isOwnUnit = $unit !== null && $unit->id === $existing?->cng_unit_id;
-        $newCustomer = null;
-
-        if ($existing === null && is_array($data['new_customer'] ?? null)) {
-            try {
-                $newCustomer = $this->customers->validate($data['new_customer']);
-            } catch (ValidationException $exception) {
-                foreach ($exception->errors() as $field => $messages) {
-                    $errors["new_customer.{$field}"] = $messages[0];
-                }
-            }
-        }
+        [$buyer, $buyerErrors] = $this->readBuyer($data, $existing === null, $existing?->customer_id);
+        $errors += $buyerErrors;
 
         $clean = [
             ...$terms,
             'cng_unit_id' => $unit?->id,
-            'customer_id' => is_array($data['new_customer'] ?? null) ? null : Choice::active(Customer::query(), $data['customer_id'] ?? null, $existing?->customer_id),
-            'new_customer' => $newCustomer,
+            ...$buyer,
             'note' => BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null,
         ];
         $errors += array_filter([
