@@ -142,7 +142,7 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
                 if ($chance <= 20) {
                     $kind = 'cost';
                     $amount = $between(100, 30000);
-                    $model = app(AddUnitCost::class)->handle((string) Str::uuid(), $units[$u]['model']->id, ['name' => 'x', 'amount' => $taka($amount), 'date' => $today, 'lines' => $line], true);
+                    $model = app(AddUnitCost::class)->handle((string) Str::uuid(), $units[$u]['model']->id, ['type' => 'other', 'name' => 'x', 'amount' => $taka($amount), 'date' => $today, 'lines' => $line], true);
                     $units[$u]['events'][] = ['kind' => 'cost', 'amount' => $amount, 'deleted' => false, 'model' => $model];
                 } elseif ($chance <= 40 || $s === null) {
                     $kind = 'sale';

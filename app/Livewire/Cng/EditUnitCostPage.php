@@ -43,7 +43,8 @@ class EditUnitCostPage extends Component
     {
         return [
             'date' => $document->date->toDateString(),
-            'name' => $document->name,
+            'type' => $document->type->value,
+            'name' => (string) $document->name,
             'amount' => $document->amount,
             'lines' => $this->typedLines($document->linesFor(PaymentPurpose::ExtraCost)),
             'note' => (string) $document->note,

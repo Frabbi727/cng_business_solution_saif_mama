@@ -196,22 +196,24 @@ class DemoDataSeeder extends Seeder
         $brand = app(SaveListItem::class)->handle(ListType::Brands, ['name' => 'Bajaj', 'used_for' => 'cng']);
         $model = app(SaveListItem::class)->handle(ListType::CngModels, ['name' => 'RE 4S', 'parent_id' => $brand->id]);
         $color = app(SaveListItem::class)->handle(ListType::CngColors, ['name' => 'Green']);
-        $row = fn (int $number, string $price): array => [
+        $row = fn (int $number): array => [
             'brand_id' => (string) $brand->id, 'model_id' => (string) $model->id, 'color_id' => (string) $color->id,
-            'chassis_no' => 'DEMOCH'.$number, 'engine_no' => 'DEMOEN'.$number, 'price' => $price, 'extra_share' => '',
+            'chassis_no' => 'DEMOCH'.$number, 'engine_no' => 'DEMOEN'.$number, 'price' => '420000', 'carrying' => '2000', 'decoration' => $number === 2 ? '5000' : '',
         ];
 
-        $purchase = app(BuyCng::class)->handle($this->id(), [
-            'date' => $this->date(), 'supplier_id' => (string) $this->suppliers['Uttara Motors']->id, 'invoice_no' => 'UM-2001', 'note' => '',
-            'units' => array_map(fn (int $number): array => $row($number, '420000'), range(1, 6)), 'extra_cost' => '12000', 'extra_lines' => $this->lines('cash'),
-            'paid_now' => '2000000', 'paid_lines' => $this->lines('bank'),
-        ]);
-        $this->units = $purchase->units->keyBy('chassis_no')->all();
+        foreach (['420000', '420000', '420000', '420000', '320000', ''] as $index => $paid) {
+            $purchase = app(BuyCng::class)->handle($this->id(), [
+                'date' => $this->date(), 'supplier_id' => (string) $this->suppliers['Uttara Motors']->id, 'invoice_no' => 'UM-2001', 'note' => '',
+                'units' => [$row($index + 1)], 'extra_lines' => $this->lines('cash'), 'paid_now' => $paid, 'paid_lines' => $this->lines('bank'),
+            ]);
+            $unit = $purchase->units->sole();
+            $this->units[$unit->chassis_no] = $unit;
+        }
     }
 
     private function tradeCng(): void
     {
-        $this->on(86, fn () => app(AddUnitCost::class)->handle($this->id(), $this->units['DEMOCH1']->id, ['name' => 'Registration papers', 'amount' => '8000', 'date' => $this->date(), 'note' => '', 'lines' => $this->lines('cash')]));
+        $this->on(86, fn () => app(AddUnitCost::class)->handle($this->id(), $this->units['DEMOCH1']->id, ['type' => 'other', 'name' => 'Registration papers', 'amount' => '8000', 'date' => $this->date(), 'note' => '', 'lines' => $this->lines('cash')]));
 
         // On time, with the next instalment still to come.
         $onTime = $this->on(80, fn (): Contract => $this->sellCng('DEMOCH1', 'Karim Mia', '520000', '220000', 30));

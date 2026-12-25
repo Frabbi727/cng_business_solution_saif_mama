@@ -109,6 +109,11 @@ return [
         'sold' => 'Sold',
         'cancelled' => 'Deleted',
     ],
+    'cng_unit_cost_type' => [
+        'decoration' => 'Decoration',
+        'carrying' => 'Carrying',
+        'other' => 'Other',
+    ],
     'supplier_payment_type' => [
         'paid' => 'Paid to supplier',
         'refunded' => 'Advance taken back',

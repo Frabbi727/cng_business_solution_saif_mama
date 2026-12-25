@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AccountCode;
 use App\Enums\Division;
 use App\Enums\PaymentPurpose;
+use App\Enums\UnitCostType;
 use App\Ledger\Document;
 use App\Ledger\EntryDraft;
 use App\Ledger\EntryLine;
@@ -29,7 +30,7 @@ class CngUnitCost extends Model implements Document
      */
     protected function casts(): array
     {
-        return [...$this->documentCasts(), 'amount' => 'decimal:2'];
+        return [...$this->documentCasts(), 'type' => UnitCostType::class, 'amount' => 'decimal:2'];
     }
 
     /**
@@ -60,7 +61,7 @@ class CngUnitCost extends Model implements Document
 
     public function entryDetail(): ?string
     {
-        return collect([$this->name, $this->unit->chassis_no, $this->note])->filter()->join(', ');
+        return collect([$this->name ?? $this->type->label(), $this->unit->chassis_no, $this->note])->filter()->join(', ');
     }
 
     public function correctionUrl(): string
@@ -73,6 +74,7 @@ class CngUnitCost extends Model implements Document
         return array_filter([
             'date' => $this->date->toDateString(),
             'chassis_no' => $this->unit->chassis_no,
+            'type' => $this->type->value,
             'name' => $this->name,
             'amount' => $this->amount,
             'paid_from' => $this->linesInWords(PaymentPurpose::ExtraCost),
@@ -82,6 +84,6 @@ class CngUnitCost extends Model implements Document
 
     public function logSummary(): array
     {
-        return ['type' => 'trans:enums.item_type.cng_unit_cost', 'name' => $this->name, 'amount' => Money::format($this->amount)];
+        return ['type' => 'trans:enums.item_type.cng_unit_cost', 'name' => $this->name ?? 'trans:'.$this->type->labelKey(), 'amount' => Money::format($this->amount)];
     }
 }

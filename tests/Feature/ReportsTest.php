@@ -64,7 +64,7 @@ it('lists what the shop owes: suppliers and unpaid bills', function () {
 });
 
 it('lists the CNGs and the parts in stock with what they are worth', function () {
-    $units = buyCng([cngRow(['price' => '400000']), cngRow(['price' => '300000'])])->units;
+    $units = oldPurchase([cngRow(['price' => '400000']), cngRow(['price' => '300000'])])->units;
     sellCng($units[0]);
     $part = Part::factory()->create(['min_stock' => '20']);
     buyParts([partRow($part, '10', '5000')]);
@@ -85,7 +85,7 @@ it('adds up expenses by name and what they were for', function () {
 });
 
 it('shows the profit of each CNG, the same as the books', function () {
-    $units = buyCng([cngRow(['price' => '450000']), cngRow(['price' => '450000'])])->units;
+    $units = oldPurchase([cngRow(['price' => '450000']), cngRow(['price' => '450000'])])->units;
     $settled = sellCng($units[0]);
     receiveKisti($settled, '27500');
     changeContract(SettleContract::class, $settled, ['received' => '272500']);

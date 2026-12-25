@@ -85,6 +85,8 @@ return [
         'units' => 'CNGs',
         'goods_total' => 'price of the goods',
         'extra_cost' => 'transport and other cost',
+        'carrying_cost' => 'carrying',
+        'decoration_cost' => 'decoration',
         'extra_paid_from' => 'other cost paid from',
         'paid_from' => 'paid from',
         'chassis_no' => 'chassis number',

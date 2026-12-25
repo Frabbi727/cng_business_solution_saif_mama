@@ -14,7 +14,7 @@ afterEach(fn () => expect(app(AccountsChecker::class)->run())->toBe([]));
 
 it('moves a sale to the CNG it was really about', function (string $costDate, string $unitCost) {
     $sale = enterSteps(['sale' => $this->steps['sale']])['sale'];
-    app(AddUnitCost::class)->handle((string) Str::uuid(), $this->units[1]->id, ['name' => 'Repair', 'amount' => '3000', 'date' => $costDate, 'lines' => cashLine()]);
+    app(AddUnitCost::class)->handle((string) Str::uuid(), $this->units[1]->id, ['type' => 'other', 'name' => 'Repair', 'amount' => '3000', 'date' => $costDate, 'lines' => cashLine()]);
 
     correctDocument(correctionOf('sale'), $sale, [...$this->steps['sale'], 'cng_unit_id' => (string) $this->units[1]->id]);
     expect($sale->fresh())->cng_unit_id->toBe($this->units[1]->id)->unit_cost->toBe($unitCost);

@@ -85,6 +85,8 @@ return [
         'units' => 'সিএনজি',
         'goods_total' => 'মালের দাম',
         'extra_cost' => 'গাড়ি ভাড়া ও অন্য খরচ',
+        'carrying_cost' => 'গাড়ি ভাড়া',
+        'decoration_cost' => 'ডেকোরেশন',
         'extra_paid_from' => 'খরচ দেওয়া হয়েছে',
         'paid_from' => 'টাকা দেওয়া হয়েছে',
         'chassis_no' => 'চেসিস নম্বর',

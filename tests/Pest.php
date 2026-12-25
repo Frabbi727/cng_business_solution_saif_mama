@@ -16,6 +16,7 @@ use App\Actions\Parts\ReturnParts;
 use App\Actions\Parts\SellParts;
 use App\Actions\Parts\WaivePartSale;
 use App\Enums\AccountCode;
+use App\Enums\Division;
 use App\Enums\OperationType;
 use App\Models\Account;
 use App\Models\Brand;
@@ -42,6 +43,10 @@ use App\Models\Supplier;
 use App\Models\Unit;
 use App\Services\LedgerService;
 use App\Services\OperationRunner;
+use App\Services\PostingService;
+use App\Support\DocumentNumber;
+use App\Support\Money;
+use App\Support\PaymentLines;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -133,7 +138,7 @@ function cngRow(array $change = []): array
     $brand = Brand::query()->firstOrCreate(['name' => 'Bajaj'], ['used_for' => 'cng', 'is_active' => true]);
     $model = CngModel::query()->firstOrCreate(['brand_id' => $brand->id, 'name' => 'RE'], ['is_active' => true]);
 
-    return [...['brand_id' => $brand->id, 'model_id' => $model->id, 'color_id' => '', 'chassis_no' => "CHASSIS{$next}", 'engine_no' => "ENGINE{$next}", 'price' => '1000', 'extra_share' => ''], ...$change];
+    return [...['brand_id' => $brand->id, 'model_id' => $model->id, 'color_id' => '', 'chassis_no' => "CHASSIS{$next}", 'engine_no' => "ENGINE{$next}", 'price' => '1000', 'carrying' => '', 'decoration' => ''], ...$change];
 }
 
 /**
@@ -157,6 +162,30 @@ function buyCng(array $units, array $data = [], bool $acceptBelowZero = true): P
     $data['supplier_id'] ??= Supplier::factory()->create()->id;
 
     return app(BuyCng::class)->handle((string) Str::uuid(), purchaseForm($units, $data), $acceptBelowZero);
+}
+
+/**
+ * A purchase of several CNGs, as they were entered before each CNG got its own.
+ *
+ * @param  list<array<string, mixed>>  $units
+ * @param  array<string, mixed>  $data
+ */
+function oldPurchase(array $units, array $data = []): Purchase
+{
+    $data['supplier_id'] ??= Supplier::factory()->create()->id;
+    $buy = app(BuyCng::class);
+    $form = purchaseForm([$units[0]], $data);
+    $clean = $buy->validate($form);
+    $clean['units'] = array_map(fn (array $unit): array => $buy->validate(purchaseForm([$unit], $data))['units'][0], $units);
+    $clean['extra_cost'] = Money::sum([...array_column($clean['units'], 'carrying_cost'), ...array_column($clean['units'], 'decoration_cost')]);
+    $clean['extra_lines'] = PaymentLines::parse($form['extra_lines'], $clean['extra_cost'], 'extra_lines');
+
+    return app(OperationRunner::class)->run((string) Str::uuid(), OperationType::Purchase, function () use ($buy, $clean): Purchase {
+        $purchase = new Purchase(['purchase_no' => DocumentNumber::next(Purchase::class, 'purchase_no', 'P'), 'division' => Division::Cng, 'created_by' => auth()->id()]);
+        app(PostingService::class)->apply($clean['date'], true, fn () => $buy->write($purchase, $clean));
+
+        return $purchase;
+    })->subject;
 }
 
 /** @param array<string, mixed> $change */
@@ -363,7 +392,7 @@ function goldenSale(): Contract
 {
     recordMoney('owner_in', '1000000', ['date' => '2026-12-01']);
 
-    return sellCng(buyCng([cngRow(['price' => '440000'])], ['paid_now' => '300000', 'extra_cost' => '10000'])->units->sole());
+    return sellCng(buyCng([cngRow(['price' => '440000', 'carrying' => '10000'])], ['paid_now' => '300000'])->units->sole());
 }
 
 /**

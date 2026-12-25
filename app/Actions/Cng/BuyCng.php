@@ -37,8 +37,6 @@ class BuyCng
 {
     use ReadsPurchase;
 
-    private const MOST_UNITS = 50;
-
     public function __construct(
         private OperationRunner $operations,
         private PostingService $posting,
@@ -48,7 +46,7 @@ class BuyCng
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  date, supplier_id, invoice_no, note, units, extra_cost, extra_lines, paid_now, paid_lines
+     * @param  array<string, mixed>  $data  date, supplier_id, invoice_no, note, units, extra_lines, paid_now, paid_lines
      *
      * @throws BelowZeroException
      * @throws RequestAlreadySavedException
@@ -114,7 +112,7 @@ class BuyCng
      */
     public function validate(array $data, ?Purchase $existing = null): array
     {
-        [$clean, $errors] = $this->readPurchase($data, $existing);
+        [$clean, $errors] = $this->readPurchase([...$data, 'extra_cost' => ''], $existing);
         [$clean['units'], $unitErrors] = $this->units($data['units'] ?? null, $existing);
         $errors += $unitErrors;
 
@@ -122,24 +120,33 @@ class BuyCng
             throw ValidationException::withMessages($errors);
         }
 
-        $clean['units'] = $this->shareExtraCost($clean['units'], $clean['extra_cost']);
+        $clean['extra_cost'] = Money::sum([...array_column($clean['units'], 'carrying_cost'), ...array_column($clean['units'], 'decoration_cost')]);
 
         return $this->withPaymentLines($clean, $data, $existing);
     }
 
     /**
+     * A new purchase is of one CNG. An older one can have several, which can be corrected or taken off but not added to.
+     *
      * @return array{list<array<string, mixed>>, array<string, string>} clean rows, and messages by field
      */
     private function units(mixed $typed, ?Purchase $existing): array
     {
         $rows = is_array($typed) ? array_values(array_filter($typed, is_array(...))) : [];
 
-        if ($rows === [] || count($rows) > self::MOST_UNITS) {
-            return [[], ['units' => __('cng.units_missing', ['most' => self::MOST_UNITS])]];
-        }
-
         /** @var array<int, CngUnit> $own */
         $own = $existing?->units()->where('status', '<>', UnitStatus::Cancelled)->get()->keyBy('id')->all() ?? [];
+
+        if ($existing === null ? count($rows) !== 1 : $rows === []) {
+            return [[], ['units' => __('cng.one_at_a_time')]];
+        }
+
+        $ids = array_map(fn (array $row): string => Typed::text($row['id'] ?? null), $rows);
+
+        if ($existing !== null && (array_diff($ids, array_keys($own)) !== [] || $ids !== array_unique($ids))) {
+            return [[], ['units' => __('cng.none_added')]];
+        }
+
         $units = $errors = [];
 
         foreach ($rows as $index => $row) {
@@ -157,7 +164,8 @@ class BuyCng
                 'engine_no' => $text('engine_no'),
                 'engine_key' => VehicleNumber::key($text('engine_no')),
                 'purchase_price' => Money::parse($text('price')),
-                'extra_share' => $text('extra_share') === '' ? '' : Money::parseOrZero($text('extra_share')),
+                'carrying_cost' => $text('carrying') === '' ? '0.00' : Money::parseOrZero($text('carrying')),
+                'decoration_cost' => $text('decoration') === '' ? '0.00' : Money::parseOrZero($text('decoration')),
             ];
             $problems = [
                 'brand_id' => $unit['brand_id'] === null ? __('cng.choose_brand') : null,
@@ -166,7 +174,8 @@ class BuyCng
                 'chassis_no' => $this->numberProblem('chassis', $unit['chassis_key'], array_column($units, 'chassis_key'), $existing),
                 'engine_no' => $this->numberProblem('engine', $unit['engine_key'], array_column($units, 'engine_key'), $existing),
                 'price' => $unit['purchase_price'] === null ? __('money.wrong_amount') : null,
-                'extra_share' => $unit['extra_share'] === null ? __('money.wrong_amount') : null,
+                'carrying' => $unit['carrying_cost'] === null ? __('money.wrong_amount') : null,
+                'decoration' => $unit['decoration_cost'] === null ? __('money.wrong_amount') : null,
             ];
 
             foreach (array_filter($problems) as $field => $message) {
@@ -194,29 +203,5 @@ class BuyCng
             ->exists();
 
         return $isTaken ? ($kind === 'chassis' ? __('cng.chassis_taken') : __('cng.engine_taken')) : null;
-    }
-
-    /**
-     * Typed shares stay. What is left is divided equally over the other CNGs, and the last one takes the rounding.
-     *
-     * @param  list<array<string, mixed>>  $units
-     * @return list<array<string, mixed>>
-     *
-     * @throws ValidationException
-     */
-    private function shareExtraCost(array $units, string $extraCost): array
-    {
-        $open = array_keys(array_filter($units, fn (array $unit): bool => $unit['extra_share'] === ''));
-        $left = Money::sub($extraCost, Money::sum(array_diff(array_column($units, 'extra_share'), [''])));
-
-        if (Money::compare($left, '0') < 0 || ($open === [] && ! Money::isZero($left))) {
-            throw ValidationException::withMessages(['extra_cost' => __('cng.shares_differ')]);
-        }
-
-        foreach (array_combine($open, Money::split($left, count($open))) as $index => $share) {
-            $units[$index]['extra_share'] = $share;
-        }
-
-        return $units;
     }
 }

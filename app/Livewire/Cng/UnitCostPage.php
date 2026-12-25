@@ -3,6 +3,7 @@
 namespace App\Livewire\Cng;
 
 use App\Actions\Cng\AddUnitCost;
+use App\Enums\UnitCostType;
 use App\Enums\UnitStatus;
 use App\Livewire\Concerns\HasPaymentLines;
 use App\Livewire\Concerns\OwnerOnly;
@@ -29,7 +30,7 @@ class UnitCostPage extends Component
         abort_unless($cngUnit->status === UnitStatus::InStock, 404);
         $this->unitId = $cngUnit->id;
         $this->startRequest();
-        $this->form = ['date' => today()->toDateString(), 'name' => '', 'amount' => '', 'note' => '', 'lines' => $this->firstLine()];
+        $this->form = ['type' => UnitCostType::Decoration->value, 'date' => today()->toDateString(), 'name' => '', 'amount' => '', 'note' => '', 'lines' => $this->firstLine()];
     }
 
     protected function lineFields(): array
@@ -40,7 +41,7 @@ class UnitCostPage extends Component
     public function save(): void
     {
         $data = $this->withFormErrors(fn (): array => app(AddUnitCost::class)->validate($this->form, CngUnit::query()->findOrFail($this->unitId)));
-        $this->askToConfirm(__('cng.confirm_cost', ['name' => $data['name'], 'amount' => Money::format($data['amount'])]), 'store', [$this->requestId, $this->form]);
+        $this->askToConfirm(__('cng.confirm_cost', ['name' => collect([$data['type']->label(), $data['name']])->filter()->join(', '), 'amount' => Money::format($data['amount'])]), 'store', [$this->requestId, $this->form]);
     }
 
     /**

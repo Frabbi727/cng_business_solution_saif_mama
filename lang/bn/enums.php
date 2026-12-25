@@ -109,6 +109,11 @@ return [
         'sold' => 'বিক্রি হয়েছে',
         'cancelled' => 'মুছে ফেলা',
     ],
+    'cng_unit_cost_type' => [
+        'decoration' => 'ডেকোরেশন',
+        'carrying' => 'গাড়ি ভাড়া',
+        'other' => 'অন্য',
+    ],
     'supplier_payment_type' => [
         'paid' => 'সাপ্লায়ারকে দিলাম',
         'refunded' => 'অগ্রিম ফেরত পেলাম',

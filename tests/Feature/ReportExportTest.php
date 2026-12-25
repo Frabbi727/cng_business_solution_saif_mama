@@ -41,7 +41,7 @@ beforeEach(function () {
 });
 
 it('has the same rows and totals as the report', function (Report $report) {
-    $unit = buyCng([cngRow(), cngRow()], ['paid_now' => '100000'])->units->first();
+    $unit = oldPurchase([cngRow(), cngRow()], ['paid_now' => '100000'])->units->first();
     sellCng($unit);
     buyParts([partRow(Part::factory()->create(), '10.5', '5000')]);
     recordExpense('4000.75', ['pay' => 'none']);

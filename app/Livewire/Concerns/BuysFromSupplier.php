@@ -36,17 +36,18 @@ trait BuysFromSupplier
     /**
      * What is bought, and what stays as dena or advance.
      *
-     * @param  string  $textKey  a text with :count, :amount, :supplier and :paid
+     * @param  string  $textKey  a text with :amount, :supplier and :paid
+     * @param  array<string, string|int>  $about  the other words of that text
      * @param  array<string, mixed>  $data  the clean values
      */
-    private function purchaseQuestion(string $textKey, int $count, string $goods, array $data): string
+    private function purchaseQuestion(string $textKey, array $about, string $goods, array $data): string
     {
         $dena = Money::sub($goods, $data['paid_now']);
 
         return implode(' ', array_filter([
             app(DayCloseService::class)->isClosed($data['date']) ? __('money.missed_before_count') : null,
             __($textKey, [
-                'count' => $count,
+                ...$about,
                 'amount' => Money::format($goods),
                 'supplier' => Supplier::query()->whereKey($data['supplier_id'])->value('name'),
                 'paid' => Money::format($data['paid_now']),

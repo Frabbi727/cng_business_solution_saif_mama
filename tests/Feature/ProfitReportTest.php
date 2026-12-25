@@ -18,7 +18,7 @@ beforeEach(function () {
 });
 
 it('shows the profit of the worked example', function () {
-    $contract = sellCng(buyCng([cngRow(['price' => '440000'])], ['paid_now' => '300000', 'extra_cost' => '10000'])->units->sole());
+    $contract = sellCng(buyCng([cngRow(['price' => '440000', 'carrying' => '10000'])], ['paid_now' => '300000'])->units->sole());
     receiveKisti($contract, '27500');
     changeContract(SettleContract::class, $contract, ['received' => '282500']);
     $mobil = Part::factory()->create();

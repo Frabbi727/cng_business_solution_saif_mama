@@ -34,7 +34,7 @@ beforeEach(function () {
     $this->cash = MoneyAccount::query()->orderBy('id')->firstOrFail();
     recordMoney('owner_in', '1000000', ['date' => '2026-12-01']);
     ShopSetting::current()->update(['interest_rate' => '10', 'interest_mode' => InterestMode::PerYear]);
-    $this->unit = buyCng([cngRow(['price' => '440000'])], ['paid_now' => '300000', 'extra_cost' => '10000'])->units->sole();
+    $this->unit = buyCng([cngRow(['price' => '440000', 'carrying' => '10000'])], ['paid_now' => '300000'])->units->sole();
 });
 
 afterEach(fn () => expect(app(AccountsChecker::class)->run())->toBe([]));
@@ -234,7 +234,7 @@ it('finds contracts by number, customer and chassis', function (string $kind) {
 it('sells while the settings have no interest rate yet', function () {
     ShopSetting::current()->update(['interest_rate' => null]);
     $form = ['interest_rate' => '', 'sale_price' => '2000'];
-    $units = buyCng([cngRow(), cngRow(), cngRow()])->units;
+    $units = oldPurchase([cngRow(), cngRow(), cngRow()])->units;
 
     expect(sellCng($units[0], [...$form, 'down_payment' => '2000', 'interest_total' => ''])->interest_total)->toBe('0.00')
         ->and(sellCng($units[1], [...$form, 'down_payment' => '500', 'interest_total' => '100'])->interest_total)->toBe('100.00');

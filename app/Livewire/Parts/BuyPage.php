@@ -36,7 +36,7 @@ class BuyPage extends Component
     {
         $data = $this->withFormErrors(fn (): array => app(BuyParts::class)->validate($this->form));
         $goods = Money::sum(array_column($data['items'], 'line_total'));
-        $this->askToConfirm($this->purchaseQuestion('parts.confirm_buy', count($data['items']), $goods, $data), 'store', [$this->requestId, $this->form]);
+        $this->askToConfirm($this->purchaseQuestion('parts.confirm_buy', ['count' => count($data['items'])], $goods, $data), 'store', [$this->requestId, $this->form]);
     }
 
     /**

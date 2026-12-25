@@ -5,6 +5,7 @@ namespace App\Actions\Cng;
 use App\Enums\LogAction;
 use App\Enums\OperationType;
 use App\Enums\PaymentPurpose;
+use App\Enums\UnitCostType;
 use App\Enums\UnitStatus;
 use App\Exceptions\BelowZeroException;
 use App\Exceptions\RequestAlreadySavedException;
@@ -36,7 +37,7 @@ class AddUnitCost
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  name, amount, date, note, lines
+     * @param  array<string, mixed>  $data  type, name, amount, date, note, lines
      *
      * @throws BelowZeroException
      * @throws RequestAlreadySavedException
@@ -80,16 +81,23 @@ class AddUnitCost
      */
     public function validate(array $data, CngUnit $unit, ?CngUnitCost $existing = null): array
     {
+        $type = UnitCostType::tryFrom(Typed::text($data['type'] ?? null));
         $clean = [
+            'type' => $type,
             'date' => Day::parse(Typed::text($data['date'] ?? null)),
-            'name' => Str::squish(BanglaText::normalize(Typed::text($data['name'] ?? null))),
+            'name' => Str::squish(BanglaText::normalize(Typed::text($data['name'] ?? null))) ?: null,
             'amount' => Money::parse(Typed::text($data['amount'] ?? null)),
             'note' => BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null,
         ];
         $errors = array_filter([
+            'type' => $type === null ? __('cng.choose_cost_type') : null,
             'date' => Day::problem($clean['date'])
                 ?? ($unit->purchase !== null && $clean['date']->lessThan($unit->purchase->date) ? __('cng.cost_before_purchase') : null),
-            'name' => $clean['name'] === '' || mb_strlen($clean['name']) > 80 ? __('cng.cost_name_missing') : null,
+            'name' => match (true) {
+                $clean['name'] === null && $type === UnitCostType::Other => __('cng.cost_name_missing'),
+                mb_strlen((string) $clean['name']) > 80 => __('money.note_too_long'),
+                default => null,
+            },
             'amount' => $clean['amount'] === null ? __('money.wrong_amount') : null,
             'note' => mb_strlen((string) $clean['note']) > 300 ? __('money.note_too_long') : null,
         ]);
