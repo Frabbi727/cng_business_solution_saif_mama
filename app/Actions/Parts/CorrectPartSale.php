@@ -50,13 +50,20 @@ class CorrectPartSale extends DocumentCorrection
     }
 
     /**
-     * The sale never happened, so nothing on it happened either.
+     * The sale never happened, so nobody paid for it either.
      *
      * @param  PartSale  $document
      */
     protected function delete(Model&Document $document, string $reason): void
     {
         $events = $this->standingEvents($document);
+        $return = $events->first(fn (BakiEvent $event): bool => $event instanceof PartReturn);
+
+        // Goods that came back prove there was a sale.
+        if ($return !== null) {
+            throw ValidationException::withMessages(['item' => __('parts.has_return', ['date' => $return->date->format('d/m/Y')])]);
+        }
+
         $document->save();
         $events->each(fn (BakiEvent $event): bool => $event->update($document->only(['cancelled_at', 'cancelled_by', 'cancel_reason'])));
 

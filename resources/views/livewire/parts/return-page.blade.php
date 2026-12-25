@@ -18,7 +18,7 @@
         @else
             <div class="flex items-center justify-between gap-4">
                 <p class="min-w-0 font-semibold break-words">{{ $sale ? $sale->sale_no.', '.$sale->buyerName() : __('parts.sold_before_app') }}</p>
-                <x-button variant="plain" wire:click="stop">{{ __('settings.change') }}</x-button>
+                <x-button variant="plain" wire:click="stop">{{ __('cng.change') }}</x-button>
             </div>
             <form wire:submit="save" class="flex flex-col gap-4">
                 <x-part-return-fields :$form :$sale :$picked :$found :search="$partSearch" :$returned :$value :$refund :$accounts />

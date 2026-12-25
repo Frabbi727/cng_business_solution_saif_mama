@@ -3,7 +3,7 @@
 @if ($part)
     <div class="flex items-center justify-between gap-4">
         <div class="min-w-0"><p class="font-semibold break-words">{{ $part->fullName() }}</p><p class="text-sm text-mute">{{ __('parts.in_stock') }}: {{ App\Support\Quantity::format($part->qty_on_hand) }} {{ $part->unit->name }}</p></div>
-        <x-button variant="plain" wire:click="changePart">{{ __('settings.change') }}</x-button>
+        <x-button variant="plain" wire:click="changePart">{{ __('cng.change') }}</x-button>
     </div>
 @else
     <x-part-picker :$found :$search />

@@ -89,4 +89,5 @@ return [
     'confirm_count' => ':part: the app has :stock :unit, you counted :qty. Set the stock to :qty?',
     'confirm_damage' => 'Take :qty :unit of :part out of stock as damaged?',
     'use_return' => 'If goods really came back, do not delete. Use "Parts return" on the bill.',
+    'has_return' => 'Goods of this bill came back on :date. Delete that return first.',
 ];

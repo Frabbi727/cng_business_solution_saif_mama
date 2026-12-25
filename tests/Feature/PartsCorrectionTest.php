@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\Customers\CorrectCustomerPayment;
+use App\Actions\Money\CloseDay;
 use App\Actions\Parts\BuyParts;
 use App\Actions\Parts\CorrectPartAdjustment;
 use App\Actions\Parts\CorrectPartReturn;
@@ -12,7 +13,9 @@ use App\Livewire\Parts\EditPartReturnPage;
 use App\Livewire\Parts\EditPartSalePage;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
+use App\Models\DayCloseCount;
 use App\Models\MoneyAccount;
+use App\Models\Operation;
 use App\Models\Part;
 use App\Models\PartAdjustment;
 use App\Models\PartReturn;
@@ -53,6 +56,15 @@ it('works out percent, baki, stock and cost again when a sale is corrected', fun
         ->and(($this->due)())->toBe('6700.00')->and($this->mobil->fresh()->qty_on_hand)->toBe('79.000')->and($later->items()->sole()->cost_total)->toBe('500.00');
 });
 
+it('shows and updates the close of an old day when its sale is corrected', function () {
+    app(CloseDay::class)->handle((string) Str::uuid(), (int) Operation::max('id'), '2026-12-20', [$this->cash->id => $this->cash->balance()]);
+    $this->travel(2)->days();
+    $page = Livewire::test(EditPartSalePage::class, ['partSale' => $this->sale])->set('form.paid_now', '4000')->set('form.reason', 'ভুল')->call('previewChange')->assertHasNoErrors();
+    expect($page->get('preview')['closes'])->toHaveCount(1)->and($page->get('preview')['closes'][0]['after'])->toBe('1000.00');
+    $page->confirmPreviewNow()->assertHasNoErrors();
+    expect(DayCloseCount::sole()->difference)->toBe('1000.00');
+});
+
 it('refuses a sale smaller than its payments or its returns', function () {
     receivePartsBaki($this->sale, '500');
     expect(fn () => correctDocument(CorrectPartSale::class, $this->sale, ($this->form)('9')))->toThrow(ValidationException::class, $this->sale->sale_no);
@@ -79,18 +91,25 @@ it('changes the share of the discount on a return when the sale is corrected', f
     expect($return->items()->sole()->discount)->toBe('0.00')->and(balanceOf(AccountCode::DiscountGiven))->toBe('0.00');
 });
 
-it('deletes a sale together with its payments, maf and returns, listed first', function () {
+it('deletes a sale together with its payments and maf, listed first', function () {
     receivePartsBaki($this->sale, '100');
     waiveParts($this->sale, '50');
-    returnParts($this->sale, [returnRow($this->mobil, '1', '585')]);
     $page = Livewire::test(EditPartSalePage::class, ['partSale' => $this->sale])->set('form.reason', 'ভুল')->call('previewDelete')
-        ->assertSee('R-00001')->assertSee(__('enums.item_type.part_sale_waiver'))->assertSee(__('enums.item_type.part_return'))->assertSee(__('parts.use_return'));
+        ->assertSee('R-00001')->assertSee(__('enums.item_type.part_sale_waiver'))->assertSee(__('parts.use_return'));
     $page->confirmPreviewNow()->assertHasNoErrors();
 
-    foreach ([PartSale::class, CustomerPayment::class, PartSaleWaiver::class, PartReturn::class] as $model) {
+    foreach ([PartSale::class, CustomerPayment::class, PartSaleWaiver::class] as $model) {
         expect($model::query()->standing()->count())->toBe(0);
     }
     expect($this->mobil->fresh())->qty_on_hand->toBe('100.000')->stock_value->toBe('50000.00')->and($this->cash->balance())->toBe('950000.00')->and(balanceOf(AccountCode::PartsSales))->toBe('0.00');
+});
+
+it('does not delete a sale while a return stands on it', function () {
+    $return = returnParts($this->sale, [returnRow($this->mobil, '1', '585')]);
+    expect(fn () => correctDocument(CorrectPartSale::class, $this->sale, null))->toThrow(ValidationException::class, __('parts.has_return', ['date' => '20/12/2026']));
+    correctDocument(CorrectPartReturn::class, $return, null);
+    correctDocument(CorrectPartSale::class, $this->sale, null);
+    expect(PartSale::query()->standing()->count())->toBe(0)->and(PartReturn::query()->standing()->count())->toBe(0);
 });
 
 it('corrects and deletes a return', function () {
