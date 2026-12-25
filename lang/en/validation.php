@@ -108,5 +108,6 @@ return [
         'grade' => 'grade',
         'size' => 'size',
         'min_stock' => 'low stock level',
+        'items' => 'products',
     ],
 ];

@@ -103,6 +103,29 @@ class Money
     }
 
     /**
+     * Divide by weight into whole paisa. The parts add up to the total, the last takes the rest, and none is more than its weight
+     * as long as the total is not more than all weights together.
+     *
+     * @param  list<string>  $weights
+     * @return list<string>
+     */
+    public static function splitBy(string $total, array $weights): array
+    {
+        $all = self::sum($weights);
+        $weighed = $given = '0.00';
+        $parts = [];
+
+        foreach ($weights as $weight) {
+            $weighed = bcadd($weighed, $weight, 2);
+            $upToHere = bcdiv(bcmul($total, $weighed, 4), $all, 2);
+            $parts[] = bcsub($upToHere, $given, 2);
+            $given = $upToHere;
+        }
+
+        return $parts;
+    }
+
+    /**
      * For the screen: ৳3,20,000, with paisa only when there is some.
      */
     public static function format(string $amount): string

@@ -3,6 +3,7 @@
 namespace App\Livewire\Cng;
 
 use App\Actions\Cng\CorrectPurchase;
+use App\Enums\Division;
 use App\Enums\PaymentPurpose;
 use App\Enums\UnitStatus;
 use App\Ledger\Document;
@@ -26,7 +27,7 @@ class EditPurchasePage extends Component
 
     protected function document(): Purchase
     {
-        return Purchase::query()->with(['supplier', 'paymentLines', 'creator', 'canceller'])->findOrFail($this->documentId);
+        return Purchase::query()->where('division', Division::Cng)->with(['supplier', 'paymentLines', 'creator', 'canceller'])->findOrFail($this->documentId);
     }
 
     protected function correction(): string

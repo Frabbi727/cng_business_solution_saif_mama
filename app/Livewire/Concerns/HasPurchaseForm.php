@@ -6,7 +6,6 @@ use App\Enums\BrandUse;
 use App\Models\Brand;
 use App\Models\CngColor;
 use App\Models\CngModel;
-use App\Models\Supplier;
 use App\Support\Money;
 use App\Support\Typed;
 
@@ -15,12 +14,7 @@ use App\Support\Typed;
  */
 trait HasPurchaseForm
 {
-    use HasPaymentLines;
-
-    protected function lineFields(): array
-    {
-        return ['paid_lines', 'extra_lines'];
-    }
+    use BuysFromSupplier;
 
     /**
      * An empty row, with the brand and model of the row before it.
@@ -78,7 +72,7 @@ trait HasPurchaseForm
         $choose = ['' => __('common.choose')];
 
         return [
-            'suppliers' => $choose + $offered(Supplier::query(), array_filter([Typed::text($this->filledWith['supplier_id'] ?? null)], ctype_digit(...)))->pluck('name', 'id')->all(),
+            'suppliers' => $this->supplierChoices(),
             'brands' => $choose + $offered(Brand::query()->whereIn('used_for', [BrandUse::Cng, BrandUse::Both]), $used('brand_id'))->pluck('name', 'id')->all(),
             'models' => $offered(CngModel::query(), $used('model_id'))->get()->groupBy('brand_id')->map(fn ($models): array => $choose + $models->pluck('name', 'id')->all())->all(),
             'colors' => ['' => __('common.none')] + $offered(CngColor::query(), $used('color_id'))->pluck('name', 'id')->all(),

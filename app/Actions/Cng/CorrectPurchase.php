@@ -3,6 +3,7 @@
 namespace App\Actions\Cng;
 
 use App\Actions\DocumentCorrection;
+use App\Enums\Division;
 use App\Enums\UnitStatus;
 use App\Ledger\Document;
 use App\Models\CngUnit;
@@ -15,7 +16,7 @@ class CorrectPurchase extends DocumentCorrection
 {
     protected function find(int $id): Purchase
     {
-        return Purchase::query()->findOrFail($id);
+        return Purchase::query()->where('division', Division::Cng)->findOrFail($id);
     }
 
     /**

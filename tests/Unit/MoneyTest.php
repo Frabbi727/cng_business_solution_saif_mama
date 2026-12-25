@@ -34,3 +34,13 @@ it('calculates without rounding mistakes', function () {
 it('can also read zero, for a count or a charge', function (string $typed, ?string $expected) {
     expect(Money::parseOrZero($typed))->toBe($expected);
 })->with([['0', '0.00'], ['০', '0.00'], ['0.00', '0.00'], ['12.5', '12.50'], ['', null], ['-1', null], ['0.001', null]]);
+
+it('divides an amount by weight without losing a paisa or going past any weight', function (string $total, array $weights, array $expected) {
+    expect(Money::splitBy($total, $weights))->toBe($expected);
+})->with([
+    ['200', ['3000', '1000'], ['150.00', '50.00']],
+    ['100', ['1', '1', '1'], ['33.33', '33.33', '33.34']],
+    ['29.99', ['10', '10', '10', '0.01'], ['9.99', '9.99', '10.00', '0.01']],
+    ['0', ['5', '5'], ['0.00', '0.00']],
+    ['5', [], []],
+]);

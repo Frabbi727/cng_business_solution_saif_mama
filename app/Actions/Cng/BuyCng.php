@@ -2,6 +2,7 @@
 
 namespace App\Actions\Cng;
 
+use App\Actions\Suppliers\ReadsPurchase;
 use App\Enums\BrandUse;
 use App\Enums\Division;
 use App\Enums\LogAction;
@@ -15,7 +16,6 @@ use App\Models\CngColor;
 use App\Models\CngModel;
 use App\Models\CngUnit;
 use App\Models\Purchase;
-use App\Models\Supplier;
 use App\Services\ActivityLogger;
 use App\Services\LedgerService;
 use App\Services\OperationRunner;
@@ -23,10 +23,8 @@ use App\Services\PostingService;
 use App\Services\UnitReplay;
 use App\Support\BanglaText;
 use App\Support\Choice;
-use App\Support\Day;
 use App\Support\DocumentNumber;
 use App\Support\Money;
-use App\Support\PaymentLines;
 use App\Support\Typed;
 use App\Support\VehicleNumber;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,6 +35,8 @@ use Illuminate\Validation\ValidationException;
 
 class BuyCng
 {
+    use ReadsPurchase;
+
     private const MOST_UNITS = 50;
 
     public function __construct(
@@ -114,25 +114,7 @@ class BuyCng
      */
     public function validate(array $data, ?Purchase $existing = null): array
     {
-        $date = Day::parse(Typed::text($data['date'] ?? null));
-        $typedExtra = Typed::text($data['extra_cost'] ?? null);
-        $typedPaid = Typed::text($data['paid_now'] ?? null);
-        $clean = [
-            'date' => $date,
-            'supplier_id' => Choice::active(Supplier::query(), $data['supplier_id'] ?? null, $existing?->supplier_id),
-            'invoice_no' => BanglaText::normalize(Typed::text($data['invoice_no'] ?? null)) ?: null,
-            'note' => BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null,
-            'extra_cost' => $typedExtra === '' ? '0.00' : Money::parseOrZero($typedExtra),
-            'paid_now' => $typedPaid === '' ? '0.00' : Money::parseOrZero($typedPaid),
-        ];
-        $errors = array_filter([
-            'date' => Day::problem($date),
-            'supplier_id' => $clean['supplier_id'] === null ? __('people.choose_supplier') : null,
-            'invoice_no' => mb_strlen((string) $clean['invoice_no']) > 60 ? __('money.note_too_long') : null,
-            'note' => mb_strlen((string) $clean['note']) > 300 ? __('money.note_too_long') : null,
-            'extra_cost' => $clean['extra_cost'] === null ? __('money.wrong_amount') : null,
-            'paid_now' => $clean['paid_now'] === null ? __('money.wrong_amount') : null,
-        ]);
+        [$clean, $errors] = $this->readPurchase($data, $existing);
         [$clean['units'], $unitErrors] = $this->units($data['units'] ?? null, $existing);
         $errors += $unitErrors;
 
@@ -141,11 +123,8 @@ class BuyCng
         }
 
         $clean['units'] = $this->shareExtraCost($clean['units'], $clean['extra_cost']);
-        $used = $existing?->paymentLines->pluck('money_account_id')->all() ?? [];
-        $clean['extra_lines'] = PaymentLines::parse($data['extra_lines'] ?? null, $clean['extra_cost'], 'extra_lines', $used);
-        $clean['paid_lines'] = PaymentLines::parse($data['paid_lines'] ?? null, $clean['paid_now'], 'paid_lines', $used);
 
-        return $clean;
+        return $this->withPaymentLines($clean, $data, $existing);
     }
 
     /**

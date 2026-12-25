@@ -7,6 +7,7 @@ use App\Actions\Customers\ReceivePayment;
 use App\Actions\DocumentCorrection;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
+use App\Actions\Parts\BuyParts;
 use App\Enums\AccountCode;
 use App\Enums\OperationType;
 use App\Models\Account;
@@ -18,6 +19,7 @@ use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
+use App\Models\Part;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Services\LedgerService;
@@ -135,6 +137,37 @@ function buyCng(array $units, array $data = [], bool $acceptBelowZero = true): P
     $data['supplier_id'] ??= Supplier::factory()->create()->id;
 
     return app(BuyCng::class)->handle((string) Str::uuid(), purchaseForm($units, $data), $acceptBelowZero);
+}
+
+/**
+ * One product on a purchase as typed: quantity and the price of all of it.
+ *
+ * @return array<string, string>
+ */
+function partRow(Part $part, string $qty, string $total): array
+{
+    return ['part_id' => (string) $part->id, 'qty' => $qty, 'total' => $total];
+}
+
+/**
+ * @param  list<array<string, mixed>>  $items
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function partsPurchaseForm(array $items, array $data = []): array
+{
+    return [...collect(purchaseForm([], $data))->except('units')->all(), 'items' => $items];
+}
+
+/**
+ * @param  list<array<string, mixed>>  $items
+ * @param  array<string, mixed>  $data
+ */
+function buyParts(array $items, array $data = [], bool $acceptBelowZero = true): Purchase
+{
+    $data['supplier_id'] ??= Supplier::factory()->create()->id;
+
+    return app(BuyParts::class)->handle((string) Str::uuid(), partsPurchaseForm($items, $data), $acceptBelowZero);
 }
 
 /**

@@ -47,6 +47,14 @@ class Purchase extends Model implements Document
         return $this->hasMany(CngUnit::class);
     }
 
+    /**
+     * @return HasMany<PurchaseItem, $this>
+     */
+    public function items(): HasMany
+    {
+        return $this->hasMany(PurchaseItem::class)->orderBy('id');
+    }
+
     public function entryDrafts(): array
     {
         if ($this->isCancelled()) {
@@ -54,9 +62,10 @@ class Purchase extends Model implements Document
         }
 
         $dena = Account::fixed(AccountCode::SupplierDena);
+        $stock = Account::fixed($this->division === Division::Parts ? AccountCode::PartsStock : AccountCode::CngStock);
 
         return [new EntryDraft('purchase', CarbonImmutable::parse($this->date), [
-            EntryLine::debit(Account::fixed(AccountCode::CngStock), Money::add($this->goods_total, $this->extra_cost), $this->division),
+            EntryLine::debit($stock, Money::add($this->goods_total, $this->extra_cost), $this->division),
             EntryLine::credit($dena, $this->goods_total, $this->division, supplierId: $this->supplier_id),
             EntryLine::debit($dena, $this->paidFor(PaymentPurpose::Payment), $this->division, supplierId: $this->supplier_id),
             ...$this->moneyOut(PaymentPurpose::Payment, $this->division),
@@ -81,18 +90,19 @@ class Purchase extends Model implements Document
 
     public function correctionUrl(): string
     {
-        return route('cng.purchases.edit', $this);
+        return route($this->division === Division::Parts ? 'parts.purchases.edit' : 'cng.purchases.edit', $this);
     }
 
     public function logValues(): array
     {
-        $this->load(['supplier', 'units' => fn ($query) => $query->where('status', '<>', UnitStatus::Cancelled)->orderBy('id'), 'units.brand', 'units.cngModel', 'units.color']);
+        $this->load(['supplier', 'units' => fn ($query) => $query->where('status', '<>', UnitStatus::Cancelled)->orderBy('id'), 'units.brand', 'units.cngModel', 'units.color', 'items.part.brand', 'items.part.unit']);
 
         return array_filter([
             'date' => $this->date->toDateString(),
             'supplier' => $this->supplier->name,
             'invoice_no' => $this->invoice_no,
             'units' => $this->units->map(fn (CngUnit $unit): string => $unit->describe())->join('; ') ?: null,
+            'items' => $this->items->map(fn (PurchaseItem $item): string => $item->describe())->join('; ') ?: null,
             'goods_total' => $this->goods_total,
             'extra_cost' => Money::isZero($this->extra_cost) ? null : $this->extra_cost,
             'extra_paid_from' => $this->linesInWords(PaymentPurpose::ExtraCost),

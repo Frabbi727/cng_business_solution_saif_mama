@@ -7,8 +7,6 @@ use App\Livewire\Concerns\HasPurchaseForm;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Livewire\Concerns\SavesOnce;
 use App\Models\Purchase;
-use App\Models\Supplier;
-use App\Services\DayCloseService;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
@@ -39,22 +37,7 @@ class BuyPage extends Component
     {
         $data = $this->withFormErrors(fn (): array => app(BuyCng::class)->validate($this->form));
         $goods = Money::sum(array_column($data['units'], 'purchase_price'));
-        $dena = Money::sub($goods, $data['paid_now']);
-
-        $this->askToConfirm(implode(' ', array_filter([
-            app(DayCloseService::class)->isClosed($data['date']) ? __('money.missed_before_count') : null,
-            __('cng.confirm_buy', [
-                'count' => count($data['units']),
-                'amount' => Money::format($goods),
-                'supplier' => Supplier::query()->whereKey($data['supplier_id'])->value('name'),
-                'paid' => Money::format($data['paid_now']),
-            ]),
-            match (Money::compare($dena, '0')) {
-                1 => __('cng.leaves_dena', ['amount' => Money::format($dena)]),
-                -1 => __('cng.leaves_advance', ['amount' => Money::format(Money::negate($dena))]),
-                default => null,
-            },
-        ])), 'store', [$this->requestId, $this->form]);
+        $this->askToConfirm($this->purchaseQuestion('cng.confirm_buy', count($data['units']), $goods, $data), 'store', [$this->requestId, $this->form]);
     }
 
     /**
