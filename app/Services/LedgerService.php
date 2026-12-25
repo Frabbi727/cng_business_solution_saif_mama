@@ -151,6 +151,23 @@ class LedgerService
     }
 
     /**
+     * What the shop holds of a customer for later bills.
+     */
+    public function customerAdvance(Customer $customer): string
+    {
+        return $this->customerAdvances([$customer->id])[$customer->id];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, string> by customer id
+     */
+    public function customerAdvances(array $ids): array
+    {
+        return $this->partyBalances('customer_id', AccountCode::CustomerAdvance, 'credit - debit', $ids);
+    }
+
+    /**
      * @param  list<int>  $ids
      * @return array<int, string> by supplier id
      */

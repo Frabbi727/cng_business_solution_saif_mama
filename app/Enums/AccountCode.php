@@ -15,6 +15,7 @@ enum AccountCode: string
     case SupplierDena = '2000';
     case UnearnedInterest = '2100';
     case UnpaidBills = '2200';
+    case CustomerAdvance = '2300';
     case OwnerCapital = '3000';
     case OwnerDrawings = '3100';
     case CngSales = '4000';

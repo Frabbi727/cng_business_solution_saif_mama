@@ -10,6 +10,7 @@ use App\Actions\Cng\ReturnCng;
 use App\Actions\Cng\SellCng;
 use App\Actions\Cng\SettleContract;
 use App\Actions\Customers\ReceivePayment;
+use App\Actions\Customers\RecordCustomerAdvance;
 use App\Actions\Expenses\GiveAdvance;
 use App\Actions\Expenses\PayExpense;
 use App\Actions\Expenses\PayRecurringExpense;
@@ -255,6 +256,12 @@ class DemoDataSeeder extends Seeder
 
         // Not paid at all yet.
         $this->on(9, fn () => $this->sell([['D1021', '3'], ['D4001', '2']], 'Selim Reza', '0', data: ['charges' => [['charge_type_id' => (string) ChargeType::query()->orderBy('id')->value('id'), 'amount' => '150']]]));
+
+        // Left money for later, and used a part of it on the next bill.
+        $this->on(9, fn () => app(RecordCustomerAdvance::class)->handle($this->id(), [
+            'customer_id' => (string) $this->customers['Sumon Garage']->id, 'type' => 'received', 'amount' => '3000', 'date' => $this->date(), 'lines' => $this->lines('cash'), 'note' => 'For the next order',
+        ]));
+        $this->on(7, fn () => $this->sell([['D1021', '2']], 'Sumon Garage', '', data: ['advance_used' => '1000']));
 
         $returned = $this->on(8, fn (): PartSale => $this->sell([['D1001', '3']], 'Karim Mia', null));
         $this->on(6, fn () => app(ReturnParts::class)->handle($this->id(), [

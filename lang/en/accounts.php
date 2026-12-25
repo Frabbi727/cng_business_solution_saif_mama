@@ -9,6 +9,7 @@ return [
     2000 => 'Accounts payable',
     2100 => 'Interest not yet earned',
     2200 => 'Unpaid bills',
+    2300 => 'Customer advances',
     3000 => 'Owner capital',
     3100 => 'Taken by the owner',
     4000 => 'CNG sales',

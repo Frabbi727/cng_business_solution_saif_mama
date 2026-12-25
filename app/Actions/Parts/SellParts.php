@@ -2,6 +2,7 @@
 
 namespace App\Actions\Parts;
 
+use App\Actions\Customers\RecordCustomerAdvance;
 use App\Actions\People\ReadsBuyer;
 use App\Actions\People\SaveCustomer;
 use App\Enums\DiscountType;
@@ -49,11 +50,12 @@ class SellParts
         private DayCloseService $days,
         private PartReplay $replay,
         private SaveCustomer $customers,
+        private RecordCustomerAdvance $advances,
         private ActivityLogger $logger,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  date, customer_id or new_customer, items, discount_type, discount_value, charges, paid_now, lines, note
+     * @param  array<string, mixed>  $data  date, customer_id or new_customer, items, discount_type, discount_value, charges, paid_now, advance_used, advance_kept, lines, note
      * @param  int|null  $heldCartId  the held cart that is sold. It is removed together with the sale, so it cannot be sold twice.
      *
      * @throws BelowCostException when the owner has not agreed yet to sell below cost
@@ -125,6 +127,7 @@ class SellParts
      */
     public function write(PartSale $sale, array $clean): void
     {
+        $customerBefore = $sale->customer_id;
         $sale->fill(collect($clean)->except('items', 'charges', 'subtotal', 'lines', 'new_customer')->all())->save();
         $sale->unsetRelation('customer');
         $sale->setLines(PaymentPurpose::Payment, $clean['lines']);
@@ -139,6 +142,7 @@ class SellParts
 
         $this->replay->run($before->merge(array_column($clean['items'], 'part_id')), $sale);
         $this->ledger->sync($sale->load(PartSale::entryRelations()));
+        $this->advances->refuseOverspent([$customerBefore, $sale->customer_id]);
     }
 
     /**
@@ -157,10 +161,19 @@ class SellParts
         $isUnknownBuyer = ! $hasBuyer && Typed::text($data['customer_id'] ?? null) !== '';
 
         if ($errors === []) {
-            $hasBaki = Money::compare($clean['paid_now'], $clean['total']) < 0;
+            $hasBaki = Money::compare(Money::add($clean['paid_now'], $clean['advance_used']), $clean['total']) < 0;
+            $held = $this->heldFor($buyer['customer_id'], $existing);
+            $keeps = ! Money::isZero($clean['advance_kept']);
             $errors = array_filter([
                 'customer_id' => $isUnknownBuyer ? __('people.choose_customer') : ($hasBaki && ! $hasBuyer ? __('parts.baki_needs_customer') : null),
                 'paid_now' => $hasBaki && $existing === null && ! ShopSetting::current()->parts_credit_allowed ? __('parts.no_baki_allowed') : null,
+                'advance_used' => Money::compare($clean['advance_used'], $held) > 0 ? __('people.advance_only', ['amount' => Money::format($held)]) : null,
+                'advance_kept' => match (true) {
+                    ! $keeps => null,
+                    ! $hasBuyer => __('parts.advance_needs_customer'),
+                    $hasBaki || ! Money::isZero($clean['advance_used']) => __('parts.advance_kept_only_when_paid'),
+                    default => null,
+                },
             ]);
         }
 
@@ -174,7 +187,22 @@ class SellParts
 
         $used = $existing?->paymentLines->pluck('money_account_id')->all() ?? [];
 
-        return [...$clean, ...$buyer, 'lines' => PaymentLines::parse($data['lines'] ?? null, $clean['paid_now'], 'lines', $used)];
+        return [...$clean, ...$buyer, 'lines' => PaymentLines::parse($data['lines'] ?? null, Money::add($clean['paid_now'], $clean['advance_kept']), 'lines', $used)];
+    }
+
+    /**
+     * The advance a bill of this customer may use. What the bill being corrected used itself is free again.
+     */
+    private function heldFor(?int $customerId, ?PartSale $existing): string
+    {
+        if ($customerId === null) {
+            return '0.00';
+        }
+
+        $held = $this->ledger->customerAdvances([$customerId])[$customerId];
+        $held = $existing?->customer_id === $customerId ? Money::add(Money::sub($held, $existing->advance_kept), $existing->advance_used) : $held;
+
+        return Money::compare($held, '0') > 0 ? $held : '0.00';
     }
 
     /**
@@ -189,11 +217,18 @@ class SellParts
         $note = BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null;
         $typedPaid = Typed::text($data['paid_now'] ?? null);
         $paid = $typedPaid === '' ? '0.00' : Money::parseOrZero($typedPaid);
+        [$used, $kept] = array_map(function (string $field) use ($data): ?string {
+            $typed = Typed::text($data[$field] ?? null);
+
+            return $typed === '' ? '0.00' : Money::parseOrZero($typed);
+        }, ['advance_used', 'advance_kept']);
         [$items, $errors] = $this->items($data['items'] ?? null, $date, $existing);
         [$type, $value] = $this->discount($data);
         $bill = BillTotals::for($items, $type, $value ?? '0.00');
         [$charges, $chargeErrors] = $this->charges($data['charges'] ?? null, $existing);
         $total = Money::add($bill['total'], Money::sum(array_column($charges, 'amount')));
+
+        $toPay = Money::sub($total, $used ?? '0');
 
         foreach ($bill['lines'] as $index => $line) {
             $items[$index] = [...$items[$index], ...$line];
@@ -214,6 +249,8 @@ class SellParts
             'charges' => $charges,
             'total' => $total,
             'paid_now' => $paid,
+            'advance_used' => $used,
+            'advance_kept' => $kept,
         ], $errors + $chargeErrors + array_filter([
             'date' => Day::problem($date),
             'note' => mb_strlen((string) $note) > 300 ? __('money.note_too_long') : null,
@@ -222,9 +259,17 @@ class SellParts
                 $bill['discount_amount'] === null => __('cng.discount_too_much'),
                 default => null,
             },
+            'advance_used' => match (true) {
+                $used === null => __('money.wrong_amount'),
+                Money::compare($toPay, '0') < 0 => __('parts.paid_too_much', ['total' => Money::format($total)]),
+                default => null,
+            },
+            'advance_kept' => $kept === null ? __('money.wrong_amount') : null,
             'paid_now' => match (true) {
                 $paid === null => __('money.wrong_amount'),
-                Money::compare($paid, $total) > 0 => __('parts.paid_too_much', ['total' => Money::format($total)]),
+                Money::compare($toPay, '0') >= 0 && Money::compare($paid, $toPay) > 0 => $toPay === $total
+                    ? __('parts.paid_too_much', ['total' => Money::format($total)])
+                    : __('parts.paid_too_much_after_advance', ['rest' => Money::format($toPay)]),
                 default => null,
             },
         ])];

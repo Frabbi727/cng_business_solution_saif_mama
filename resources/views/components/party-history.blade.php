@@ -1,6 +1,6 @@
 {{-- Everything with one customer, supplier or member of staff, with the balance after each. Only the owner gets links to correct it. --}}
-@props(['history', 'added', 'taken', 'balanceLabel' => null])
-<x-card :title="__('people.history')">
+@props(['history', 'added', 'taken', 'balanceLabel' => null, 'title' => null])
+<x-card :title="$title ?? __('people.history')">
     @if ($history->isEmpty())
         <x-empty>{{ __('filters.no_rows') }}</x-empty>
     @else

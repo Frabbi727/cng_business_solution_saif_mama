@@ -87,6 +87,7 @@ return [
         'contract' => 'Contract',
         'cng_unit' => 'CNG',
         'customer_payment' => 'Customer payment',
+        'customer_advance' => 'Customer advance',
         'contract_adjustment' => 'Waiver or late fee',
         'contract_reschedule' => 'New instalment dates',
         'contract_return' => 'CNG return',
@@ -108,6 +109,10 @@ return [
         'in_stock' => 'In stock',
         'sold' => 'Sold',
         'cancelled' => 'Deleted',
+    ],
+    'customer_advance_type' => [
+        'received' => 'Customer advance received',
+        'returned' => 'Customer advance given back',
     ],
     'supplier_payment_type' => [
         'paid' => 'Paid to supplier',

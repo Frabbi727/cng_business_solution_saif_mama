@@ -2,6 +2,7 @@
 
 namespace App\Actions\Parts;
 
+use App\Actions\Customers\RecordCustomerAdvance;
 use App\Actions\DocumentCorrection;
 use App\Ledger\Document;
 use App\Models\BakiEvent;
@@ -80,6 +81,8 @@ class CorrectPartSale extends DocumentCorrection
         foreach ([$document, ...$events] as $deleted) {
             $this->ledger->sync($deleted);
         }
+
+        app(RecordCustomerAdvance::class)->refuseOverspent([$document->customer_id]);
     }
 
     /**

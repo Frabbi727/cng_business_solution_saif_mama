@@ -15,12 +15,13 @@ class CartForm
      * Keep the known fields as text and drop the rest. The date is left out, because the sale happens on the day it is saved.
      *
      * @param  array<mixed>  $form
-     * @return array{customer_id: string, new_customer: ?array<string, string>, items: list<array<string, string>>, discount_type: string, discount_value: string, charges: list<array<string, string>>, paid_now: string, lines: list<array<string, string>>, note: string}
+     * @return array{customer_id: string, new_customer: ?array<string, string>, items: list<array<string, string>>, discount_type: string, discount_value: string, advance_used: string, keep_change: bool, charges: list<array<string, string>>, paid_now: string, lines: list<array<string, string>>, note: string}
      */
     public static function clean(array $form): array
     {
         return [
-            ...self::texts($form, ['customer_id', 'discount_type', 'discount_value', 'paid_now', 'note']),
+            ...self::texts($form, ['customer_id', 'discount_type', 'discount_value', 'paid_now', 'advance_used', 'note']),
+            'keep_change' => ($form['keep_change'] ?? false) === true,
             'new_customer' => is_array($form['new_customer'] ?? null) ? self::texts($form['new_customer'], ['name', 'phone', 'nid', 'address', 'guarantor_name', 'guarantor_phone']) : null,
             'items' => self::rows($form['items'] ?? null, 'part_id', ['qty', 'unit_price', 'discount_type', 'discount_value']),
             'charges' => self::rows($form['charges'] ?? null, 'charge_type_id', ['amount']),

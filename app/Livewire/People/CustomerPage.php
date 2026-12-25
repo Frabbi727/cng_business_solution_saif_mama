@@ -56,7 +56,9 @@ class CustomerPage extends Component
 
         return view('livewire.people.customer-page', [
             'baki' => $ledger->customerBalance($this->customer),
+            'advance' => $ledger->customerAdvance($this->customer),
             'history' => $reports->partyHistory($this->customer),
+            'advanceHistory' => $reports->advanceHistory($this->customer),
             'contracts' => $contracts,
             'sums' => $calculator->sums($contracts->modelKeys()),
             'partSales' => $bills,

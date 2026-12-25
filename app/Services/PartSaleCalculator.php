@@ -34,7 +34,7 @@ class PartSaleCalculator
             ->leftJoinSub($added('customer_payments'), 'payments', 'payments.part_sale_id', '=', 'part_sales.id')
             ->leftJoinSub($added('part_sale_waivers'), 'waivers', 'waivers.part_sale_id', '=', 'part_sales.id')
             ->leftJoinSub($added('part_returns', 'sum(value) as value, sum(refund) as refund'), 'returns', 'returns.part_sale_id', '=', 'part_sales.id')
-            ->selectRaw('part_sales.id, cancelled_at is null as counts, total, paid_now + coalesce(payments.amount, 0) as paid, coalesce(waivers.amount, 0) as waived, coalesce(returns.value, 0) as returned, coalesce(returns.refund, 0) as refunded')
+            ->selectRaw('part_sales.id, cancelled_at is null as counts, total, paid_now + advance_used + coalesce(payments.amount, 0) as paid, coalesce(waivers.amount, 0) as waived, coalesce(returns.value, 0) as returned, coalesce(returns.refund, 0) as refunded')
             ->get()->mapWithKeys(fn (object $row): array => [$row->id => [
                 'due' => $row->counts ? Money::add(Money::sub($row->total, Money::sum([$row->paid, $row->waived, $row->returned])), $row->refunded) : '0.00',
                 'paid' => Money::add($row->paid, '0'),

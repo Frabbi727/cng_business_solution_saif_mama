@@ -13,6 +13,7 @@ use App\Models\Contract;
 use App\Models\ContractAdjustment;
 use App\Models\ContractReturn;
 use App\Models\Customer;
+use App\Models\CustomerAdvance;
 use App\Models\CustomerPayment;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
@@ -266,6 +267,7 @@ class ReportService
             Contract::class => ['customer', 'unit'],
             PartSale::class => ['customer'],
             CustomerPayment::class => ['contract.customer', 'partSale.customer'],
+            CustomerAdvance::class => ['customer'],
             Expense::class => ['category', 'staff'],
             ExpensePayment::class => ['expense.category', 'expense.staff'],
             StaffAdvance::class => ['staff'],
@@ -287,12 +289,31 @@ class ReportService
             $person instanceof Supplier => ['supplier_id', AccountCode::SupplierDena, 'credit', 'debit'],
             $person instanceof Staff => ['staff_id', AccountCode::StaffAdvance, 'debit', 'credit'],
         };
+
+        return $this->historyOn($code, $column, $person->id, $added, $taken);
+    }
+
+    /**
+     * What a customer left for later bills, and what was used or given back, newest first.
+     *
+     * @return LengthAwarePaginator<int, object{date: string, added: string, taken: string, balance: string, source: Model&Document}>
+     */
+    public function advanceHistory(Customer $customer): LengthAwarePaginator
+    {
+        return $this->historyOn(AccountCode::CustomerAdvance, 'customer_id', $customer->id, 'credit', 'debit', 'advances');
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, object{date: string, added: string, taken: string, balance: string, source: Model&Document}>
+     */
+    private function historyOn(AccountCode $code, string $column, int $id, string $added, string $taken, string $pageName = 'page'): LengthAwarePaginator
+    {
         $entries = JournalEntry::query()->live()->toBase()
             ->join('journal_lines', 'journal_lines.journal_entry_id', '=', 'journal_entries.id')
-            ->where($column, $person->id)->where('account_id', Account::fixed($code)->id)
+            ->where($column, $id)->where('account_id', Account::fixed($code)->id)
             ->groupBy('journal_entries.id')
             ->selectRaw("journal_entries.id, date::text as date, source_type, source_id, sum({$added})::text as added, sum({$taken})::text as taken, sum(sum({$added} - {$taken})) over (order by date, journal_entries.id)::text as balance");
-        $page = DB::query()->fromSub($entries, 'history')->orderByDesc('date')->orderByDesc('id')->paginate(25);
+        $page = DB::query()->fromSub($entries, 'history')->orderByDesc('date')->orderByDesc('id')->paginate(25, pageName: $pageName);
         $sources = $this->sourcesOf($page->getCollection());
 
         return $page->through(function (object $row) use ($sources): object {

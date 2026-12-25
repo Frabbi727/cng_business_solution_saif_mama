@@ -24,7 +24,7 @@
                 </div>
             </section>
             <section class="border-line bg-white p-4 lg:col-start-1 lg:rounded-lg lg:border max-lg:border-t" aria-label="{{ __('parts.received_now') }}">
-                <x-sale-payment :$form :$bill :$chargeTypes :$customer :$accounts :$discountTypes :$due :$change :$over :$quickCash :$notes is-new>
+                <x-sale-payment :$extra :$customerAdvance :$form :$bill :$chargeTypes :$customer :$accounts :$discountTypes :$due :$change :$over :$quickCash :$notes is-new>
                     <div class="sticky bottom-0 -mx-4 -mb-4 rounded-b-lg bg-white px-4 pt-1 pb-4">
                         <x-button type="submit" class="min-h-12 w-full rounded-lg text-lg" :disabled="$count === 0"><x-icon name="check" />{{ __('parts.review_sale') }}</x-button>
                     </div>

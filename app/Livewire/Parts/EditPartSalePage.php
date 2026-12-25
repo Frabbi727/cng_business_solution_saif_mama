@@ -52,6 +52,8 @@ class EditPartSalePage extends Component
             ...$discount($document),
             'charges' => $document->charges->map(fn (PartSaleCharge $charge): array => ['charge_type_id' => (string) $charge->charge_type_id, 'amount' => $charge->amount])->all(),
             'paid_now' => Money::isZero($document->paid_now) ? '' : $document->paid_now,
+            'advance_used' => Money::isZero($document->advance_used) ? '' : $document->advance_used,
+            'advance_kept' => Money::isZero($document->advance_kept) ? '' : $document->advance_kept,
             'lines' => $this->typedLines($document->linesFor(PaymentPurpose::Payment)),
             'note' => (string) $document->note,
         ];

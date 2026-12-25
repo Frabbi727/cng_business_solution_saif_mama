@@ -35,7 +35,9 @@
             @unless (App\Support\Money::isZero($sale->discount_amount))<x-amount :label="__('parts.bill_discount')" :value="$sale->discount_amount" />@endunless
             @foreach ($sale->charges as $charge)<x-amount :label="$charge->type->name" :value="$charge->amount" />@endforeach
             <x-amount :label="__('parts.total')" :value="$sale->total" />
-            <x-amount :label="__('parts.received')" :value="$sums['paid']" />
+            @unless (App\Support\Money::isZero($sale->advance_used))<x-amount :label="__('parts.from_advance')" :value="$sale->advance_used" />@endunless
+            <x-amount :label="__('parts.received')" :value="App\Support\Money::sub($sums['paid'], $sale->advance_used)" />
+            @unless (App\Support\Money::isZero($sale->advance_kept))<x-amount :label="__('parts.kept_as_advance')" :value="$sale->advance_kept" />@endunless
             @unless (App\Support\Money::isZero($sums['waived']))<x-amount :label="__('enums.adjustment_type.waiver')" :value="$sums['waived']" />@endunless
             @unless (App\Support\Money::isZero($sums['returned']))<x-amount :label="__('parts.returned')" :value="$sums['returned']" />@endunless
             @unless (App\Support\Money::isZero($sums['refunded']))<x-amount :label="__('parts.given_back')" :value="$sums['refunded']" />@endunless

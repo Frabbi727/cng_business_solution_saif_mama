@@ -39,7 +39,7 @@ class PartSale extends Model implements Document
     {
         return [
             ...$this->documentCasts(), 'discount_type' => DiscountType::class, 'discount_value' => 'decimal:2', 'discount_amount' => 'decimal:2',
-            'total' => 'decimal:2', 'paid_now' => 'decimal:2',
+            'total' => 'decimal:2', 'paid_now' => 'decimal:2', 'advance_used' => 'decimal:2', 'advance_kept' => 'decimal:2',
         ];
     }
 
@@ -123,10 +123,14 @@ class PartSale extends Model implements Document
         $gross = Money::sum($this->items->map(fn (PartSaleItem $item): string => $item->gross()));
         $charges = Money::sum($this->charges->pluck('amount'));
         $cost = Money::sum($this->items->pluck('cost_total'));
+        $ofCustomer = fn (string $side, AccountCode $code, string $amount): array => Money::isZero($amount) ? [] : [EntryLine::$side(Account::fixed($code), $amount, Division::Parts, customerId: $this->customer_id)];
 
         return [new EntryDraft('part_sale', CarbonImmutable::parse($this->date), [
             ...$this->moneyIn(PaymentPurpose::Payment, Division::Parts),
-            ...(Money::isZero($baki) ? [] : [EntryLine::debit(Account::fixed(AccountCode::CustomerBaki), $baki, Division::Parts, customerId: $this->customer_id)]),
+            ...$ofCustomer('debit', AccountCode::CustomerBaki, $baki),
+            ...$ofCustomer('debit', AccountCode::CustomerAdvance, $this->advance_used),
+            ...$ofCustomer('credit', AccountCode::CustomerBaki, $this->advance_used),
+            ...$ofCustomer('credit', AccountCode::CustomerAdvance, $this->advance_kept),
             $entry('debit', AccountCode::DiscountGiven, Money::sub(Money::add($gross, $charges), $this->total)),
             $entry('credit', AccountCode::PartsSales, $gross),
             $entry('credit', AccountCode::ExtraCharges, $charges),
@@ -171,6 +175,8 @@ class PartSale extends Model implements Document
             'charges' => $this->charges->map(fn (PartSaleCharge $charge): string => $charge->describe())->join('; ') ?: null,
             'total' => $this->total,
             'paid_now' => $this->paid_now,
+            'advance_used' => Money::isZero($this->advance_used) ? null : $this->advance_used,
+            'advance_kept' => Money::isZero($this->advance_kept) ? null : $this->advance_kept,
             'money_account' => $this->linesInWords(PaymentPurpose::Payment),
             'note' => $this->note,
         ], fn (?string $value): bool => $value !== null);

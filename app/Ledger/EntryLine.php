@@ -44,7 +44,7 @@ final readonly class EntryLine
     private static function requireParty(Account $account, ?int $customerId, ?int $supplierId, ?int $staffId): void
     {
         $isMissing = match ($account->code) {
-            AccountCode::CustomerBaki->value => $customerId === null,
+            AccountCode::CustomerBaki->value, AccountCode::CustomerAdvance->value => $customerId === null,
             AccountCode::SupplierDena->value => $supplierId === null,
             AccountCode::StaffAdvance->value => $staffId === null,
             default => false,
