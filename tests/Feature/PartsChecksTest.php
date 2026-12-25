@@ -51,7 +51,7 @@ it('shows the owner today\'s CNG and parts sales apart, and what is low', functi
     buyParts([partRow($plenty, '10', '100')]);
     Livewire::test(Home::class)->assertSeeInOrder([__('home.sales'), '৳8,000', __('home.part_sales'), '৳2,600'])->assertSee(__('home.low_stock'))->assertDontSee('Oil filter')->assertSee('Mobil Super');
     buyParts([partRow($this->mobil, '10', '5000')]);
-    Livewire::test(Home::class)->assertDontSee(__('home.low_stock'))->assertDontSee('Mobil Super');
+    Livewire::test(Home::class)->assertDontSee(__('home.low_stock'))->assertDontSeeHtml('id="todo-low"');
 });
 
 it('shows a salesman no sales total', function () {

@@ -45,6 +45,16 @@ return [
         'expense_categories' => 'খরচের ধরন',
         'charge_types' => 'বাড়তি চার্জ',
     ],
+    'home_period' => [
+        'today' => 'আজ',
+        'month' => 'এই মাস',
+        'year' => 'এই বছর',
+    ],
+    'home_before' => [
+        'today' => 'গতকাল',
+        'month' => 'গত মাসের একই কয়দিন',
+        'year' => 'গত বছরের একই সময়',
+    ],
     'date_preset' => [
         'today' => 'আজ',
         'seven_days' => '7 দিন',

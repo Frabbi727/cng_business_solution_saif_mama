@@ -14,44 +14,14 @@
             <x-button variant="plain" class="mt-3" wire:click="checkAgain">{{ __('money.check_again') }}</x-button>
         </section>
     @endif
-    @if ($month)
+    @if ($isOwner)
         <x-home-buttons />
-    @endif
-    @if ($accounts->isNotEmpty())
-        <x-panel :title="__('money.in_hand')">
-            <div class="flex flex-wrap gap-px bg-line">
-                @foreach ($accounts as $account)
-                    <a wire:key="account-{{ $account->id }}" href="{{ route('money.accounts.statement', $account) }}" class="min-w-52 flex-1 bg-white px-4 py-3 hover:bg-brand-pale">
-                        <span class="block text-sm break-words text-mute">{{ $account->name }}</span>
-                        <span class="block text-xl font-semibold whitespace-nowrap tabular-nums">{{ Money::format($account->balance()) }}</span>
-                    </a>
-                @endforeach
-            </div>
-        </x-panel>
-    @endif
-    @if ($day)
-        <x-panel :title="__('home.today')">
-            <dl class="grid grid-cols-2 gap-x-6 gap-y-4 px-4 py-3 sm:grid-cols-3 lg:grid-cols-6">
-                <x-figure :label="__('home.sales')" :value="Money::format($day['sales'])" />
-                <x-figure :label="__('home.part_sales')" :value="Money::format($day['part_sales'])" />
-                <x-figure :label="__('home.money_in')" :value="Money::format($day['in'])" tone="good" />
-                <x-figure :label="__('home.money_out')" :value="Money::format($day['out'])" tone="bad" />
-                <x-figure :label="__('people.total_baki')" :value="Money::format($baki)" />
-                <x-figure :label="__('home.dena')" :value="Money::format($dena)" />
-            </dl>
-        </x-panel>
-    @endif
-    @if ($month)
-        <x-panel :title="__('home.this_month')">
-            <x-slot:actions><a href="{{ route('reports.profit') }}" class="text-sm font-medium text-brand-dark hover:underline">{{ __('home.see_profit') }}</a></x-slot:actions>
-            <dl class="flex flex-wrap gap-x-12 gap-y-3 px-4 py-3">
-                <x-figure :label="__('home.month_profit')" :value="Money::format($month['profit'])" :tone="str_starts_with($month['profit'], '-') ? 'bad' : 'good'" />
-                <x-figure :label="__('home.daily_cost')" :value="Money::format($month['daily_cost'])" />
-            </dl>
-        </x-panel>
+        <x-home-right-now :$accounts :$inHand :$baki :$dena />
+        <x-home-to-do :counts="['kisti' => $toCollectCount, 'low' => $lowCount, 'missing' => $missing->count(), 'below' => $belowCost->count() + $partsBelowCost->count()]" />
+        <x-home-summary :$summary />
     @endif
     @if ($toCollect)
-        <x-panel :title="__('home.kisti_to_collect')">
+        <x-panel :title="__('home.kisti_to_collect')" id="todo-kisti" class="scroll-mt-18">
             @if ($toCollectCount > count($toCollect))<x-slot:actions><a href="{{ route('cng.contracts', ['status' => 'overdue']) }}" class="text-sm font-medium text-brand-dark hover:underline">{{ __('home.see_all', ['count' => $toCollectCount]) }}</a></x-slot:actions> @endif
             <x-list-table>
                 <x-slot:head>
@@ -84,7 +54,7 @@
     @endif
     @php($notices = array_filter([
         'missing' => $missing->isEmpty() ? null : [__('expenses.not_entered'), route('expenses.monthly'), __('menu.expenses_monthly'), $missing->map(fn ($item) => [$item->name, null, Money::format($item->amount)])],
-        'low' => $lowStock->isEmpty() ? null : [__('home.low_stock'), route('parts.stock', ['show' => 'low']), __('menu.parts_stock'), $lowStock->map(fn ($part) => [$part->fullName(), route('parts.stock.show', $part), App\Support\Quantity::format($part->qty_on_hand).' '.$part->unit->name])],
+        'low' => $lowStock->isEmpty() ? null : [__('home.low_stock'), route('parts.buy'), __('menu.parts_buy'), $lowStock->map(fn ($part) => [$part->fullName(), route('parts.stock.show', $part), App\Support\Quantity::format($part->qty_on_hand).' '.$part->unit->name])],
         'below' => $belowCost->isEmpty() && $partsBelowCost->isEmpty() ? null : [__('home.below_cost'), null, null, collect([
             ...$partsBelowCost->map(fn ($sale) => [$sale->sale_no.', '.$sale->buyerName(), route('parts.sales.show', $sale), Money::format($sale->total)]),
             ...$belowCost->map(fn ($contract) => [$contract->contract_no.', '.$contract->customer->name, route('cng.contracts.show', $contract), Money::format($contract->netPrice())]),
@@ -93,7 +63,7 @@
     @if ($notices)
         <div class="grid items-start gap-4 lg:grid-cols-2">
             @foreach ($notices as $key => [$title, $address, $link, $rows])
-                <x-panel :$title wire:key="notice-{{ $key }}">
+                <x-panel :$title id="todo-{{ $key }}" class="scroll-mt-18" wire:key="notice-{{ $key }}">
                     @if ($address)<x-slot:actions><a href="{{ $address }}" class="text-sm font-medium text-brand-dark hover:underline">{{ $link }}</a></x-slot:actions> @endif
                     <table class="w-full"><tbody class="divide-y divide-line">
                         @foreach ($rows as [$name, $page, $value])
@@ -104,7 +74,7 @@
             @endforeach
         </div>
     @endif
-    @unless ($month)
+    @unless ($isOwner)
         <x-card :title="$pages->isEmpty() ? null : __('common.shortcuts')">
             @if ($pages->isEmpty())
                 <x-empty>{{ __('common.nothing_yet') }}</x-empty>
