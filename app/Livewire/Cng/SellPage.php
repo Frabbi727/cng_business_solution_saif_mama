@@ -3,6 +3,7 @@
 namespace App\Livewire\Cng;
 
 use App\Actions\Cng\SellCng;
+use App\Enums\InterestMode;
 use App\Enums\PaymentPurpose;
 use App\Enums\UnitStatus;
 use App\Exceptions\BelowCostException;
@@ -12,10 +13,12 @@ use App\Livewire\Concerns\SavesOnce;
 use App\Models\CngUnit;
 use App\Models\Contract;
 use App\Models\Customer;
+use App\Models\MoneyAccount;
 use App\Models\ShopSetting;
 use App\Services\DayCloseService;
 use App\Services\LedgerService;
 use App\Services\UnitCostBreakdown;
+use App\Support\KistiSchedule;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -35,7 +38,7 @@ class SellPage extends Component
         $this->form = [
             'date' => today()->toDateString(), 'cng_unit_id' => is_string($unit) && ctype_digit($unit) ? $unit : '', 'customer_id' => '', 'new_customer' => null,
             'sale_price' => '', 'discount_type' => '', 'discount_value' => '', 'down_payment' => '', 'lines' => $this->firstLine(),
-            'months' => '12', 'interest_rate' => ShopSetting::current()->interest_rate, 'interest_total' => '', 'first_due_date' => '', 'note' => '',
+            'months' => '12', 'interest_by' => app(SellCng::class)->rateMode() === InterestMode::Manual ? 'taka' : 'rate', 'interest_rate' => ShopSetting::current()->interest_rate, 'interest_total' => '', 'first_due_date' => '', 'note' => '',
         ];
         $this->firstKistiNextMonth();
     }
@@ -66,26 +69,65 @@ class SellPage extends Component
             }
         } while (! isset($data));
 
-        $unit = CngUnit::query()->with(['brand', 'cngModel', 'color'])->findOrFail($data['cng_unit_id']);
-        $words = [
-            'cng' => $unit->name().', '.$unit->chassis_no,
-            'customer' => $data['new_customer']['name'] ?? Customer::query()->whereKey($data['customer_id'])->value('name'),
-            'price' => Money::format(Money::sub($data['sale_price'], $data['discount_amount'])),
-            'down' => Money::format($data['down_payment']),
-            'baki' => Money::format(Money::add($data['principal'], $data['interest_total'])),
-            'interest' => Money::format($data['interest_total']),
-            'months' => $data['tenure_months'],
-        ];
-
         if (Gate::allows('owner') && app(DayCloseService::class)->isClosed($data['date'])) {
             array_unshift($warnings, __('money.missed_before_count'));
         }
 
-        $this->askToConfirm(
-            implode(' ', [...$warnings, $data['tenure_months'] === 0 ? __('cng.confirm_cash_sale', $words) : __('cng.confirm_kisti_sale', $words)]),
-            'store',
-            [$requestId, $form, $acceptBelowCost, $acceptSamePhone],
-        );
+        $this->askToReview($this->reviewOf($data, $warnings), 'store', [$requestId, $form, $acceptBelowCost, $acceptSamePhone]);
+    }
+
+    /**
+     * The whole sale in rows, from the same figures that are saved.
+     *
+     * @param  array<string, mixed>  $sale  from SellCng::check()
+     * @param  list<string>  $warnings
+     * @return array<string, mixed> for askToReview()
+     */
+    private function reviewOf(array $sale, array $warnings): array
+    {
+        $unit = CngUnit::query()->with(['brand', 'cngModel', 'color'])->findOrFail($sale['cng_unit_id']);
+        $customer = $sale['new_customer'] ?? Customer::query()->findOrFail($sale['customer_id'])->only(['name', 'phone']);
+        $accounts = MoneyAccount::query()->findMany(array_column($sale['lines'], 'money_account_id'))->pluck('name', 'id');
+        $sum = fn (string $label, string $amount, string $tone = '', ?string $detail = null, ?string $part = null): array => ['label' => $label, 'value' => ($tone === 'less' ? '−' : '').Money::format($amount), 'tone' => $tone, 'detail' => $detail, 'part' => $part];
+
+        $received = array_map(fn (array $line): array => $sum(__('cng.down_payment').': '.$accounts[$line['money_account_id']], $line['amount'], part: 'received'), $sale['lines']);
+        $due = [];
+
+        if ($sale['tenure_months'] > 0) {
+            $total = Money::add($sale['principal'], $sale['interest_total']);
+            $rows = KistiSchedule::build($total, $sale['tenure_months'], $sale['first_due_date']);
+            $due = [
+                $sum(__('cng.principal'), $sale['principal'], part: 'principal'),
+                $sum(__('cng.interest'), $sale['interest_total'], detail: $this->interestInWords($sale), part: 'interest'),
+                $sum(__('cng.due_after_sale'), $total, 'due'),
+                $sum(__('cng.monthly_kisti'), $rows[0]['amount'], 'result', $this->kistiInWords($total, $rows)),
+            ];
+        }
+
+        return [
+            'title' => __('parts.check_sale'),
+            'warnings' => $warnings,
+            'facts' => array_values(array_filter([
+                ['label' => __('people.customer'), 'value' => $customer['name']],
+                ['label' => __('people.phone'), 'value' => $customer['phone']],
+                ['label' => __('money.date'), 'value' => $sale['date']->format('d/m/Y')],
+                $due === [] ? null : ['label' => __('cng.first_kisti'), 'value' => $sale['first_due_date']->format('d/m/Y')],
+                $sale['note'] === null ? null : ['label' => __('money.note'), 'value' => $sale['note']],
+            ])),
+            'items' => [[
+                'name' => $unit->name(),
+                'detail' => $unit->chassis_no.' / '.$unit->engine_no,
+                'discount' => Money::isZero($sale['discount_amount']) ? null : '−'.Money::format($sale['discount_amount']),
+                'total' => Money::format($sale['sale_price']),
+            ]],
+            'bar' => $due === [] ? [] : ['received' => $sale['down_payment'], 'principal' => $sale['principal'], 'interest' => $sale['interest_total']],
+            'sums' => [
+                $sum(__('cng.net_price'), Money::sub($sale['sale_price'], $sale['discount_amount']), 'total'),
+                ...($received === [] ? [$sum(__('cng.down_payment'), '0', part: 'received')] : $received),
+                ...$due,
+            ],
+            'confirm' => __('parts.confirm_sale_button'),
+        ];
     }
 
     /**

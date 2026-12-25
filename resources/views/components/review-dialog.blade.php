@@ -27,16 +27,18 @@
                         </li>
                     @endforeach
                 </ul>
+                @if ($review['bar'] ?? [])<x-money-bar :parts="$review['bar']" />@endif
                 <dl class="flex flex-col gap-1">
                     @foreach ($review['sums'] as $sum)
                         <div @class([
                             'flex items-baseline justify-between gap-4',
                             'border-b border-line pb-2 text-lg font-bold' => $sum['tone'] === 'total',
                             'text-brand-dark' => $sum['tone'] === 'less',
-                            '-mx-2 rounded-md px-2 py-1.5 font-semibold' => in_array($sum['tone'], ['due', 'change'], true),
+                            '-mx-2 rounded-md px-2 py-1.5 font-semibold' => in_array($sum['tone'], ['due', 'change', 'result'], true),
                             'bg-act-pay/10 text-act-pay' => $sum['tone'] === 'due',
                             'bg-sun text-sun-ink' => $sum['tone'] === 'change',
-                        ])><dt class="min-w-0 break-words">{{ $sum['label'] }}</dt><dd class="whitespace-nowrap tabular-nums">{{ $sum['value'] }}</dd></div>
+                            'bg-brand-pale text-brand-dark' => $sum['tone'] === 'result',
+                        ])><dt class="min-w-0 break-words">@if ($sum['part'] ?? null)<x-money-part :part="$sum['part']" />@endif{{ $sum['label'] }}@if ($sum['detail'] ?? null)<span class="block text-sm font-normal tabular-nums">{{ $sum['detail'] }}</span>@endif</dt><dd class="whitespace-nowrap tabular-nums">{{ $sum['value'] }}</dd></div>
                     @endforeach
                 </dl>
             </div>

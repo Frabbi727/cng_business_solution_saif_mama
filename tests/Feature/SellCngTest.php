@@ -145,7 +145,7 @@ it('asks the owner before a sale below cost', function () {
     expect(fn () => sellCng($this->unit, ['sale_price' => '449999'], acceptBelowCost: false))->toThrow(BelowCostException::class);
 
     $page = Livewire::test(SellPage::class)->set('form', saleForm($this->unit, ['sale_price' => '440000']))->call('save');
-    expect($page->get('confirmMessage'))->toContain(__('cng.below_cost_by', ['amount' => '৳10,000']));
+    expect($page->get('confirmReview')['warnings'])->toBe([__('cng.below_cost_by', ['amount' => '৳10,000'])]);
     $page->confirmNow()->assertHasNoErrors()->assertRedirect(route('cng.contracts.show', Contract::sole()));
     expect(Contract::sole()->isBelowCost())->toBeTrue();
 });
@@ -179,7 +179,7 @@ it('asks when the phone of the new customer is already there', function () {
     $new = ['name' => 'Karim', 'phone' => '01811000002', 'nid' => '9999999999', 'address' => '', 'guarantor_name' => '', 'guarantor_phone' => ''];
     $page = Livewire::test(SellPage::class)->set('form', saleForm($this->unit, ['customer_id' => '', 'new_customer' => $new]))->call('save');
 
-    expect($page->get('confirmMessage'))->toContain('Rahim');
+    expect($page->get('confirmReview')['warnings'][0])->toContain('Rahim');
     $page->confirmNow()->assertHasNoErrors();
     expect(Contract::count())->toBe(1);
 });

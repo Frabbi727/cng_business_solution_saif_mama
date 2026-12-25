@@ -82,7 +82,7 @@
                     </dl>
                     @if ($isAvailable && $costs['extras'] === [])<p class="mt-2 rounded-md bg-sun px-3 py-2 text-sm text-sun-ink">{{ __('cng.no_extra_costs') }}</p>@endif
                     @if ($costs['before'] !== [])
-                        <details class="mt-2">
+                        <details class="mt-2" wire:ignore.self>
                             <summary class="py-1 text-sm font-medium text-mute">{{ __('cng.before_return') }}</summary>
                             <dl class="text-sm text-mute">
                                 @foreach ($costs['before'] as $group)<x-sheet-line :label="$group['label']" :value="$group['total']" />@endforeach
@@ -106,10 +106,6 @@
                 @if ($terms['down_payment'] !== null && ! $isPaidTooMuch)
                     <dl class="mt-3 border-t border-line pt-2">
                         <x-sheet-line :label="__('cng.down_payment')" :value="$terms['down_payment']" :tone="Money::isZero($terms['down_payment']) ? '' : 'good'" />
-                        @if ($hasDue && $total !== null)
-                            <x-sheet-line :label="__('cng.principal')" :value="$terms['principal']" />
-                            <x-sheet-line :label="__('cng.interest')" :value="$terms['interest_total']" sign="+" />
-                        @endif
                         <x-sheet-line :label="__('cng.due_after_sale')" :value="$hasDue ? $total ?? $terms['principal'] : '0.00'" :tone="$hasDue ? 'bad' : ''" strong>{{ $isKisti && $kisti !== null ? __('cng.kisti_plan', ['amount' => Money::format($kisti), 'months' => $terms['tenure_months']]) : '' }}</x-sheet-line>
                     </dl>
                 @endif

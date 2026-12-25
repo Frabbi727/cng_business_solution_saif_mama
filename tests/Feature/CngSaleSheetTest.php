@@ -1,8 +1,11 @@
 <?php
 
+use App\Enums\InterestMode;
+use App\Livewire\Cng\EditContractPage;
 use App\Livewire\Cng\SellPage;
 use App\Models\CngUnit;
 use App\Models\Contract;
+use App\Models\ShopSetting;
 use App\Models\Supplier;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -61,4 +64,48 @@ it('says at once that a sold CNG cannot be sold again, and shows no profit for i
         ->set('form', saleForm(CngUnit::find($this->unit->id)))->assertViewHas('costs', fn (array $costs): bool => $costs['profit'] === null)
         ->call('save')->assertHasErrors('form.cng_unit_id');
     expect(Contract::count())->toBe(1);
+});
+
+it('shows how the interest and the instalment are worked out from a rate', function () {
+    ShopSetting::current()->update(['interest_mode' => 'per_year', 'interest_rate' => null]);
+    $page = Livewire::test(SellPage::class)->assertSee(__('cng.plan_needs_price'))
+        ->set('form.sale_price', '500000')->set('form.down_payment', '200000')->assertSee(__('cng.plan_needs_rate'))
+        ->set('form.interest_rate', '10')->set('form.months', '6')
+        ->assertSee(__('cng.interest_per_year_worked', ['principal' => '৳3,00,000', 'rate' => '10', 'months' => 6]))->assertSee('৳15,000')
+        ->assertSee(__('cng.kisti_worked', ['total' => '৳3,15,000', 'months' => 6]))->assertSee('৳52,500');
+
+    $page->set('form.months', '7')->set('form.interest_rate', '12.5')->assertSee('12.5%')->assertViewHas('plan', fn (array $plan): bool => count($plan['rows']) === 7 && $plan['rows'][6]['due_date'] === '2027-07-20');
+
+    ShopSetting::current()->update(['interest_mode' => 'whole_contract']);
+    Livewire::test(SellPage::class)->set('form.sale_price', '500000')->set('form.interest_rate', '10')->assertSee(__('cng.interest_once_worked', ['principal' => '৳5,00,000', 'rate' => '10']))->assertSee('৳5,50,000');
+});
+
+it('uses only the kind of interest that is chosen', function () {
+    $form = saleForm($this->unit, ['interest_rate' => '10', 'interest_total' => '45000']);
+
+    $page = Livewire::test(SellPage::class)->set('form', [...$form, 'interest_by' => 'rate'])->assertViewHas('terms', fn (array $terms): bool => $terms['interest_total'] === '30000.00')
+        ->set('form.interest_by', 'taka')->assertViewHas('terms', fn (array $terms): bool => $terms['interest_total'] === '45000.00')->assertSee(__('cng.interest_typed'))
+        ->set('form.interest_total', '')->assertSee(__('cng.interest_missing'))->call('save')->assertHasErrors('form.interest_total');
+
+    $page->set('form.interest_by', 'rate')->call('save')->confirmNow()->assertHasNoErrors();
+    expect(Contract::sole())->interest_total->toBe('30000.00')->interest_mode->toBe(InterestMode::PerYear);
+
+    Livewire::test(EditContractPage::class, ['contract' => Contract::sole()])->assertSet('form.interest_by', 'rate')->assertSee(__('cng.how_worked_out'));
+});
+
+it('asks for confirmation with the sale in rows, and saves those figures', function () {
+    $page = Livewire::test(SellPage::class)->set('form', [...saleForm($this->unit, ['discount_type' => 'flat', 'discount_value' => '20000', 'interest_total' => '']), 'interest_by' => 'rate'])->call('save');
+    $review = $page->get('confirmReview');
+
+    expect(collect($review['sums'])->pluck('value')->all())->toBe(['৳4,80,000', '৳2,00,000', '৳2,80,000', '৳28,000', '৳3,08,000', '৳25,666'])
+        ->and($review['sums'][5]['detail'])->toBe(__('cng.kisti_worked_last', ['total' => '৳3,08,000', 'months' => 12, 'last' => '৳25,674']));
+
+    $page->confirmNow()->assertHasNoErrors();
+    expect(Contract::sole())->interest_total->toBe('28000.00')->principal->toBe('280000.00')
+        ->and(Contract::sole()->installments->pluck('amount')->unique()->values()->all())->toBe(['25666.00', '25674.00']);
+});
+
+it('shows no interest or instalment when a cash sale is confirmed', function () {
+    $page = Livewire::test(SellPage::class)->set('form', saleForm($this->unit, ['down_payment' => '500000']))->assertDontSee(__('cng.how_worked_out'))->call('save');
+    expect($page->get('confirmReview')['sums'])->toHaveCount(2)->and($page->get('confirmReview')['bar'])->toBe([]);
 });

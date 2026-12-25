@@ -15,7 +15,7 @@ trait ConfirmsActions
     #[Locked]
     public ?string $confirmMessage = null;
 
-    /** @var array{title: string, warnings: list<string>, facts: list<array{label: string, value: string}>, items: list<array{name: string, detail: string, discount: ?string, total: string}>, sums: list<array{label: string, value: string, tone: string}>, confirm: string}|null */
+    /** @var array{title: string, warnings: list<string>, facts: list<array{label: string, value: string}>, items: list<array{name: string, detail: string, discount: ?string, total: string}>, sums: list<array{label: string, value: string, tone: string, detail?: ?string, part?: ?string}>, bar?: array<string, string>, confirm: string}|null */
     #[Locked]
     public ?array $confirmReview = null;
 
@@ -45,7 +45,7 @@ trait ConfirmsActions
     /**
      * Ask with the whole transaction on the screen instead of one sentence.
      *
-     * @param  array{title: string, warnings: list<string>, facts: list<array{label: string, value: string}>, items: list<array{name: string, detail: string, discount: ?string, total: string}>, sums: list<array{label: string, value: string, tone: string}>, confirm: string}  $review
+     * @param  array{title: string, warnings: list<string>, facts: list<array{label: string, value: string}>, items: list<array{name: string, detail: string, discount: ?string, total: string}>, sums: list<array{label: string, value: string, tone: string, detail?: ?string, part?: ?string}>, bar?: array<string, string>, confirm: string}  $review
      * @param  list<mixed>  $arguments
      */
     protected function askToReview(array $review, string $action, array $arguments = []): void
