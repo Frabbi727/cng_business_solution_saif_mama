@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Cng\AddUnitCost;
 use App\Actions\Cng\ChargeLateFee;
 use App\Actions\Cng\CorrectContract;
 use App\Actions\Cng\CorrectContractAdjustment;
@@ -17,7 +16,6 @@ use App\Models\Customer;
 use App\Models\MoneyAccount;
 use App\Models\User;
 use App\Services\AccountsChecker;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -142,7 +140,7 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
                 if ($chance <= 20) {
                     $kind = 'cost';
                     $amount = $between(100, 30000);
-                    $model = app(AddUnitCost::class)->handle((string) Str::uuid(), $units[$u]['model']->id, ['type' => 'other', 'name' => 'x', 'amount' => $taka($amount), 'date' => $today, 'lines' => $line], true);
+                    $model = addUnitCost($units[$u]['model']->id, ['type' => 'other', 'name' => 'x', 'amount' => $taka($amount), 'date' => $today, 'lines' => $line], true);
                     $units[$u]['events'][] = ['kind' => 'cost', 'amount' => $amount, 'deleted' => false, 'model' => $model];
                 } elseif ($chance <= 40 || $s === null) {
                     $kind = 'sale';

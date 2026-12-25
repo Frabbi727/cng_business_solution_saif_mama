@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Cng\AddUnitCosts;
 use App\Actions\Cng\BuyCng;
 use App\Actions\Cng\ContractChange;
 use App\Actions\Cng\SellCng;
@@ -22,6 +23,7 @@ use App\Models\Account;
 use App\Models\Brand;
 use App\Models\CngModel;
 use App\Models\CngUnit;
+use App\Models\CngUnitCost;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
@@ -49,6 +51,7 @@ use App\Support\Money;
 use App\Support\PaymentLines;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -186,6 +189,14 @@ function oldPurchase(array $units, array $data = []): Purchase
 
         return $purchase;
     })->subject;
+}
+
+/** @param array<string, mixed> $data type, name, amount, date, note, lines */
+function addUnitCost(int $unitId, array $data, bool $acceptBelowZero = false): CngUnitCost
+{
+    $costs = [Arr::only($data, ['type', 'name', 'amount'])];
+
+    return app(AddUnitCosts::class)->handle((string) Str::uuid(), $unitId, [...Arr::except($data, ['type', 'name', 'amount']), 'costs' => $costs], $acceptBelowZero);
 }
 
 /** @param array<string, mixed> $change */

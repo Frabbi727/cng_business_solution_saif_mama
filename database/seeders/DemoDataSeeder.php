@@ -2,7 +2,7 @@
 
 namespace Database\Seeders;
 
-use App\Actions\Cng\AddUnitCost;
+use App\Actions\Cng\AddUnitCosts;
 use App\Actions\Cng\BuyCng;
 use App\Actions\Cng\ChargeLateFee;
 use App\Actions\Cng\RescheduleContract;
@@ -213,7 +213,7 @@ class DemoDataSeeder extends Seeder
 
     private function tradeCng(): void
     {
-        $this->on(86, fn () => app(AddUnitCost::class)->handle($this->id(), $this->units['DEMOCH1']->id, ['type' => 'other', 'name' => 'Registration papers', 'amount' => '8000', 'date' => $this->date(), 'note' => '', 'lines' => $this->lines('cash')]));
+        $this->on(86, fn () => app(AddUnitCosts::class)->handle($this->id(), $this->units['DEMOCH1']->id, ['costs' => [['type' => 'other', 'name' => 'Registration papers', 'amount' => '8000']], 'date' => $this->date(), 'note' => '', 'lines' => $this->lines('cash')]));
 
         // On time, with the next instalment still to come.
         $onTime = $this->on(80, fn (): Contract => $this->sellCng('DEMOCH1', 'Karim Mia', '520000', '220000', 30));

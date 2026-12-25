@@ -1,5 +1,5 @@
-{{-- The boxes of a CNG purchase. Pair with the App\Livewire\Concerns\HasPurchaseForm trait. --}}
-@props(['form', 'suppliers', 'brands', 'models', 'colors', 'accounts', 'totals'])
+{{-- The boxes of a CNG purchase. Carrying and decoration are added on the page of the CNG, so only a purchase saved with them shows them. Pair with the App\Livewire\Concerns\HasPurchaseForm trait. --}}
+@props(['form', 'suppliers', 'brands', 'models', 'colors', 'accounts', 'totals', 'hasCosts' => false])
 @use('App\Support\Money')
 @php($units = array_values(array_filter((array) ($form['units'] ?? []), 'is_array')))
 <div class="grid gap-4 sm:grid-cols-3">
@@ -19,16 +19,22 @@
             <x-field :name="'form.units.'.$index.'.chassis_no'" :label="__('cng.chassis_no')" maxlength="60" autocomplete="off" autocapitalize="characters" />
             <x-field :name="'form.units.'.$index.'.engine_no'" :label="__('cng.engine_no')" maxlength="60" autocomplete="off" autocapitalize="characters" />
         </div>
-        <h3 class="border-t border-line pt-4 font-semibold">{{ __('cng.what_it_costs') }}</h3>
-        <div class="grid gap-4 sm:grid-cols-3">
-            <x-money-field :name="'form.units.'.$index.'.price'" :label="__('cng.price')" wire:model.live.debounce.500ms="form.units.{{ $index }}.price" />
-            <x-money-field :name="'form.units.'.$index.'.carrying'" :label="__('enums.cng_unit_cost_type.carrying')" :hint="__('cng.not_known_yet')" wire:model.live.debounce.500ms="form.units.{{ $index }}.carrying" />
-            <x-money-field :name="'form.units.'.$index.'.decoration'" :label="__('enums.cng_unit_cost_type.decoration')" :hint="__('cng.not_known_yet')" wire:model.live.debounce.500ms="form.units.{{ $index }}.decoration" />
-        </div>
-        <p class="flex flex-wrap items-baseline justify-between gap-x-4 rounded-lg bg-brand-pale px-4 py-3 text-brand-dark" aria-live="polite">
-            <span>{{ __('cng.actual_cost') }}</span>
-            <span class="text-2xl font-bold whitespace-nowrap tabular-nums">{{ Money::format($totals['costs'][$index] ?? '0.00') }}</span>
-        </p>
+        @if ($hasCosts)
+            <h3 class="border-t border-line pt-4 font-semibold">{{ __('cng.what_it_costs') }}</h3>
+            <div class="grid gap-4 sm:grid-cols-3">
+                <x-money-field :name="'form.units.'.$index.'.price'" :label="__('cng.price')" wire:model.live.debounce.500ms="form.units.{{ $index }}.price" />
+                <x-money-field :name="'form.units.'.$index.'.carrying'" :label="__('enums.cng_unit_cost_type.carrying')" :hint="__('cng.not_known_yet')" wire:model.live.debounce.500ms="form.units.{{ $index }}.carrying" />
+                <x-money-field :name="'form.units.'.$index.'.decoration'" :label="__('enums.cng_unit_cost_type.decoration')" :hint="__('cng.not_known_yet')" wire:model.live.debounce.500ms="form.units.{{ $index }}.decoration" />
+            </div>
+            <p class="flex flex-wrap items-baseline justify-between gap-x-4 rounded-lg bg-brand-pale px-4 py-3 text-brand-dark" aria-live="polite">
+                <span>{{ __('cng.actual_cost') }}</span>
+                <span class="text-2xl font-bold whitespace-nowrap tabular-nums">{{ Money::format($totals['costs'][$index] ?? '0.00') }}</span>
+            </p>
+        @else
+            <div class="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">
+                <x-money-field :name="'form.units.'.$index.'.price'" :label="__('cng.price')" :hint="__('cng.costs_come_later')" wire:model.live.debounce.500ms="form.units.{{ $index }}.price" />
+            </div>
+        @endif
         @if (count($units) > 1)
             <button type="button" wire:click="removeUnit({{ $index }})" class="min-h-control self-start font-medium text-act-pay underline">{{ __('cng.remove_unit') }}</button>
         @endif

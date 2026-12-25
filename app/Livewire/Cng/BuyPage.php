@@ -8,7 +8,6 @@ use App\Livewire\Concerns\OwnerOnly;
 use App\Livewire\Concerns\SavesOnce;
 use App\Models\CngUnit;
 use App\Models\Purchase;
-use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Livewire\Component;
@@ -34,7 +33,7 @@ class BuyPage extends Component
         $this->startRequest();
         $this->form = [
             'date' => today()->toDateString(), 'supplier_id' => '', 'invoice_no' => '', 'note' => '',
-            'units' => [['id' => '', 'brand_id' => '', 'model_id' => '', 'color_id' => '', 'chassis_no' => '', 'engine_no' => '', 'price' => '', 'carrying' => '', 'decoration' => '', ...$keptUnit]],
+            'units' => [['id' => '', 'brand_id' => '', 'model_id' => '', 'color_id' => '', 'chassis_no' => '', 'engine_no' => '', 'price' => '', ...$keptUnit]],
             'extra_lines' => $this->firstLine(), 'paid_now' => '', 'paid_lines' => $this->firstLine(),
             ...$kept,
         ];
@@ -44,7 +43,7 @@ class BuyPage extends Component
     {
         $data = $this->withFormErrors(fn (): array => app(BuyCng::class)->validate($this->form));
         $unit = new CngUnit(Arr::except($data['units'][0], 'id'));
-        $about = ['cng' => $unit->name().', '.$unit->chassis_no, 'cost' => Money::format($unit->boughtFor())];
+        $about = ['cng' => $unit->name().', '.$unit->chassis_no];
         $this->askToConfirm($this->purchaseQuestion('cng.confirm_buy', $about, $unit->purchase_price, $data), 'store', [$this->requestId, $this->form, $addsAnother]);
     }
 

@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Cng\AddUnitCost;
 use App\Actions\Cng\CorrectUnitCost;
 use App\Actions\Cng\ReturnCng;
 use App\Livewire\Cng\BuyPage;
@@ -17,7 +16,6 @@ use App\Models\User;
 use App\Services\AccountsChecker;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -26,8 +24,8 @@ beforeEach(function () {
     recordMoney('owner_in', '1000000', ['date' => '2026-12-01']);
     $this->supplier = Supplier::factory()->create(['name' => 'Rahim Motors']);
     $this->filled = fn (array $row = [], array $data = []) => Livewire::test(BuyPage::class)
-        ->set('form', purchaseForm([['id' => '', ...cngRow(['price' => '300000', 'carrying' => '3000', 'decoration' => '5000', ...$row])]], ['supplier_id' => (string) $this->supplier->id, 'invoice_no' => 'A-102', 'note' => 'n', 'paid_now' => '200000', ...$data]));
-    $this->addCost = fn (CngUnit $unit, array $data = []): CngUnitCost => app(AddUnitCost::class)->handle((string) Str::uuid(), $unit->id, ['type' => 'decoration', 'name' => 'Bumper', 'amount' => '500', 'date' => '2026-12-20', 'note' => '', 'lines' => cashLine(), ...$data]);
+        ->set('form', purchaseForm([['id' => '', ...cngRow(['price' => '300000', ...$row])]], ['supplier_id' => (string) $this->supplier->id, 'invoice_no' => 'A-102', 'note' => 'n', 'paid_now' => '200000', ...$data]));
+    $this->addCost = fn (CngUnit $unit, array $data = []): CngUnitCost => addUnitCost($unit->id, ['type' => 'decoration', 'name' => 'Bumper', 'amount' => '500', 'date' => '2026-12-20', 'note' => '', 'lines' => cashLine(), ...$data]);
     // The lines of the cost list must add up to what the CNG cost.
     $this->expectAddsUp = function (CngUnit $unit): void {
         $groups = Livewire::test(UnitPage::class, ['cngUnit' => $unit])->viewData('costs')['groups'];
@@ -41,19 +39,26 @@ beforeEach(function () {
 
 afterEach(fn () => expect(app(AccountsChecker::class)->run())->toBe([]));
 
-it('shows what the CNG really costs while typing', function () {
+it('asks only for the price of the company while buying', function () {
     $page = ($this->filled)();
-    expect(preg_replace('/\s+/', ' ', strip_tags($page->html())))->toContain(__('cng.actual_cost').' ৳3,08,000', __('cng.carrying_and_decoration').'৳8,000', __('cng.will_owe').' ৳1,00,000');
+
+    $page->assertSee(__('cng.costs_come_later'))->assertDontSeeHtml('form.units.0.carrying')->assertDontSeeHtml('form.units.0.decoration')
+        ->assertDontSeeHtml('form.extra_lines.0')->assertDontSee(__('cng.actual_cost'));
+    expect(preg_replace('/\s+/', ' ', strip_tags($page->html())))->toContain(__('cng.will_owe').' ৳1,00,000');
 });
 
-it('asks for the account only when there is something to pay', function () {
-    ($this->filled)(['carrying' => '', 'decoration' => ''])->assertDontSee(__('cng.carrying_and_decoration'))->assertDontSeeHtml('form.extra_lines.0')
-        ->set('form.units.0.decoration', '5000')->assertSeeHtml('form.extra_lines.0');
+it('shows carrying and decoration on a purchase only when it was saved with them', function () {
+    Livewire::test(EditPurchasePage::class, ['purchase' => buyCng([cngRow()])])
+        ->assertDontSeeHtml('form.units.0.carrying')->assertDontSeeHtml('form.units.0.decoration')->assertDontSeeHtml('form.extra_lines.0');
+
+    Livewire::test(EditPurchasePage::class, ['purchase' => buyCng([cngRow(['carrying' => '3000'])])])
+        ->assertSeeHtml('form.units.0.carrying')->assertSeeHtml('form.units.0.decoration')->assertSeeHtml('form.extra_lines.0')->assertSee(__('cng.actual_cost'))
+        ->set('form.units.0.carrying', '')->assertSeeHtml('form.units.0.carrying')->assertDontSeeHtml('form.extra_lines.0');
 });
 
-it('says what is bought, what it costs and what stays owed, then opens the CNG', function () {
+it('says what is bought and what stays owed, then opens the CNG', function () {
     $page = ($this->filled)(['chassis_no' => 'CH-9'])->call('save')->assertHasNoErrors();
-    expect($page->get('confirmMessage'))->toContain('Bajaj RE', 'CH-9', '৳3,08,000', '৳2,00,000', '৳1,00,000', 'Rahim Motors');
+    expect($page->get('confirmMessage'))->toContain('Bajaj RE', 'CH-9', '৳3,00,000', '৳2,00,000', '৳1,00,000', 'Rahim Motors');
 
     $page->confirmNow()->assertHasNoErrors()->assertRedirect(route('cng.stock.show', CngUnit::sole()));
 });
@@ -72,7 +77,7 @@ it('stays for the next CNG of the same supplier', function (bool $isBelowZero) {
     expect(Purchase::count())->toBe(1)
         ->and($form)->toMatchArray(['supplier_id' => (string) $this->supplier->id, 'invoice_no' => 'A-102', 'date' => '2026-12-02', 'note' => '', 'paid_now' => ''])
         ->and($form['units'])->toHaveCount(1)
-        ->and($form['units'][0])->toEqual(['id' => '', 'brand_id' => $row['brand_id'], 'model_id' => $row['model_id'], 'color_id' => '', 'chassis_no' => '', 'engine_no' => '', 'price' => '', 'carrying' => '', 'decoration' => '']);
+        ->and($form['units'][0])->toEqual(['id' => '', 'brand_id' => $row['brand_id'], 'model_id' => $row['model_id'], 'color_id' => '', 'chassis_no' => '', 'engine_no' => '', 'price' => '']);
 
     $page->set('form.units.0.chassis_no', 'N1')->set('form.units.0.engine_no', 'N2')->set('form.units.0.price', '1000')->call('saveAndAddAnother')->confirmNow()->assertHasNoErrors();
     expect(Purchase::count())->toBe(2);
@@ -105,19 +110,41 @@ it('corrects an old purchase with a block for each CNG', function () {
     expect(collect(ActivityLog::query()->latest('id')->firstOrFail()->changes())->firstWhere('old', '৳20')['new'])->toBe('৳50');
 });
 
-it('adds decoration without words, and opens the CNG again', function () {
+it('adds decoration, carrying and another cost with one save, and opens the CNG again', function () {
     $unit = buyCng([cngRow()])->units->sole();
-    Livewire::test(UnitCostPage::class, ['cngUnit' => $unit])->assertSet('form.type', 'decoration')
-        ->set('form.amount', '500')->call('save')->assertHasNoErrors()->assertSee('৳500')->confirmNow()->assertRedirect(route('cng.stock.show', $unit));
+    $page = Livewire::test(UnitCostPage::class, ['cngUnit' => $unit])
+        ->assertCount('form.costs', 1)->assertSet('form.costs.0.type', 'decoration')->assertDontSee(__('cng.remove_cost'))
+        ->set('form.costs.0.amount', '5000')->call('addCost')->assertSet('form.costs.1.type', 'carrying')->set('form.costs.1.amount', '3000')->assertSee('৳8,000')
+        ->call('addCost')->assertSet('form.costs.2.type', 'other')->set('form.costs.2.name', 'Papers')->set('form.costs.2.amount', '200')->call('save')->assertHasNoErrors();
+    expect($page->get('confirmMessage'))->toContain('৳5,000', '৳3,000', 'Papers', '৳200', '৳8,200');
 
-    expect(CngUnitCost::sole()->name)->toBeNull();
-    Livewire::test(EditUnitCostPage::class, ['cngUnitCost' => CngUnitCost::sole()])->assertSet('form.type', 'decoration')->assertSet('form.name', '');
+    $token = $page->get('confirmToken');
+    $page->call('confirmed', $token)->assertRedirect(route('cng.stock.show', $unit))->call('confirmed', $token);
+    expect(CngUnitCost::count())->toBe(3)->and($unit->fresh()->total_cost)->toBe('9200.00');
+    Livewire::test(EditUnitCostPage::class, ['cngUnitCost' => CngUnitCost::query()->orderBy('id')->firstOrFail()])->assertSet('form.type', 'decoration')->assertSet('form.name', '');
 });
 
-it('asks what another cost was for', function () {
+it('asks once when the costs together take an account below zero', function () {
+    $unit = buyCng([cngRow()])->units->sole();
+    $page = Livewire::test(UnitCostPage::class, ['cngUnit' => $unit])
+        ->set('form.costs.0.amount', '600000')->call('addCost')->set('form.costs.1.amount', '600000')->call('save')->confirmNow();
+    expect(CngUnitCost::count())->toBe(0);
+
+    $page->confirmNow()->assertHasNoErrors();
+    expect(CngUnitCost::count())->toBe(2);
+});
+
+it('says next to the box what is wrong with a cost', function () {
     Livewire::test(UnitCostPage::class, ['cngUnit' => buyCng([cngRow()])->units->sole()])
-        ->set('form.type', 'other')->set('form.amount', '500')->call('save')->assertHasErrors('form.name')
-        ->set('form.type', 'paint')->call('save')->assertHasErrors('form.type');
+        ->call('save')->assertHasErrors('form.costs.0.amount')
+        ->set('form.costs.0.type', 'other')->set('form.costs.0.amount', '500')->call('save')->assertHasErrors('form.costs.0.name');
+});
+
+it('takes a cost line away, but never the last one', function () {
+    Livewire::test(UnitCostPage::class, ['cngUnit' => buyCng([cngRow()])->units->sole()])
+        ->set('form.costs.0.amount', '100')->call('addCost')->set('form.costs.1.amount', '200')
+        ->call('removeCost', 0)->assertCount('form.costs', 1)->assertSet('form.costs.0.amount', '200')->assertSet('form.costs.0.type', 'carrying')
+        ->call('removeCost', 0)->assertCount('form.costs', 1);
 });
 
 it('groups what a CNG cost, and the groups add up', function () {

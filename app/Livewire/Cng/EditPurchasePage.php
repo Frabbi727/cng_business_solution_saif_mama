@@ -64,6 +64,7 @@ class EditPurchasePage extends Component
         $purchase = $this->document();
 
         return view('livewire.cng.edit-purchase-page', [
+            'hasCosts' => ! Money::isZero($purchase->extra_cost),
             ...$this->purchaseOptions(), 'purchase' => $purchase, 'accounts' => $this->moneyAccounts($purchase->paymentLines->pluck('money_account_id')),
         ])->title($purchase->entryTitle())->layoutData(['back' => route('cng.stock')]);
     }

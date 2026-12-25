@@ -2,6 +2,9 @@
 
 Status: waiting for the owner's approval. Items marked **[Call]** were decided by the builder, not by the owner.
 
+
+> **Changed after use:** the Buy page asks only for the company's price. Carrying, decoration and other costs are added afterwards with "Add costs" on the page of the CNG. A purchase that was saved with carrying or decoration still shows those boxes when it is corrected. "Add costs" takes one or more lines, each with a kind chosen from a list, with one date, one payment and one save, and each is kept as its own cost that can be corrected alone. Where the text below differs, this note wins.
+
 ## Why
 
 Every CNG costs a different amount to carry and to decorate (bumpers and so on, from about 2,000 to 20,000 taka or more). Some of these costs are known on buying day and some come later. The owner wants to see the actual cost of each CNG, on pages that are standard and easy to understand.

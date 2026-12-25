@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Cng\AddUnitCost;
 use App\Actions\Cng\BuyCng;
 use App\Actions\Cng\CorrectPurchase;
 use App\Actions\Cng\CorrectUnitCost;
@@ -169,7 +168,7 @@ it('can swap the chassis numbers of two CNGs and remove one', function () {
 
 it('adds a cost to a CNG in stock, corrects it and deletes it', function () {
     $unit = buyCng([cngRow()])->units->sole();
-    $page = Livewire::test(UnitCostPage::class, ['cngUnit' => $unit])->set('form.type', 'other')->set('form.name', 'Registration')->set('form.amount', '200')->call('save')->confirmNow()->assertHasNoErrors();
+    $page = Livewire::test(UnitCostPage::class, ['cngUnit' => $unit])->set('form.costs.0.type', 'other')->set('form.costs.0.name', 'Registration')->set('form.costs.0.amount', '200')->call('save')->confirmNow()->assertHasNoErrors();
     $cost = CngUnitCost::sole();
 
     expect($unit->fresh()->total_cost)->toBe('1200.00')->and($this->cash->balance())->toBe('999800.00')->and(balanceOf(AccountCode::CngStock))->toBe('1200.00');
@@ -188,8 +187,8 @@ it('refuses a cost before the purchase, and a purchase after its cost', function
     $unit = $purchase->units->sole();
     $cost = ['type' => 'other', 'name' => 'Repair', 'amount' => '100', 'date' => '2026-12-04', 'lines' => [['money_account_id' => $this->cash->id, 'amount' => '']]];
 
-    expect(fn () => app(AddUnitCost::class)->handle((string) Str::uuid(), $unit->id, $cost))->toThrow(ValidationException::class);
-    app(AddUnitCost::class)->handle((string) Str::uuid(), $unit->id, [...$cost, 'date' => '2026-12-06']);
+    expect(fn () => addUnitCost($unit->id, $cost))->toThrow(ValidationException::class);
+    addUnitCost($unit->id, [...$cost, 'date' => '2026-12-06']);
 
     $form = purchaseForm([[...cngRow(), 'id' => $unit->id]], ['supplier_id' => $purchase->supplier_id, 'date' => '2026-12-07']);
     expect(fn () => correctDocument(CorrectPurchase::class, $purchase, $form))->toThrow(ValidationException::class);
