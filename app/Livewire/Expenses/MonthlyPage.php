@@ -165,7 +165,9 @@ class MonthlyPage extends Component
             'recurring' => RecurringExpense::query()->inMonth($month)->with('staff')->orderBy('day_of_month')->orderBy('id')->get(),
             'others' => RecurringExpense::query()->whereNotIn('id', RecurringExpense::query()->inMonth($month)->select('id'))->with('staff')->orderBy('name')->get(),
             'entered' => $entered,
+            'entering' => $this->enteringId === null ? null : RecurringExpense::query()->find($this->enteringId),
             'dues' => $calculator->dues($entered->pluck('id')->all()),
+            'changing' => $changing,
             'fixedMonths' => Month::options(12, 24, [$changing?->starts_on, $changing?->ends_on]),
             'accounts' => $this->moneyAccounts(),
         ])->title(__('menu.expenses_monthly'));

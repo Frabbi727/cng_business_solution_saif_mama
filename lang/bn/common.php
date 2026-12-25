@@ -3,6 +3,7 @@
 return [
     'save' => 'সেভ করুন',
     'cancel' => 'না',
+    'actions' => 'কাজ',
     'confirm' => 'হ্যাঁ, করুন',
     'confirm_title' => 'নিশ্চিত করুন',
     'welcome' => 'স্বাগতম, :name',

@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Enums\ProductKind;
 use App\Support\BanglaText;
+use App\Support\Digits;
 use App\Support\Money;
 use Database\Factories\PartFactory;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -87,7 +89,7 @@ class Part extends Model
         $this->loadMissing(['category', 'brand', 'unit']);
 
         return array_filter([
-            'name' => $this->name, 'category' => $this->category->name, 'brand' => $this->brand?->name, 'grade' => $this->grade, 'size' => $this->size,
+            'name' => $this->name, 'category' => $this->category->name, 'brand' => $this->brand?->name, 'grade' => $this->grade, 'size' => $this->size, 'code' => $this->code,
             'unit' => $this->unit->name, 'sale_price' => $this->sale_price, 'min_stock' => $this->min_stock, 'is_active' => $this->is_active,
         ], fn (mixed $value): bool => $value !== null);
     }
@@ -115,7 +117,27 @@ class Part extends Model
     }
 
     /**
-     * Every typed word must be in the name, brand, grade or size.
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function ofKind(Builder $query, ProductKind $kind): void
+    {
+        $query->whereHas('category', fn (Builder $category) => $category->ofKind($kind));
+    }
+
+    /**
+     * What can be picked for a new entry: switched on, and not a spare part while the shop sells none.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function offered(Builder $query): void
+    {
+        $query->active()->unless(ShopSetting::current()->sells_spare_parts, fn (Builder $query) => $query->ofKind(ProductKind::Mobil));
+    }
+
+    /**
+     * Every typed word must be in the name, brand, grade, size or code.
      *
      * @param  Builder<static>  $query
      */
@@ -124,7 +146,7 @@ class Part extends Model
     {
         foreach (preg_split('/\s+/u', BanglaText::normalize($typed), flags: PREG_SPLIT_NO_EMPTY) as $word) {
             $like = '%'.addcslashes($word, '%_\\').'%';
-            $query->where(fn (Builder $query) => $query->whereLike('name', $like)->orWhereLike('grade', $like)->orWhereLike('size', $like)
+            $query->where(fn (Builder $query) => $query->whereLike('name', $like)->orWhereLike('grade', $like)->orWhereLike('size', $like)->orWhereLike('code', Digits::western($like))
                 ->orWhereHas('brand', fn (Builder $brand) => $brand->whereLike('name', $like)));
         }
     }

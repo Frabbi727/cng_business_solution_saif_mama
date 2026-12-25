@@ -5,7 +5,7 @@
             <div class="min-w-0">
                 <h2 class="text-2xl font-semibold">{{ $sale->sale_no }}</h2>
                 @if ($sale->customer)
-                    <p class="break-words"><a href="{{ route('people.customers.show', $sale->customer) }}" class="font-medium text-brand-dark underline">{{ $sale->customer->name }}</a>, <a href="tel:{{ $sale->customer->phone }}" class="text-brand-dark underline">{{ $sale->customer->phone }}</a></p>
+                    <p class="break-words"><a href="{{ route('people.customers.show', $sale->customer) }}" class="font-medium text-brand-dark hover:underline">{{ $sale->customer->name }}</a>, <a href="tel:{{ $sale->customer->phone }}" class="text-brand-dark hover:underline">{{ $sale->customer->phone }}</a></p>
                 @else
                     <p>{{ __('parts.walk_in') }}</p>
                 @endif
@@ -23,7 +23,7 @@
             @foreach ($sale->items as $item)
                 <li wire:key="item-{{ $item->id }}" class="flex items-start justify-between gap-4 py-3">
                     <div class="min-w-0">
-                        <a href="{{ route('parts.stock.show', $item->part) }}" class="font-medium break-words text-brand-dark underline">{{ $item->part->fullName() }}</a>
+                        <a href="{{ route('parts.stock.show', $item->part) }}" class="font-medium break-words text-brand-dark hover:underline">{{ $item->part->fullName() }}</a>
                         <p class="text-sm text-mute tabular-nums">{{ App\Support\Quantity::format($item->qty) }} {{ $item->part->unit->name }} × {{ App\Support\Money::format($item->unit_price) }}
                             @unless (App\Support\Money::isZero($item->discount_amount)), {{ __('cng.discount') }} {{ App\Support\Money::format($item->discount_amount) }}@endunless</p>
                     </div>
@@ -39,6 +39,7 @@
             @unless (App\Support\Money::isZero($sums['returned']))<x-amount :label="__('parts.returned')" :value="$sums['returned']" />@endunless
             @unless (App\Support\Money::isZero($sums['refunded']))<x-amount :label="__('parts.given_back')" :value="$sums['refunded']" />@endunless
         </dl>
+        @if ($receivedIn = $sale->linesInWords(App\Enums\PaymentPurpose::Payment))<p class="break-words text-mute">{{ __('parts.paid_at_sale') }}: {{ $receivedIn }}</p>@endif
         @if ($sale->note)<p class="break-words text-mute">{{ __('money.note') }}: {{ $sale->note }}</p>@endif
     </x-card>
     @if ($cost !== null && ! $sale->isCancelled())
@@ -51,7 +52,8 @@
     @endif
     @unless ($sale->isCancelled())
         <div class="flex flex-wrap gap-3">
-            <x-button variant="plain" :href="route('print.part-sales', $sale)">{{ __('common.print') }}</x-button>
+            <x-button :href="route('parts.sell')"><x-icon name="plus" />{{ __('parts.new_sale') }}</x-button>
+            <x-button variant="plain" :href="route('print.part-sales', $sale)"><x-icon name="print" />{{ __('common.print') }}</x-button>
             @unless (App\Support\Money::isZero($sums['due']))
                 <x-button :href="route('money.receive', ['customer' => $sale->customer_id])">{{ __('menu.money_receive') }}</x-button>
                 @can('owner')<x-button variant="plain" wire:click="startMaf">{{ __('enums.adjustment_type.waiver') }}</x-button>@endcan

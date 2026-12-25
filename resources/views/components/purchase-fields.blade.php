@@ -21,7 +21,7 @@
             @endif
         </div>
         @if (count($units) > 1)
-            <button type="button" wire:click="removeUnit({{ $index }})" class="min-h-11 self-start font-medium text-act-pay underline">{{ __('cng.remove_unit') }}</button>
+            <button type="button" wire:click="removeUnit({{ $index }})" class="min-h-control self-start font-medium text-act-pay underline">{{ __('cng.remove_unit') }}</button>
         @endif
     </fieldset>
 @endforeach

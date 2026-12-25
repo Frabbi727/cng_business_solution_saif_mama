@@ -6,6 +6,7 @@ use App\Actions\People\SaveSupplier;
 use App\Livewire\Concerns\ConfirmsActions;
 use App\Livewire\Concerns\MapsFormErrors;
 use App\Livewire\Concerns\OwnerOnly;
+use App\Livewire\Concerns\UsesFormDialog;
 use App\Models\Supplier;
 use App\Services\LedgerService;
 use Illuminate\Contracts\View\View;
@@ -15,7 +16,7 @@ use Livewire\WithPagination;
 
 class SuppliersPage extends Component
 {
-    use ConfirmsActions, MapsFormErrors, OwnerOnly, WithPagination;
+    use ConfirmsActions, MapsFormErrors, OwnerOnly, UsesFormDialog, WithPagination;
 
     #[Url]
     public string $search = '';
@@ -40,7 +41,7 @@ class SuppliersPage extends Component
     protected function store(array $form): void
     {
         $this->withFormErrors(fn (): Supplier => app(SaveSupplier::class)->handle($form));
-        $this->reset('form');
+        $this->closeForm();
         $this->notify(__('settings.saved'));
     }
 

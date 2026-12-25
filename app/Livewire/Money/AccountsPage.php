@@ -8,6 +8,7 @@ use App\Enums\MoneyAccountType;
 use App\Livewire\Concerns\ConfirmsActions;
 use App\Livewire\Concerns\MapsFormErrors;
 use App\Livewire\Concerns\OwnerOnly;
+use App\Livewire\Concerns\UsesFormDialog;
 use App\Models\MoneyAccount;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
@@ -16,7 +17,7 @@ use Livewire\Component;
 
 class AccountsPage extends Component
 {
-    use ConfirmsActions, MapsFormErrors, OwnerOnly;
+    use ConfirmsActions, MapsFormErrors, OwnerOnly, UsesFormDialog;
 
     private const EMPTY_FORM = ['name' => '', 'type' => 'bank', 'bank_name' => '', 'branch' => '', 'account_number' => ''];
 
@@ -29,17 +30,17 @@ class AccountsPage extends Component
     public function edit(int $id): void
     {
         $account = MoneyAccount::query()->findOrFail($id);
-        $this->stop();
+        $this->closeForm();
+        $this->openForm();
         $this->editingId = $id;
         $this->form = [...$account->only(['name', 'bank_name', 'branch', 'account_number']), 'type' => $account->type->value];
     }
 
-    public function stop(): void
+    public function closeForm(): void
     {
         $this->cancelConfirmation();
         $this->resetErrorBag();
-        $this->editingId = null;
-        $this->form = self::EMPTY_FORM;
+        $this->reset('isFormOpen', 'editingId', 'form');
     }
 
     public function save(): void
@@ -58,7 +59,7 @@ class AccountsPage extends Component
     protected function store(array $form, ?int $id): void
     {
         $this->withFormErrors(fn (): MoneyAccount => app(SaveMoneyAccount::class)->handle($form, $id));
-        $this->stop();
+        $this->closeForm();
         $this->notify(__('settings.saved'));
     }
 

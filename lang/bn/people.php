@@ -22,6 +22,7 @@ return [
     'add_supplier' => 'নতুন সাপ্লায়ার',
     'change_supplier' => 'সাপ্লায়ারের তথ্য বদলান',
     'baki' => 'বাকি',
+    'balance' => 'হিসাব',
     'total_baki' => 'মোট বাকি',
     'dena' => 'দেনা',
     'advance' => 'অগ্রিম দেওয়া',

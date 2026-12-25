@@ -21,7 +21,7 @@ class ActivityLog extends Model
     public const UPDATED_AT = null;
 
     /** Fields that hold an enum value, and the texts that name it. */
-    private const ENUM_FIELDS = ['role' => 'user_role', 'interest_mode' => 'interest_mode', 'used_for' => 'brand_use', 'division' => 'division'];
+    private const ENUM_FIELDS = ['role' => 'user_role', 'interest_mode' => 'interest_mode', 'used_for' => 'brand_use', 'kind' => 'product_kind', 'division' => 'division'];
 
     private const MONEY_FIELDS = ['amount', 'fee', 'goods_total', 'extra_cost', 'sale_price', 'down_payment', 'interest_total', 'received', 'agreed_value', 'refund', 'total', 'paid_now', 'advance_used'];
 

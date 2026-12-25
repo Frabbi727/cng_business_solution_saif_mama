@@ -38,7 +38,7 @@ trait HasPaymentLines
     }
 
     /**
-     * @param  list<array{money_account_id: int, amount: string}>  $lines
+     * @param  list<array{money_account_id: int, amount: string, note?: string}>  $lines
      */
     public function setLines(PaymentPurpose $purpose, array $lines): void
     {
@@ -70,13 +70,13 @@ trait HasPaymentLines
     }
 
     /**
-     * Such as "Cash ৳600, City Bank ৳300". Null when no money moved.
+     * Such as "Cash ৳600, bKash ৳300 (TrxID 9X1)". Null when no money moved.
      */
     public function linesInWords(PaymentPurpose $purpose): ?string
     {
         $this->loadMissing('paymentLines.moneyAccount');
 
         return $this->linesFor($purpose)
-            ->map(fn (PaymentLine $line): string => $line->moneyAccount->name.' '.Money::format($line->amount))->join(', ') ?: null;
+            ->map(fn (PaymentLine $line): string => $line->moneyAccount->name.' '.Money::format($line->amount).($line->note === null ? '' : " ({$line->note})"))->join(', ') ?: null;
     }
 }

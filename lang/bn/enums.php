@@ -28,6 +28,14 @@ return [
         'parts' => 'শুধু পার্টস',
         'both' => 'CNG ও পার্টস',
     ],
+    'product_kind' => [
+        'mobil' => 'মবিল (তেল ও তরল)',
+        'spare' => 'স্পেয়ার পার্টস',
+    ],
+    'product_kind_short' => [
+        'mobil' => 'মবিল',
+        'spare' => 'পার্টস',
+    ],
     'list_type' => [
         'brands' => 'ব্র্যান্ড',
         'cng_models' => 'CNG মডেল',
@@ -46,12 +54,13 @@ return [
         'all' => 'সব',
     ],
     'item_type' => [
+        'held_cart' => 'তুলে রাখা কার্ট',
         'brand' => 'ব্র্যান্ড',
         'cng_color' => 'CNG রং',
         'cng_model' => 'CNG মডেল',
         'expense_category' => 'খরচের ধরন',
         'part' => 'মাল',
-        'part_sale' => 'পার্টসের বিল',
+        'part_sale' => 'বিক্রির বিল',
         'part_sale_waiver' => 'পার্টসের মাফ',
         'part_return' => 'পার্টস ফেরত',
         'part_adjustment' => 'স্টক গণনা বা নষ্ট',

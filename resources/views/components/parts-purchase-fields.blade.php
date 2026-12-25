@@ -17,7 +17,7 @@
         @php($qty = App\Support\Quantity::parse(App\Support\Typed::text($item['qty'] ?? null)))
         @php($total = App\Support\Money::parse(App\Support\Typed::text($item['total'] ?? null)))
         <div class="flex items-center justify-between gap-4">
-            <button type="button" wire:click="removeItem({{ $index }})" class="min-h-11 font-medium text-act-pay underline">{{ __('parts.remove_item') }}</button>
+            <button type="button" wire:click="removeItem({{ $index }})" class="min-h-control font-medium text-act-pay underline">{{ __('parts.remove_item') }}</button>
             @if ($qty && $total)<p class="text-mute tabular-nums">{{ __('parts.each', ['amount' => App\Support\Money::format(App\Support\Money::share($total, '1', $qty))]) }}</p>@endif
         </div>
         @error('form.items.'.$index.'.part_id') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror

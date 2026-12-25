@@ -11,7 +11,7 @@
         <x-field name="unitSearch" type="search" :label="__('cng.search')" wire:model.live.debounce.300ms="unitSearch" />
         <ul class="divide-y divide-line">
             @forelse ($units as $choice)
-                <li wire:key="unit-{{ $choice->id }}"><button type="button" wire:click="chooseUnit({{ $choice->id }})" class="min-h-11 w-full py-2 text-left hover:bg-brand-pale"><span class="font-medium">{{ $choice->name() }}</span><span class="block text-sm break-words text-mute">{{ $choice->chassis_no }} / {{ $choice->engine_no }}</span></button></li>
+                <li wire:key="unit-{{ $choice->id }}"><button type="button" wire:click="chooseUnit({{ $choice->id }})" class="min-h-control w-full py-2 text-left hover:bg-brand-pale"><span class="font-medium">{{ $choice->name() }}</span><span class="block text-sm break-words text-mute">{{ $choice->chassis_no }} / {{ $choice->engine_no }}</span></button></li>
             @empty
                 <li class="py-3 text-mute">{{ __('cng.none_in_stock') }}</li>
             @endforelse

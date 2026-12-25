@@ -58,7 +58,7 @@
                     @php($contract = $contracts[$id])
                     <li wire:key="collect-{{ $id }}" class="flex flex-wrap items-center justify-between gap-3 py-3">
                         <div class="min-w-0">
-                            <a href="{{ route('cng.contracts.show', $contract) }}" class="font-medium break-words text-brand-dark underline">{{ $contract->customer->name }}, {{ $contract->contract_no }}</a>
+                            <a href="{{ route('cng.contracts.show', $contract) }}" class="font-medium break-words text-brand-dark hover:underline">{{ $contract->customer->name }}, {{ $contract->contract_no }}</a>
                             @unless (App\Support\Money::isZero($row['overdue']))<p class="text-act-pay">{{ __('cng.overdue') }} <span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($row['overdue']) }}</span>, {{ Carbon\CarbonImmutable::parse($row['since'])->format('d/m/Y') }}</p>@endunless
                             @unless (App\Support\Money::isZero($row['today']))<p>{{ __('cng.due_today') }} <span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($row['today']) }}</span></p>@endunless
                         </div>
@@ -86,7 +86,7 @@
         <x-card :title="__('home.low_stock')">
             <ul class="divide-y divide-line">
                 @foreach ($lowStock as $part)
-                    <li wire:key="low-{{ $part->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('parts.stock.show', $part) }}" class="min-w-0 break-words text-brand-dark underline">{{ $part->fullName() }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Quantity::format($part->qty_on_hand) }} {{ $part->unit->name }}</span></li>
+                    <li wire:key="low-{{ $part->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('parts.stock.show', $part) }}" class="min-w-0 break-words text-brand-dark hover:underline">{{ $part->fullName() }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Quantity::format($part->qty_on_hand) }} {{ $part->unit->name }}</span></li>
                 @endforeach
             </ul>
             <x-button variant="plain" class="mt-3" :href="route('parts.stock')">{{ __('menu.parts_stock') }}</x-button>
@@ -96,10 +96,10 @@
         <x-card :title="__('home.below_cost')">
             <ul class="divide-y divide-line">
                 @foreach ($belowCost as $contract)
-                    <li wire:key="below-{{ $contract->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('cng.contracts.show', $contract) }}" class="min-w-0 break-words text-brand-dark underline">{{ $contract->contract_no }}, {{ $contract->customer->name }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($contract->netPrice()) }}</span></li>
+                    <li wire:key="below-{{ $contract->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('cng.contracts.show', $contract) }}" class="min-w-0 break-words text-brand-dark hover:underline">{{ $contract->contract_no }}, {{ $contract->customer->name }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($contract->netPrice()) }}</span></li>
                 @endforeach
                 @foreach ($partsBelowCost as $sale)
-                    <li wire:key="parts-below-{{ $sale->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('parts.sales.show', $sale) }}" class="min-w-0 break-words text-brand-dark underline">{{ $sale->sale_no }}, {{ $sale->buyerName() }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($sale->total) }}</span></li>
+                    <li wire:key="parts-below-{{ $sale->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('parts.sales.show', $sale) }}" class="min-w-0 break-words text-brand-dark hover:underline">{{ $sale->sale_no }}, {{ $sale->buyerName() }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($sale->total) }}</span></li>
                 @endforeach
             </ul>
         </x-card>

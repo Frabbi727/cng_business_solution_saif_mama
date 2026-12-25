@@ -3,7 +3,7 @@
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
                 <h2 @class(['text-2xl font-semibold break-words', 'line-through' => ! $staff->is_active])>{{ $staff->name }}</h2>
-                @if ($staff->phone)<p><a href="tel:{{ $staff->phone }}" class="font-medium text-brand-dark underline">{{ $staff->phone }}</a></p>@endif
+                @if ($staff->phone)<p><a href="tel:{{ $staff->phone }}" class="font-medium text-brand-dark hover:underline">{{ $staff->phone }}</a></p>@endif
             </div>
             <dl><x-amount :label="__('expenses.open_advance')" :value="$open" class="text-2xl" /></dl>
         </div>

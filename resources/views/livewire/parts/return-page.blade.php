@@ -35,7 +35,7 @@
                 @foreach ($returns as $return)
                     <li wire:key="return-{{ $return->id }}" class="flex items-center justify-between gap-4 py-3">
                         <div class="min-w-0">
-                            <a href="{{ $return->correctionUrl() }}" class="font-medium break-words text-brand-dark underline">{{ $return->partSale ? $return->partSale->sale_no.', '.$return->partSale->buyerName() : __('parts.sold_before_app') }}</a>
+                            <a href="{{ $return->correctionUrl() }}" class="font-medium break-words text-brand-dark hover:underline">{{ $return->partSale ? $return->partSale->sale_no.', '.$return->partSale->buyerName() : __('parts.sold_before_app') }}</a>
                             <p class="text-sm break-words text-mute">{{ $return->date->format('d/m/Y') }}, {{ $return->items->map(fn ($item) => $item->describe())->join('; ') }}</p>
                         </div>
                         <p class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($return->value) }}</p>

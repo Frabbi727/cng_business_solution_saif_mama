@@ -12,7 +12,6 @@ use App\Models\ActivityLog;
 use App\Models\Brand;
 use App\Models\Part;
 use App\Models\PartCategory;
-use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
@@ -23,17 +22,6 @@ use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
 beforeEach(fn () => $this->actingAs(User::factory()->owner()->create()));
-
-/** @param array<string, mixed> $change */
-function partForm(array $change = []): array
-{
-    return [...[
-        'name' => 'Super 4T', 'category_id' => (string) PartCategory::query()->firstOrCreate(['name' => 'Mobil'], ['is_active' => true])->id,
-        'brand_id' => (string) Brand::query()->firstOrCreate(['name' => 'Mobil One'], ['used_for' => 'parts', 'is_active' => true])->id,
-        'unit_id' => (string) Unit::query()->firstOrCreate(['name' => 'Bottle'], ['is_active' => true])->id,
-        'grade' => '20W50', 'size' => '1 L', 'sale_price' => '650', 'min_stock' => '5',
-    ], ...$change];
-}
 
 it('adds a product with clean values and logs names instead of ids', function () {
     $part = app(SavePart::class)->handle(partForm(['name' => '  Super   4T ', 'sale_price' => '৬৫০', 'min_stock' => '১.৫']));
@@ -141,3 +129,24 @@ it('shows a salesman price and quantity but no cost and no edit', function () {
         ->and(fn () => app(DeletePart::class)->handle($part->id))->toThrow(AuthorizationException::class)
         ->and(fn () => app(SetPartActive::class)->handle($part->id, false))->toThrow(AuthorizationException::class);
 });
+
+it('takes an optional product code that belongs to one product only', function () {
+    $part = app(SavePart::class)->handle(partForm(['code' => ' ab-৮৯০ ']));
+    app(SavePart::class)->handle(partForm(['size' => '4 L', 'code' => '']));
+    app(SavePart::class)->handle(partForm(['size' => '5 L']));
+
+    expect($part->fresh()->code)->toBe('ab-890')->and(Part::query()->whereNull('code')->count())->toBe(2)
+        ->and(ActivityLog::query()->oldest('id')->first()->new_values)->toMatchArray(['code' => 'ab-890'])
+        ->and(Part::query()->search('AB-890')->sole()->id)->toBe($part->id)
+        ->and(Part::query()->search('AB-৮৯০')->sole()->id)->toBe($part->id);
+
+    Livewire::test(StockPage::class)->set('form', partForm(['size' => '20 L', 'code' => 'AB-890']))->call('save')->confirmNow()
+        ->assertHasErrors('form.code')->assertHasNoErrors('form.name');
+    Livewire::test(PartPage::class, ['part' => $part])->call('edit')->assertSet('form.code', 'ab-890')
+        ->set('form.code', 'X1')->call('save')->confirmNow()->assertHasNoErrors()->assertSee('X1');
+    expect(ActivityLog::latest('id')->first())->old_values->toBe(['code' => 'ab-890'])->new_values->toBe(['code' => 'X1']);
+});
+
+it('refuses a code that is too long or has a star, which stands for a quantity', function (string $code) {
+    Livewire::test(StockPage::class)->set('form', partForm(['code' => $code]))->call('save')->assertHasErrors('form.code');
+})->with([str_repeat('1', 41), '5*890']);

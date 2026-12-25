@@ -94,7 +94,7 @@ return [
     'settle' => 'Settle and close',
     'settlement' => 'Settlement',
     'settle_hint' => 'The rest becomes maf and the contract closes',
-    'maf_amount' => 'How much maf',
+    'maf_amount' => 'Amount to waive',
     'maf_from_interest' => 'Taken from interest',
     'loss' => 'Loss',
     'gain' => 'Gain',

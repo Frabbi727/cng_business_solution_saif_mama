@@ -3,6 +3,7 @@
 return [
     'save' => 'Save',
     'cancel' => 'Cancel',
+    'actions' => 'Actions',
     'confirm' => 'Yes, do it',
     'confirm_title' => 'Please confirm',
     'welcome' => 'Welcome, :name',

@@ -6,6 +6,7 @@ use App\Actions\People\SaveStaff;
 use App\Livewire\Concerns\ConfirmsActions;
 use App\Livewire\Concerns\MapsFormErrors;
 use App\Livewire\Concerns\OwnerOnly;
+use App\Livewire\Concerns\UsesFormDialog;
 use App\Models\Staff;
 use App\Services\LedgerService;
 use Illuminate\Contracts\View\View;
@@ -14,7 +15,7 @@ use Livewire\WithPagination;
 
 class StaffPage extends Component
 {
-    use ConfirmsActions, MapsFormErrors, OwnerOnly, WithPagination;
+    use ConfirmsActions, MapsFormErrors, OwnerOnly, UsesFormDialog, WithPagination;
 
     /** @var array<string, ?string> */
     public array $form = ['name' => '', 'phone' => ''];
@@ -31,7 +32,7 @@ class StaffPage extends Component
     protected function store(array $form): void
     {
         $this->withFormErrors(fn (): Staff => app(SaveStaff::class)->handle($form));
-        $this->reset('form');
+        $this->closeForm();
         $this->notify(__('settings.saved'));
     }
 

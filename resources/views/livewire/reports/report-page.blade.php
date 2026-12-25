@@ -19,7 +19,7 @@
                         @php($name = array_key_first($table->columns))
                         <li wire:key="row-{{ $rows->firstItem() + $loop->index }}" class="flex flex-col gap-2 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
                             <div class="min-w-0">
-                                @if ($row['url'] ?? null)<a href="{{ $row['url'] }}" class="font-medium break-words text-brand-dark underline">{{ $row[$name] }}</a>@else<p class="font-medium break-words">{{ $row[$name] }}</p>@endif
+                                @if ($row['url'] ?? null)<a href="{{ $row['url'] }}" class="font-medium break-words text-brand-dark hover:underline">{{ $row[$name] }}</a>@else<p class="font-medium break-words">{{ $row[$name] }}</p>@endif
                                 <p class="text-sm break-words text-mute">{{ $table->details($row) }}</p>
                             </div>
                             <dl class="flex flex-wrap gap-x-6 gap-y-1 lg:justify-end lg:text-right">

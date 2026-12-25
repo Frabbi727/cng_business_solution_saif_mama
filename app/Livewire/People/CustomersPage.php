@@ -3,6 +3,7 @@
 namespace App\Livewire\People;
 
 use App\Livewire\Concerns\SavesCustomerForm;
+use App\Livewire\Concerns\UsesFormDialog;
 use App\Models\Customer;
 use App\Services\LedgerService;
 use Illuminate\Contracts\View\View;
@@ -12,7 +13,7 @@ use Livewire\WithPagination;
 
 class CustomersPage extends Component
 {
-    use SavesCustomerForm, WithPagination;
+    use SavesCustomerForm, UsesFormDialog, WithPagination;
 
     #[Url]
     public string $search = '';
@@ -32,7 +33,7 @@ class CustomersPage extends Component
 
     protected function customerSaved(Customer $customer): void
     {
-        $this->reset('form');
+        $this->closeForm();
     }
 
     public function render(LedgerService $ledger): View

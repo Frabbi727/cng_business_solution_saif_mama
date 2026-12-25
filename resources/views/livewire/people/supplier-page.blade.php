@@ -3,7 +3,7 @@
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
                 <h2 @class(['text-2xl font-semibold break-words', 'line-through' => ! $supplier->is_active])>{{ $supplier->name }}</h2>
-                @if ($supplier->phone)<p><a href="tel:{{ $supplier->phone }}" class="font-medium text-brand-dark underline">{{ $supplier->phone }}</a></p>@endif
+                @if ($supplier->phone)<p><a href="tel:{{ $supplier->phone }}" class="font-medium text-brand-dark hover:underline">{{ $supplier->phone }}</a></p>@endif
                 @if ($supplier->address)<p class="text-sm break-words text-mute">{{ $supplier->address }}</p>@endif
             </div>
             <x-party-balance :balance="$balance" class="text-2xl" />

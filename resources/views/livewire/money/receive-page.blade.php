@@ -8,7 +8,7 @@
             <x-field name="customerSearch" type="search" :label="__('people.search_customer')" wire:model.live.debounce.300ms="customerSearch" />
             <ul class="mt-2 divide-y divide-line">
                 @foreach ($customers as $choice)
-                    <li wire:key="customer-{{ $choice->id }}"><button type="button" wire:click="chooseCustomer({{ $choice->id }})" class="min-h-11 w-full py-2 text-left hover:bg-brand-pale"><span class="font-medium break-words">{{ $choice->name }}</span><span class="block text-sm text-mute">{{ $choice->phone }}</span></button></li>
+                    <li wire:key="customer-{{ $choice->id }}"><button type="button" wire:click="chooseCustomer({{ $choice->id }})" class="min-h-control w-full py-2 text-left hover:bg-brand-pale"><span class="font-medium break-words">{{ $choice->name }}</span><span class="block text-sm text-mute">{{ $choice->phone }}</span></button></li>
                 @endforeach
             </ul>
             @if ($customers->isEmpty() && trim($customerSearch) !== '')<x-empty class="mt-2">{{ __('filters.no_rows') }}</x-empty>@endif
@@ -27,7 +27,7 @@
                         @if ($bill instanceof App\Models\PartSale)
                             <div wire:key="sale-{{ $bill->id }}" class="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
                                 <div class="min-w-0">
-                                    <a href="{{ route('parts.sales.show', $bill) }}" class="font-semibold text-brand-dark underline">{{ $bill->sale_no }}</a>
+                                    <a href="{{ route('parts.sales.show', $bill) }}" class="font-semibold text-brand-dark hover:underline">{{ $bill->sale_no }}</a>
                                     <p class="text-sm text-mute">{{ __('enums.item_type.part_sale') }}, {{ $bill->date->format('d/m/Y') }}</p>
                                     <p>{{ __('people.baki') }} <span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($saleSums[$bill->id]['due']) }}</span></p>
                                 </div>
@@ -39,7 +39,7 @@
                         @php($position = $positions[$contract->id])
                         <div wire:key="contract-{{ $contract->id }}" class="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
                             <div class="min-w-0">
-                                <a href="{{ route('cng.contracts.show', $contract) }}" class="font-semibold text-brand-dark underline">{{ $contract->contract_no }}</a>
+                                <a href="{{ route('cng.contracts.show', $contract) }}" class="font-semibold text-brand-dark hover:underline">{{ $contract->contract_no }}</a>
                                 <p class="text-sm break-words text-mute">{{ $contract->unit->name() }}, {{ $contract->unit->chassis_no }}</p>
                                 <p>{{ __('people.baki') }} <span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($position['due']) }}</span></p>
                                 @unless (App\Support\Money::isZero($position['overdue']))<p class="font-medium text-act-pay">{{ __('cng.overdue') }} <span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($position['overdue']) }}</span></p>@endunless

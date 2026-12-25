@@ -5,6 +5,7 @@ namespace App\Livewire\Settings;
 use App\Actions\Settings\UpdateShopSettings;
 use App\Enums\InterestMode;
 use App\Livewire\Concerns\ConfirmsActions;
+use App\Livewire\Concerns\MapsFormErrors;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Models\ShopSetting;
 use Illuminate\Contracts\View\View;
@@ -13,7 +14,7 @@ use Livewire\Component;
 
 class MoneyRulesPage extends Component
 {
-    use ConfirmsActions, OwnerOnly;
+    use ConfirmsActions, MapsFormErrors, OwnerOnly;
 
     /** @var array<string, mixed> */
     public array $form = [];
@@ -25,6 +26,7 @@ class MoneyRulesPage extends Component
             'interest_rate' => $settings->interest_rate,
             'interest_mode' => $settings->interest_mode->value,
             'parts_credit_allowed' => $settings->parts_credit_allowed,
+            'sells_spare_parts' => $settings->sells_spare_parts,
         ];
     }
 
@@ -36,7 +38,8 @@ class MoneyRulesPage extends Component
 
     protected function store(): void
     {
-        app(UpdateShopSettings::class)->handle($this->validate()['form']);
+        $form = $this->validate()['form'];
+        $this->withFormErrors(fn () => app(UpdateShopSettings::class)->handle($form));
         $this->notify(__('settings.saved'));
     }
 
@@ -49,6 +52,7 @@ class MoneyRulesPage extends Component
             'form.interest_rate' => ['nullable', 'numeric', 'decimal:0,2', 'between:0,100'],
             'form.interest_mode' => ['required', Rule::enum(InterestMode::class)],
             'form.parts_credit_allowed' => ['required', 'boolean'],
+            'form.sells_spare_parts' => ['required', 'boolean'],
         ];
     }
 

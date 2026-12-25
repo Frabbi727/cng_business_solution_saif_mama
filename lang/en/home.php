@@ -10,7 +10,7 @@ return [
     'call' => 'Call',
     'see_all' => 'See all :count',
     'below_cost' => 'Sold below cost, last 30 days',
-    'part_sales' => 'Parts sales',
+    'part_sales' => 'Mobil sales',
     'low_stock' => 'Products running out',
     'bought' => 'Bought',
     'sold' => 'Sold',

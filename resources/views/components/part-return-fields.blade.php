@@ -10,7 +10,7 @@
         <x-money-field :name="'form.items.'.$index.'.value'" :label="__('parts.return_value')" wire:model.live.debounce.500ms="form.items.{{ $index }}.value" />
         <x-field :name="'form.items.'.$index.'.back_to_stock'" :label="__('parts.goods')" :options="['1' => __('parts.back_to_stock'), '0' => __('parts.damaged')]" class="col-span-2 sm:col-span-1" />
         @error('form.items.'.$index.'.part_id') <p role="alert" class="col-span-full text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
-        @if ($sale === null)<button type="button" wire:click="removeItem({{ $index }})" class="col-span-full min-h-11 justify-self-start font-medium text-act-pay underline">{{ __('parts.remove_item') }}</button>@endif
+        @if ($sale === null)<button type="button" wire:click="removeItem({{ $index }})" class="col-span-full min-h-control justify-self-start font-medium text-act-pay underline">{{ __('parts.remove_item') }}</button>@endif
     </fieldset>
 @endforeach
 @if ($sale === null)

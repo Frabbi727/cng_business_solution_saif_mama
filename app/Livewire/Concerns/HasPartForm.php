@@ -3,9 +3,11 @@
 namespace App\Livewire\Concerns;
 
 use App\Enums\BrandUse;
+use App\Enums\ProductKind;
 use App\Models\Brand;
 use App\Models\Part;
 use App\Models\PartCategory;
+use App\Models\ShopSetting;
 use App\Models\Unit;
 
 /**
@@ -13,7 +15,7 @@ use App\Models\Unit;
  */
 trait HasPartForm
 {
-    private const EMPTY_PART = ['name' => '', 'category_id' => '', 'brand_id' => '', 'unit_id' => '', 'grade' => '', 'size' => '', 'sale_price' => '', 'min_stock' => ''];
+    private const EMPTY_PART = ['name' => '', 'category_id' => '', 'brand_id' => '', 'unit_id' => '', 'grade' => '', 'size' => '', 'code' => '', 'sale_price' => '', 'min_stock' => ''];
 
     /** @var array<string, mixed> */
     public array $form = self::EMPTY_PART;
@@ -26,7 +28,7 @@ trait HasPartForm
     protected function partChoices(?Part $part = null): array
     {
         $offered = fn ($query, ?int $current) => $query->where(fn ($query) => $query->where('is_active', true)->orWhere('id', $current))->orderBy('name');
-        $categories = $offered(PartCategory::query()->with('parent'), $part?->category_id)->get()
+        $categories = $offered(PartCategory::query()->with('parent')->when(! ShopSetting::current()->sells_spare_parts, fn ($query) => $query->where(fn ($query) => $query->ofKind(ProductKind::Mobil)->orWhere('id', $part?->category_id))), $part?->category_id)->get()
             ->mapWithKeys(fn (PartCategory $category): array => [$category->id => $category->fullName()])->sort()->all();
 
         return [

@@ -31,6 +31,7 @@ use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
 use App\Models\PartAdjustment;
+use App\Models\PartCategory;
 use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleWaiver;
@@ -38,6 +39,7 @@ use App\Models\Purchase;
 use App\Models\Staff;
 use App\Models\StaffAdvance;
 use App\Models\Supplier;
+use App\Models\Unit;
 use App\Services\LedgerService;
 use App\Services\OperationRunner;
 use Illuminate\Database\Eloquent\Model;
@@ -155,6 +157,17 @@ function buyCng(array $units, array $data = [], bool $acceptBelowZero = true): P
     $data['supplier_id'] ??= Supplier::factory()->create()->id;
 
     return app(BuyCng::class)->handle((string) Str::uuid(), purchaseForm($units, $data), $acceptBelowZero);
+}
+
+/** @param array<string, mixed> $change */
+function partForm(array $change = []): array
+{
+    return [...[
+        'name' => 'Super 4T', 'category_id' => (string) PartCategory::query()->firstOrCreate(['name' => 'Mobil'], ['is_active' => true])->id,
+        'brand_id' => (string) Brand::query()->firstOrCreate(['name' => 'Mobil One'], ['used_for' => 'parts', 'is_active' => true])->id,
+        'unit_id' => (string) Unit::query()->firstOrCreate(['name' => 'Bottle'], ['is_active' => true])->id,
+        'grade' => '20W50', 'size' => '1 L', 'sale_price' => '650', 'min_stock' => '5',
+    ], ...$change];
 }
 
 /**

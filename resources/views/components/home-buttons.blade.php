@@ -1,23 +1,23 @@
-{{-- What the owner does most. Buying and selling can be a CNG or parts, so those two have a link for each. --}}
+{{-- What the owner does most. Buying and selling can be a CNG or Mobil, so those two have a link for each. --}}
 @php
-    $tile = 'flex min-h-24 rounded-xl p-4 text-lg font-semibold text-white';
-    $buttons = [
-        ['home.got', 'money.receive', 'bg-act-receive'], ['home.gave', 'money.pay', 'bg-act-pay'],
-        ['menu.expenses', 'expenses.new', 'bg-act-expense'], ['home.owner_took', 'money.owner', 'bg-act-owner'],
-    ];
+    $tile = 'flex min-h-20 items-center gap-3 rounded-lg border border-line bg-white p-4';
+    $icon = 'grid size-9 shrink-0 place-items-center rounded-md bg-brand-pale text-brand';
 @endphp
 <nav aria-label="{{ __('common.shortcuts') }}" class="grid grid-cols-2 gap-3 lg:grid-cols-3">
-    @foreach ([['home.bought', 'buy', 'bg-act-buy'], ['home.sold', 'sell', 'bg-act-sell']] as [$label, $page, $color])
-        <div class="{{ $tile }} {{ $color }} flex-col justify-between gap-2">
-            <span>{{ __($label) }}</span>
-            <span class="flex flex-wrap gap-2 text-base">
-                @foreach (['cng', 'parts'] as $kind)
-                    <a href="{{ route($kind.'.'.$page) }}" class="inline-flex min-h-11 items-center rounded-lg bg-black/20 px-3 hover:bg-black/30">{{ __('enums.division.'.$kind) }}</a>
-                @endforeach
-            </span>
+    @foreach ([['home.bought', 'buy', 'parts'], ['home.sold', 'sell', 'cart']] as [$label, $page, $name])
+        <div class="{{ $tile }}">
+            <span class="{{ $icon }} max-sm:hidden"><x-icon :$name /></span>
+            <div class="min-w-0 flex-1">
+                <p class="font-medium">{{ __($label) }}</p>
+                <p class="flex flex-wrap gap-x-4">
+                    @foreach (['parts', 'cng'] as $kind)
+                        <a href="{{ route($kind.'.'.$page) }}" class="inline-flex items-center text-sm font-medium text-brand-dark hover:underline pointer-coarse:min-h-control">{{ __('menu.'.$kind) }}</a>
+                    @endforeach
+                </p>
+            </div>
         </div>
     @endforeach
-    @foreach ($buttons as [$label, $route, $color])
-        <a href="{{ route($route) }}" class="{{ $tile }} {{ $color }} items-end hover:brightness-90">{{ __($label) }}</a>
+    @foreach ([['home.got', 'money.receive', 'money'], ['home.gave', 'money.pay', 'swap'], ['menu.expenses', 'expenses.new', 'expenses'], ['home.owner_took', 'money.owner', 'person']] as [$label, $route, $name])
+        <a href="{{ route($route) }}" class="{{ $tile }} hover:border-brand"><span class="{{ $icon }} max-sm:hidden"><x-icon :$name /></span><span class="font-medium">{{ __($label) }}</span></a>
     @endforeach
 </nav>

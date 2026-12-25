@@ -20,7 +20,7 @@
                 @foreach ($units as $unit)
                     <li wire:key="unit-{{ $unit->id }}" class="flex items-center justify-between gap-4 py-3">
                         <div class="min-w-0">
-                            <a href="{{ route('cng.stock.show', $unit) }}" class="font-medium break-words text-brand-dark underline">{{ $unit->name() }}</a>
+                            <a href="{{ route('cng.stock.show', $unit) }}" class="font-medium break-words text-brand-dark hover:underline">{{ $unit->name() }}</a>
                             <p class="text-sm break-words text-mute">{{ __('cng.chassis_no') }}: {{ $unit->chassis_no }}, {{ __('cng.engine_no') }}: {{ $unit->engine_no }}</p>
                         </div>
                         @can('owner')<p class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($unit->total_cost) }}</p>@endcan

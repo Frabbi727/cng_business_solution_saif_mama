@@ -29,6 +29,6 @@
             </form>
         </x-card>
     @endunless
-    <a href="{{ $back }}" class="inline-flex min-h-11 items-center self-start font-medium text-brand-dark underline">{{ $backLabel }}</a>
+    <a href="{{ $back }}" class="inline-flex min-h-control items-center self-start font-medium text-brand-dark hover:underline">{{ $backLabel }}</a>
     <x-correction-preview :$preview :token="$correctionId" :$deletes :$refreshed :linked="$deletes ? $linked : []" :warning="$deletes ? $warning : null" />
 </div>

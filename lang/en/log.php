@@ -54,6 +54,10 @@ return [
         'deleted' => 'Deleted: :type :name, :amount',
         'printed' => 'Printed :type :name, :amount',
     ],
+    'held_cart' => [
+        'held' => 'Cart put on hold: :name, :amount',
+        'discarded' => 'Held cart discarded: :name, :amount',
+    ],
     'part' => [
         'refused_below_cost' => 'Tried to sell :name too cheaply, for :amount',
     ],

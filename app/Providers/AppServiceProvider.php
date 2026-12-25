@@ -17,6 +17,7 @@ use App\Models\DayClose;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\ExpensePayment;
+use App\Models\HeldCart;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
@@ -96,6 +97,7 @@ class AppServiceProvider extends ServiceProvider
             'part_adjustment' => PartAdjustment::class,
             'part_sale' => PartSale::class,
             'part_sale_waiver' => PartSaleWaiver::class,
+            'held_cart' => HeldCart::class,
             'part_category' => PartCategory::class,
             'unit' => Unit::class,
             'shop_setting' => ShopSetting::class,

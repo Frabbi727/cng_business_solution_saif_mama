@@ -10,7 +10,7 @@
                     <div class="min-w-0">
                         <time datetime="{{ $row->date }}" class="text-sm text-mute">{{ Carbon\CarbonImmutable::parse($row->date)->format('d/m/Y') }}</time>
                         @can('owner')
-                            <a href="{{ $row->source->correctionUrl() }}" class="block font-medium break-words text-brand-dark underline">{{ $row->source->entryTitle() }}</a>
+                            <a href="{{ $row->source->correctionUrl() }}" class="block font-medium break-words text-brand-dark hover:underline">{{ $row->source->entryTitle() }}</a>
                         @else
                             <p class="font-medium break-words">{{ $row->source->entryTitle() }}</p>
                         @endcan

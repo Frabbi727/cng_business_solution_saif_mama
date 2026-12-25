@@ -1,7 +1,7 @@
 {{-- Chooses or adds the customer of a sale. Pair with the App\Livewire\Concerns\PicksCustomer trait. --}}
-@props(['form', 'customer', 'customers', 'canAddCustomer' => true, 'hint' => null])
-<fieldset class="flex flex-col gap-3 rounded-xl border border-line p-4">
-    <legend class="px-2 font-semibold">{{ __('people.customer') }}</legend>
+@props(['form', 'customer', 'customers', 'canAddCustomer' => true, 'hint' => null, 'bare' => false])
+<fieldset @class(['flex flex-col gap-3', 'rounded-lg border border-line p-4' => ! $bare])>
+    <legend class="{{ $bare ? 'sr-only' : 'px-2 font-semibold' }}">{{ __('people.customer') }}</legend>
     @if ($customer)
         <div class="flex items-center justify-between gap-4">
             <p class="min-w-0 break-words"><span class="font-semibold">{{ $customer->name }}</span><span class="block text-sm text-mute">{{ $customer->phone }}</span></p>
@@ -15,7 +15,7 @@
         <x-field name="customerSearch" type="search" :label="__('people.search_customer')" wire:model.live.debounce.300ms="customerSearch" />
         <ul class="divide-y divide-line">
             @foreach ($customers as $choice)
-                <li wire:key="customer-{{ $choice->id }}"><button type="button" wire:click="chooseCustomer({{ $choice->id }})" class="min-h-11 w-full py-2 text-left hover:bg-brand-pale"><span class="font-medium">{{ $choice->name }}</span><span class="block text-sm break-words text-mute">{{ $choice->phone }}</span></button></li>
+                <li wire:key="customer-{{ $choice->id }}"><button type="button" wire:click="chooseCustomer({{ $choice->id }})" class="min-h-control w-full py-2 text-left hover:bg-brand-pale"><span class="font-medium">{{ $choice->name }}</span><span class="block text-sm break-words text-mute">{{ $choice->phone }}</span></button></li>
             @endforeach
         </ul>
         @if ($canAddCustomer)<div><x-button variant="plain" wire:click="startCustomer">{{ __('people.add_customer') }}</x-button></div>@endif

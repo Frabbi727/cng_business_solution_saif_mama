@@ -7,12 +7,15 @@ use App\Actions\Lists\SaveListItem;
 use App\Actions\Lists\ToggleListItem;
 use App\Enums\BrandUse;
 use App\Enums\ListType;
+use App\Enums\ProductKind;
 use App\Livewire\Concerns\ConfirmsActions;
 use App\Livewire\Concerns\MapsFormErrors;
 use App\Livewire\Concerns\OwnerOnly;
+use App\Livewire\Concerns\UsesFormDialog;
 use App\Models\Brand;
 use App\Models\ListItem;
 use App\Models\PartCategory;
+use App\Models\ShopSetting;
 use App\Support\BanglaText;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
@@ -23,9 +26,9 @@ use Livewire\WithPagination;
 
 class ListsPage extends Component
 {
-    use ConfirmsActions, MapsFormErrors, OwnerOnly, WithPagination;
+    use ConfirmsActions, MapsFormErrors, OwnerOnly, UsesFormDialog, WithPagination;
 
-    private const EMPTY_FORM = ['name' => '', 'parent_id' => '', 'used_for' => 'both'];
+    private const EMPTY_FORM = ['name' => '', 'parent_id' => '', 'used_for' => 'both', 'kind' => 'mobil'];
 
     #[Url]
     public string $tab = 'brands';
@@ -36,13 +39,13 @@ class ListsPage extends Component
     #[Locked]
     public ?int $editingId = null;
 
-    /** @var array{name: string, parent_id: int|string|null, used_for: string} */
+    /** @var array{name: string, parent_id: int|string|null, used_for: string, kind: string} */
     public array $form = self::EMPTY_FORM;
 
     public function updatedTab(): void
     {
         $this->search = '';
-        $this->stopEditing();
+        $this->closeForm();
         $this->resetPage();
     }
 
@@ -54,21 +57,23 @@ class ListsPage extends Component
     public function edit(int $id): void
     {
         $item = $this->find($id);
-        $this->stopEditing();
+        $this->closeForm();
+        $this->openForm();
         $this->editingId = $id;
         $this->form = [
             'name' => $item->name,
             'parent_id' => $this->list()->parentColumn() === null ? '' : ($item->{$this->list()->parentColumn()} ?? ''),
             'used_for' => $item instanceof Brand ? $item->used_for->value : 'both',
+            // Left empty when it is not asked, so it stays as it is.
+            'kind' => $item instanceof PartCategory && $this->asksKind($item->parent_id) ? $item->kind->value : '',
         ];
     }
 
-    public function stopEditing(): void
+    public function closeForm(): void
     {
         $this->cancelConfirmation();
         $this->resetErrorBag();
-        $this->editingId = null;
-        $this->form = self::EMPTY_FORM;
+        $this->reset('isFormOpen', 'editingId', 'form');
     }
 
     public function save(): void
@@ -81,14 +86,14 @@ class ListsPage extends Component
     }
 
     /**
-     * @param  array{name: string, parent_id: int|string|null, used_for: string}  $form
+     * @param  array{name: string, parent_id: int|string|null, used_for: string, kind: string}  $form
      */
     protected function store(string $list, ?int $id, array $form): void
     {
         $this->withFormErrors(fn (): ListItem => app(SaveListItem::class)->handle(ListType::from($list), $form, $id));
 
         $parent = $id === null ? $form['parent_id'] : '';
-        $this->stopEditing();
+        $this->closeForm();
         $this->form['parent_id'] = $parent;
         $this->notify(__('settings.saved'));
     }
@@ -115,7 +120,7 @@ class ListsPage extends Component
         app(DeleteListItem::class)->handle(ListType::from($list), $id);
 
         if ($this->editingId === $id) {
-            $this->stopEditing();
+            $this->closeForm();
         }
 
         $this->notify(__('settings.deleted'));
@@ -132,6 +137,14 @@ class ListsPage extends Component
     private function find(int $id): ListItem
     {
         return $this->list()->model()::query()->findOrFail($id);
+    }
+
+    /**
+     * Only a main category has a kind, and there is only one kind while the shop sells no spare parts.
+     */
+    private function asksKind(mixed $parentId): bool
+    {
+        return $this->list() === ListType::PartCategories && in_array($parentId, [null, ''], true) && ShopSetting::current()->sells_spare_parts;
     }
 
     /**
@@ -175,6 +188,7 @@ class ListsPage extends Component
             'list' => $this->list(),
             'items' => $this->items(),
             'parentOptions' => $this->editingId === null ? $this->parentOptions() : null,
+            'kinds' => $this->asksKind($this->form['parent_id'] ?? null) ? collect(ProductKind::cases())->mapWithKeys(fn (ProductKind $kind): array => [$kind->value => $kind->label()])->all() : null,
             'brandUses' => collect(BrandUse::cases())->mapWithKeys(fn (BrandUse $use): array => [$use->value => $use->label()])->all(),
         ])->title(__('menu.settings_lists'));
     }

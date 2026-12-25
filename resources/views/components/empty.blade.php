@@ -1,1 +1,1 @@
-<p {{ $attributes->class('rounded-lg bg-page px-4 py-8 text-center text-mute') }}>{{ $slot }}</p>
+<p {{ $attributes->class('px-4 py-10 text-center text-mute') }}>{{ $slot }}</p>

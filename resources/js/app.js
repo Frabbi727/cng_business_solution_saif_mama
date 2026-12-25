@@ -42,3 +42,131 @@ wide.addEventListener('change', () => {
     describeMenu();
 });
 describeMenu();
+
+const DRAFT = 'sale-draft-';
+
+function readDraft(key) {
+    try {
+        return JSON.parse(localStorage.getItem(key));
+    } catch {
+        return null;
+    }
+}
+
+function writeDraft(key, draft) {
+    try {
+        draft === null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(draft));
+    } catch {
+        // Storage is full or switched off. The sale itself still works.
+    }
+}
+
+// The next person on this device must not find the cart.
+document.addEventListener('submit', (event) => {
+    if (event.target.matches('[data-logout]')) {
+        try {
+            Object.keys(localStorage).filter((key) => key.startsWith(DRAFT)).forEach((key) => localStorage.removeItem(key));
+        } catch {
+            // Nothing was stored.
+        }
+    }
+});
+
+// The sales page. It keeps the unsaved cart in this browser and answers the shortcut keys. Every sum comes from the server.
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('till', (userId) => ({
+        cart: false,
+        recovered: false,
+        isReady: false,
+        isSaved: false,
+
+        async init() {
+            const draft = readDraft(DRAFT + userId);
+
+            if (draft?.form?.items?.length && this.count() === 0) {
+                await this.$wire.loadCart(draft.form, draft.held ?? null, draft.request ?? '');
+                this.recovered = this.count() > 0;
+            }
+
+            this.isReady = true;
+        },
+
+        count() {
+            return Object.keys(this.$wire.form.items ?? {}).length;
+        },
+
+        remember() {
+            // Read everything first, so that a change in any of it runs this again.
+            const draft = JSON.parse(JSON.stringify({ form: this.$wire.form, held: this.$wire.heldCartId, request: this.$wire.requestId }));
+
+            if (!this.isReady || this.isSaved) {
+                return;
+            }
+
+            if (draft.form.new_customer) {
+                draft.form.new_customer.nid = '';
+            }
+
+            writeDraft(DRAFT + userId, Object.keys(draft.form.items ?? {}).length ? draft : null);
+
+            if (this.count() === 0) {
+                this.recovered = false;
+            }
+        },
+
+        forget() {
+            writeDraft(DRAFT + userId, null);
+            this.recovered = false;
+        },
+
+        saved() {
+            this.isSaved = true;
+            this.forget();
+        },
+
+        focusOn(...ids) {
+            this.$nextTick(() => {
+                const box = ids.map((id) => document.getElementById(id)).find(Boolean);
+                box?.focus();
+                box?.select?.();
+            });
+        },
+
+        press(event) {
+            if (document.querySelector('dialog[open]') || event.altKey || event.isComposing) {
+                return;
+            }
+
+            const isTyping = event.target.matches('input, textarea, select');
+            const key = event.key === '/' && !isTyping ? 'F2' : (event.key === 'Enter' && (event.ctrlKey || event.metaKey) ? 'F10' : event.key);
+
+            if (key === 'Escape') {
+                this.cart = false;
+            } else if (!event.repeat && this.run(key)) {
+                event.preventDefault();
+            }
+        },
+
+        // Do what a shortcut key does. The buttons under the search call this too.
+        run(key) {
+            const actions = {
+                F1: () => this.$refs.keys.showModal(),
+                F2: () => { this.cart = false; this.focusOn('partSearch'); },
+                F4: () => { this.cart = true; this.$dispatch('pick-customer'); },
+                F6: () => this.count() && this.$refs.hold.showModal(),
+                F7: () => { this.$wire.$refresh(); this.$refs.held.showModal(); },
+                F8: () => { this.cart = true; this.focusOn('form.paid_now', 'form.lines.0.amount'); },
+                F9: () => this.count() && this.$wire.payAll(),
+                F10: () => this.count() && this.$wire.save(),
+            };
+
+            if (!Object.hasOwn(actions, key)) {
+                return false;
+            }
+
+            actions[key]();
+
+            return true;
+        },
+    }));
+});

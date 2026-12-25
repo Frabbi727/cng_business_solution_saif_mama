@@ -36,7 +36,7 @@ trait PicksOnePart
         return [
             'part' => ctype_digit($id) && strlen($id) < 19 ? Part::query()->with(['brand', 'unit'])->find((int) $id) : null,
             'found' => trim($this->partSearch) === '' ? new Collection
-                : Part::query()->active()->search($this->partSearch)->with(['brand', 'unit'])->orderBy('name')->orderBy('id')->limit(8)->get(),
+                : Part::query()->offered()->search($this->partSearch)->with(['brand', 'unit'])->orderBy('name')->orderBy('id')->limit(8)->get(),
             'kinds' => collect(PartAdjustmentReason::cases())->mapWithKeys(fn (PartAdjustmentReason $reason): array => [$reason->value => $reason->label()])->all(),
         ];
     }

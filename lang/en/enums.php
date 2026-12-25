@@ -28,6 +28,14 @@ return [
         'parts' => 'Parts only',
         'both' => 'CNG and parts',
     ],
+    'product_kind' => [
+        'mobil' => 'Mobil (oils and fluids)',
+        'spare' => 'Spare parts',
+    ],
+    'product_kind_short' => [
+        'mobil' => 'Mobil',
+        'spare' => 'Parts',
+    ],
     'list_type' => [
         'brands' => 'Brands',
         'cng_models' => 'CNG models',
@@ -46,13 +54,14 @@ return [
         'all' => 'All',
     ],
     'item_type' => [
+        'held_cart' => 'Held cart',
         'brand' => 'Brand',
         'cng_color' => 'CNG colour',
         'cng_model' => 'CNG model',
         'expense_category' => 'Expense category',
         'part' => 'Product',
-        'part_sale' => 'Parts bill',
-        'part_sale_waiver' => 'Maf on parts',
+        'part_sale' => 'Sales bill',
+        'part_sale_waiver' => 'Waiver on a sales bill',
         'part_return' => 'Parts return',
         'part_adjustment' => 'Stock count or damage',
         'staff' => 'Staff',
@@ -75,7 +84,7 @@ return [
         'contract' => 'Contract',
         'cng_unit' => 'CNG',
         'customer_payment' => 'Customer payment',
-        'contract_adjustment' => 'Maf or late fee',
+        'contract_adjustment' => 'Waiver or late fee',
         'contract_reschedule' => 'New kisti dates',
         'contract_return' => 'CNG return',
     ],
@@ -118,7 +127,7 @@ return [
         'cancelled' => 'Deleted',
     ],
     'adjustment_type' => [
-        'waiver' => 'Maf',
+        'waiver' => 'Waiver',
         'charge' => 'Late fee',
     ],
     'part_adjustment_reason' => [

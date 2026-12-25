@@ -4,8 +4,8 @@
         <div class="flex flex-wrap items-start justify-between gap-4">
             <div class="min-w-0">
                 <h2 class="text-2xl font-semibold">{{ $contract->contract_no }} <span class="text-base font-normal text-mute">{{ $contract->status->label() }}</span></h2>
-                <p class="break-words"><a href="{{ route('people.customers.show', $contract->customer) }}" class="font-medium text-brand-dark underline">{{ $contract->customer->name }}</a>, <a href="tel:{{ $contract->customer->phone }}" class="text-brand-dark underline">{{ $contract->customer->phone }}</a></p>
-                <p class="break-words"><a href="{{ route('cng.stock.show', $contract->unit) }}" class="text-brand-dark underline">{{ $contract->unit->name() }}</a>, {{ $contract->unit->chassis_no }} / {{ $contract->unit->engine_no }}</p>
+                <p class="break-words"><a href="{{ route('people.customers.show', $contract->customer) }}" class="font-medium text-brand-dark hover:underline">{{ $contract->customer->name }}</a>, <a href="tel:{{ $contract->customer->phone }}" class="text-brand-dark hover:underline">{{ $contract->customer->phone }}</a></p>
+                <p class="break-words"><a href="{{ route('cng.stock.show', $contract->unit) }}" class="text-brand-dark hover:underline">{{ $contract->unit->name() }}</a>, {{ $contract->unit->chassis_no }} / {{ $contract->unit->engine_no }}</p>
                 <p class="text-sm text-mute">{{ $contract->date->format('d/m/Y') }}, {{ __('money.written_by', ['name' => $contract->creator->name, 'time' => $contract->created_at->format('d/m/Y H:i')]) }}</p>
             </div>
             <p class="rounded-xl bg-brand-dark px-5 py-3 text-white">{{ __('people.baki') }}<span class="block text-3xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($position['due']) }}</span></p>

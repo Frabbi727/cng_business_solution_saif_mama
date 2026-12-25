@@ -7,7 +7,7 @@
         @foreach ($sales as $sale)
             <li wire:key="part-sale-{{ $sale->id }}" class="flex items-center justify-between gap-4 py-3">
                 <div class="min-w-0">
-                    <a href="{{ route('parts.sales.show', $sale) }}" @class(['font-medium break-words text-brand-dark underline', 'line-through' => $sale->isCancelled()])>{{ $sale->sale_no }}, {{ $sale->buyerName() }}</a>
+                    <a href="{{ route('parts.sales.show', $sale) }}" @class(['font-medium break-words text-brand-dark hover:underline', 'line-through' => $sale->isCancelled()])>{{ $sale->sale_no }}, {{ $sale->buyerName() }}</a>
                     <p class="text-sm text-mute">{{ $sale->date->format('d/m/Y') }}</p>
                 </div>
                 <div class="text-right whitespace-nowrap">

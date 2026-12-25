@@ -7,10 +7,10 @@
         ...($attributes->whereStartsWith('wire:model')->isEmpty() ? ['wire:model' => $name] : []),
         'aria-describedby' => $describedBy ?: null,
         'aria-invalid' => $errors->has($name) ? 'true' : null,
-    ])->class('min-h-11 w-full rounded-lg border bg-white px-3 '.($errors->has($name) ? 'border-act-pay' : 'border-line'));
+    ])->class('min-h-control w-full rounded-md border bg-white px-3 '.($errors->has($name) ? 'border-act-pay' : 'border-line'));
 @endphp
 <div class="flex flex-col gap-1">
-    <label for="{{ $attributes->get('id', $name) }}" class="font-medium">{{ $label }}</label>
+    <label for="{{ $attributes->get('id', $name) }}" class="text-sm font-medium text-mute">{{ $label }}</label>
     @if ($options !== null)
         <select {{ $control }}>
             @foreach ($options as $value => $text)

@@ -56,7 +56,7 @@ it('accepts NIDs of 10, 13 and 17 digits', function (string $nid) {
 it('refuses an NID that is already there, and says whose it is', function () {
     app(SaveCustomer::class)->handle(customerForm());
 
-    Livewire::test(CustomersPage::class)->set('form', customerForm(['name' => 'Karim', 'phone' => '01711000002']))->call('save')
+    Livewire::test(CustomersPage::class)->call('openForm')->set('form', customerForm(['name' => 'Karim', 'phone' => '01711000002']))->call('save')
         ->assertHasErrors('form.nid')->assertSee(__('people.nid_taken', ['name' => 'রহিম মিয়া']));
 });
 

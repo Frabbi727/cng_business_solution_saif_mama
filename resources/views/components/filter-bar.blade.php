@@ -4,7 +4,7 @@
     <div class="mb-4 flex flex-wrap gap-2" role="group" aria-label="{{ __('filters.period') }}">
         @foreach (App\Enums\DatePreset::cases() as $choice)
             <button type="button" wire:key="preset-{{ $choice->value }}" wire:click="$set('preset', '{{ $choice->value }}')" aria-pressed="{{ $preset === $choice->value ? 'true' : 'false' }}"
-                class="min-h-11 shrink-0 rounded-full border border-line bg-white px-4 font-medium aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white">{{ $choice->label() }}</button>
+                class="min-h-control shrink-0 rounded-full border border-line bg-white px-4 font-medium aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white">{{ $choice->label() }}</button>
         @endforeach
     </div>
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-6">

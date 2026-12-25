@@ -39,6 +39,7 @@ trait HasPaymentLines
         return $lines->isEmpty() ? $this->firstLine() : $lines->map(fn (PaymentLine $line): array => [
             'money_account_id' => (string) $line->money_account_id,
             'amount' => $lines->count() === 1 ? '' : $line->amount,
+            ...($line->note === null ? [] : ['note' => $line->note]),
         ])->values()->all();
     }
 

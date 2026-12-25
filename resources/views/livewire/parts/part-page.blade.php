@@ -3,6 +3,7 @@
         <div>
             <h2 @class(['text-2xl font-semibold break-words', 'line-through' => ! $part->is_active])>{{ $part->fullName() }}</h2>
             <p class="text-sm break-words text-mute">{{ $part->category->fullName() }}</p>
+            @if ($part->code)<p class="text-sm break-words text-mute">{{ __('parts.code') }}: {{ $part->code }}</p>@endif
         </div>
         <dl class="flex flex-wrap gap-x-8 gap-y-3">
             <div>

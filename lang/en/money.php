@@ -30,6 +30,7 @@ return [
     'same_account' => 'Choose two different accounts.',
     'wrong_amount' => 'Write a correct amount, for example 1500 or 1500.50. The most is 99,99,99,999.',
     'note_too_long' => 'The note can have at most 300 letters.',
+    'payment_note_too_long' => 'A payment note can have up to :most letters.',
     'deposit_too_much' => 'More deposit would come back than was given.',
     'confirm_owner_out' => 'The owner takes :amount from :account on :date. Save?',
     'confirm_owner_in' => 'The owner puts :amount into :account on :date. Save?',

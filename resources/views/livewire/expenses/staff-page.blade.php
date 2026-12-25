@@ -1,24 +1,31 @@
 <div class="flex flex-col gap-4">
-    <x-card>
+    <x-button wire:click="openForm" class="max-sm:w-full sm:self-end"><x-icon name="plus" />{{ __('expenses.add_staff') }}</x-button>
+    <section class="overflow-hidden rounded-lg border border-line bg-white">
         @if ($staff->isEmpty())
-            <x-empty>{{ __('filters.no_rows') }}</x-empty>
+            <x-empty class="p-4">{{ __('filters.no_rows') }}</x-empty>
         @else
-            <ul class="divide-y divide-line">
+            <x-list-table>
+                <x-slot:head>
+                    <th scope="col">{{ __('settings.name') }}</th>
+                    <th scope="col" class="max-sm:hidden">{{ __('people.phone') }}</th>
+                    <th scope="col" class="text-right">{{ __('people.advance') }}</th>
+                </x-slot:head>
                 @foreach ($staff as $member)
-                    <li wire:key="staff-{{ $member->id }}" class="flex items-center justify-between gap-4 py-3">
-                        <div class="min-w-0"><a href="{{ route('expenses.staff.show', $member) }}" @class(['font-medium break-words text-brand-dark underline', 'line-through' => ! $member->is_active])>{{ $member->name }}</a><p class="text-sm text-mute">{{ $member->phone }}</p></div>
-                        <p class="whitespace-nowrap tabular-nums"><span class="text-sm text-mute">{{ __('people.advance') }}</span> <span class="font-semibold">{{ App\Support\Money::format($balances[$member->id]) }}</span></p>
-                    </li>
+                    <tr wire:key="staff-{{ $member->id }}">
+                        <td>
+                            <a href="{{ route('expenses.staff.show', $member) }}" @class(['font-medium break-words text-brand-dark hover:underline', 'line-through' => ! $member->is_active])>{{ $member->name }}</a>
+                            @if ($member->phone)<p class="text-sm text-mute sm:hidden">{{ $member->phone }}</p>@endif
+                        </td>
+                        <td class="whitespace-nowrap tabular-nums max-sm:hidden">{{ $member->phone }}</td>
+                        <td @class(['text-right whitespace-nowrap tabular-nums', 'font-semibold' => ! App\Support\Money::isZero($balances[$member->id]), 'text-mute' => App\Support\Money::isZero($balances[$member->id])])>{{ App\Support\Money::format($balances[$member->id]) }}</td>
+                    </tr>
                 @endforeach
-            </ul>
+            </x-list-table>
+            <div class="border-t border-line px-4 pb-4">{{ $staff->links('components.pagination') }}</div>
         @endif
-        {{ $staff->links('components.pagination') }}
-    </x-card>
-    <x-card :title="__('expenses.add_staff')" class="max-w-3xl">
-        <form wire:submit="save" class="flex flex-col gap-4">
-            <x-staff-fields />
-            <div><x-button type="submit">{{ __('common.save') }}</x-button></div>
-        </form>
-    </x-card>
+    </section>
+    @if ($isFormOpen)
+        <x-form-dialog :title="__('expenses.add_staff')"><x-staff-fields /></x-form-dialog>
+    @endif
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

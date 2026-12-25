@@ -6,18 +6,20 @@ use App\Actions\Parts\SellParts;
 use App\Exceptions\BelowCostException;
 use App\Exceptions\SamePhoneException;
 use App\Livewire\Concerns\HasPartSaleForm;
+use App\Livewire\Concerns\HoldsCarts;
 use App\Livewire\Concerns\SavesOnce;
-use App\Models\Customer;
+use App\Livewire\Concerns\ShowsProductTiles;
+use App\Livewire\Concerns\TakesSalePayment;
+use App\Models\HeldCart;
 use App\Models\PartSale;
 use App\Services\DayCloseService;
-use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class SellPage extends Component
 {
-    use HasPartSaleForm, SavesOnce;
+    use HasPartSaleForm, HoldsCarts, SavesOnce, ShowsProductTiles, TakesSalePayment;
 
     /** @var array<string, mixed> */
     public array $form = [];
@@ -25,6 +27,18 @@ class SellPage extends Component
     public function mount(): void
     {
         $this->startRequest();
+        $this->emptyCart();
+    }
+
+    public function askToEmpty(): void
+    {
+        $this->askToConfirm(__('parts.confirm_empty_cart'), 'emptyCart');
+    }
+
+    protected function emptyCart(): void
+    {
+        $this->resetErrorBag();
+        $this->reset('heldCartId', 'holdName', 'cartNotice');
         $this->form = [
             'date' => today()->toDateString(), 'customer_id' => '', 'new_customer' => null, 'items' => [], 'discount_type' => '', 'discount_value' => '',
             'paid_now' => '', 'lines' => $this->firstLine(), 'note' => '',
@@ -47,7 +61,7 @@ class SellPage extends Component
 
         do {
             try {
-                $data = $this->withFormErrors(fn (): array => app(SellParts::class)->check($form, $acceptBelowCost, $acceptSamePhone));
+                $data = $this->withFormErrors(fn (): array => app(SellParts::class)->check($this->payable($form), $acceptBelowCost, $acceptSamePhone));
             } catch (BelowCostException $exception) {
                 $acceptBelowCost = true;
                 $warnings[] = $exception->question();
@@ -61,16 +75,7 @@ class SellPage extends Component
             array_unshift($warnings, __('money.missed_before_count'));
         }
 
-        $baki = Money::sub($data['total'], $data['paid_now']);
-        $words = [
-            'count' => count($data['items']),
-            'customer' => $data['new_customer']['name'] ?? Customer::query()->whereKey($data['customer_id'])->value('name') ?? __('parts.walk_in'),
-            'total' => Money::format($data['total']), 'paid' => Money::format($data['paid_now']), 'baki' => Money::format($baki),
-        ];
-        $this->askToConfirm(
-            implode(' ', [...$warnings, Money::isZero($baki) ? __('parts.confirm_sale', $words) : __('parts.confirm_baki_sale', $words)]),
-            'store', [$requestId, $form, $acceptBelowCost, $acceptSamePhone],
-        );
+        $this->askToReview($this->reviewOf($data, $form, $warnings), 'store', [$requestId, $form, $acceptBelowCost, $acceptSamePhone]);
     }
 
     /**
@@ -79,7 +84,7 @@ class SellPage extends Component
     protected function store(string $requestId, array $form, bool $acceptBelowCost, bool $acceptSamePhone): void
     {
         try {
-            $sale = $this->saveOnce(fn (): PartSale => app(SellParts::class)->handle($requestId, $form, $acceptBelowCost, $acceptSamePhone), 'store', [$requestId, $form, $acceptBelowCost, $acceptSamePhone]);
+            $sale = $this->saveOnce(fn (): PartSale => app(SellParts::class)->handle($requestId, $this->payable($form), $acceptBelowCost, $acceptSamePhone, $this->heldCartId), 'store', [$requestId, $form, $acceptBelowCost, $acceptSamePhone]);
         } catch (BelowCostException|SamePhoneException) {
             // The cost or the customers changed since the question.
             $this->ask($requestId, $form, false, false);
@@ -88,12 +93,13 @@ class SellPage extends Component
         }
 
         if ($sale !== null) {
+            $this->dispatch('sale-saved');
             $this->redirectRoute('parts.sales.show', $sale, navigate: true);
         }
     }
 
     public function render(): View
     {
-        return view('livewire.parts.sell-page', [...$this->partSaleOptions(), 'accounts' => $this->moneyAccounts()])->title(__('menu.parts_sell'));
+        return view('livewire.parts.sell-page', [...$this->paymentOptions(), ...$this->tileOptions(), 'heldCarts' => HeldCart::query()->with('creator')->latest('updated_at')->get(), 'accounts' => $this->moneyAccounts()])->title(__('menu.parts_sell'));
     }
 }

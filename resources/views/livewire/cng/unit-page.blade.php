@@ -6,7 +6,7 @@
             <div><dt class="text-sm text-mute">{{ __('cng.status') }}</dt><dd class="font-medium">{{ $unit->status->label() }}</dd></div>
         </dl>
         @foreach ($unit->contracts as $contract)
-            <p wire:key="sale-{{ $contract->id }}" class="mt-3"><a href="{{ route('cng.contracts.show', $contract) }}" class="text-brand-dark underline">{{ $contract->contract_no }}, {{ $contract->customer->name }}</a> <span class="text-sm text-mute">{{ $contract->status->label() }}</span></p>
+            <p wire:key="sale-{{ $contract->id }}" class="mt-3"><a href="{{ route('cng.contracts.show', $contract) }}" class="text-brand-dark hover:underline">{{ $contract->contract_no }}, {{ $contract->customer->name }}</a> <span class="text-sm text-mute">{{ $contract->status->label() }}</span></p>
         @endforeach
         @if ($unit->status === App\Enums\UnitStatus::InStock)<div class="mt-4"><x-button :href="route('cng.sell', ['unit' => $unit->id])">{{ __('menu.cng_sell') }}</x-button></div>@endif
     </x-card>
@@ -17,7 +17,7 @@
                     <span class="min-w-0 break-words">
                         {{ __('cng.price') }}
                         @if ($unit->purchase)
-                            <a href="{{ route('cng.purchases.edit', $unit->purchase) }}" class="block text-sm text-brand-dark underline">{{ $unit->purchase->entryTitle() }}, {{ $unit->purchase->supplier->name }}, {{ $unit->purchase->date->format('d/m/Y') }}</a>
+                            <a href="{{ route('cng.purchases.edit', $unit->purchase) }}" class="block text-sm text-brand-dark hover:underline">{{ $unit->purchase->entryTitle() }}, {{ $unit->purchase->supplier->name }}, {{ $unit->purchase->date->format('d/m/Y') }}</a>
                         @endif
                     </span>
                     <span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($unit->purchase_price) }}</span>
@@ -27,7 +27,7 @@
                 @endunless
                 @foreach ($unit->costs as $cost)
                     <li wire:key="cost-{{ $cost->id }}" @class(['flex items-center justify-between gap-4 py-3', 'text-mute line-through' => $cost->isCancelled()])>
-                        <span class="min-w-0 break-words"><a href="{{ route('cng.costs.edit', $cost) }}" class="text-brand-dark underline">{{ $cost->name }}</a> <span class="block text-sm text-mute">{{ $cost->date->format('d/m/Y') }}</span></span>
+                        <span class="min-w-0 break-words"><a href="{{ route('cng.costs.edit', $cost) }}" class="text-brand-dark hover:underline">{{ $cost->name }}</a> <span class="block text-sm text-mute">{{ $cost->date->format('d/m/Y') }}</span></span>
                         <span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($cost->amount) }}</span>
                     </li>
                 @endforeach
@@ -45,5 +45,5 @@
         @endif
         <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
     @endif
-    <a href="{{ route('cng.stock') }}" class="inline-flex min-h-11 items-center self-start font-medium text-brand-dark underline">{{ __('cng.back_to_stock') }}</a>
+    <a href="{{ route('cng.stock') }}" class="inline-flex min-h-control items-center self-start font-medium text-brand-dark hover:underline">{{ __('cng.back_to_stock') }}</a>
 </div>

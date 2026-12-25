@@ -6,6 +6,7 @@ use App\Actions\Parts\SavePart;
 use App\Livewire\Concerns\ConfirmsActions;
 use App\Livewire\Concerns\HasPartForm;
 use App\Livewire\Concerns\MapsFormErrors;
+use App\Livewire\Concerns\UsesFormDialog;
 use App\Models\Part;
 use App\Models\PartCategory;
 use Illuminate\Contracts\View\View;
@@ -17,6 +18,9 @@ use Livewire\WithPagination;
 class StockPage extends Component
 {
     use ConfirmsActions, HasPartForm, MapsFormErrors, WithPagination;
+    use UsesFormDialog {
+        openForm as private showForm;
+    }
 
     #[Url]
     public string $search = '';
@@ -35,6 +39,12 @@ class StockPage extends Component
         }
     }
 
+    public function openForm(): void
+    {
+        Gate::authorize('owner');
+        $this->showForm();
+    }
+
     public function save(): void
     {
         Gate::authorize('owner');
@@ -48,6 +58,7 @@ class StockPage extends Component
     protected function store(array $form): void
     {
         $this->withFormErrors(fn (): Part => app(SavePart::class)->handle($form));
+        $this->closeForm();
         // Products are often added one after another, so the lists stay as chosen.
         $this->form = [...self::EMPTY_PART, 'category_id' => $form['category_id'], 'brand_id' => $form['brand_id'], 'unit_id' => $form['unit_id']];
         $this->notify(__('settings.saved'));
@@ -63,10 +74,10 @@ class StockPage extends Component
 
         return view('livewire.parts.stock-page', [
             'total' => $isOwner ? (string) (clone $parts)->selectRaw('coalesce(sum(stock_value), 0)::text as total')->value('total') : null,
-            'parts' => $parts->with(['brand', 'unit'])->orderByRaw('qty_on_hand <= min_stock desc')->orderBy('name')->orderBy('id')->paginate(25),
+            'parts' => $parts->with(['brand', 'unit', 'category.parent'])->orderByRaw('qty_on_hand <= min_stock desc')->orderBy('name')->orderBy('id')->paginate(25),
             'filterCategories' => ['' => __('filters.all')] + PartCategory::query()->with('parent')->get()
                 ->mapWithKeys(fn (PartCategory $category): array => [$category->id => $category->fullName()])->sort()->all(),
-            'choices' => $isOwner ? $this->partChoices() : null,
+            'choices' => $isOwner && $this->isFormOpen ? $this->partChoices() : null,
         ])->title(__('menu.parts_stock'));
     }
 }
