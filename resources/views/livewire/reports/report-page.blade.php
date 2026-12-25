@@ -1,39 +1,47 @@
 <div class="flex flex-col gap-4">
     @unless ($report->isAboutNow())<x-filter-bar :$preset :error="$dateError" />@endunless
     @if ($table)
-        <x-card>
-            <div class="mb-3 flex flex-wrap items-end justify-between gap-4">
-                <dl class="flex flex-wrap gap-x-8 gap-y-3">
-                    @foreach ($table->totals as $column => $total)
-                        <x-amount :label="$table->columns[$column]['label']" :value="$total" class="text-xl" />
-                    @endforeach
-                </dl>
+        @php($name = $table->rowName())
+        <section class="overflow-hidden rounded-lg border border-line bg-white">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+                <p class="min-w-0 flex-1 basis-64 text-sm text-mute">{{ $table->hint }}</p>
                 <x-report-links :$report :$from :$to />
             </div>
-            @if ($table->hint)<p class="mb-3 text-sm text-mute">{{ $table->hint }}</p>@endif
             @if ($rows->isEmpty())
-                <x-empty>{{ __('filters.no_rows') }}</x-empty>
+                <x-empty class="p-4">{{ __('filters.no_rows') }}</x-empty>
             @else
-                <ul class="divide-y divide-line">
+                <x-list-table>
+                    <x-slot:head>
+                        @isset($table->columns['code'])<th scope="col">{{ $table->columns['code']['label'] }}</th>@endisset
+                        <th scope="col">{{ $table->columns[$name]['label'] }}</th>
+                        @foreach ($table->columns as $column => $about)
+                            @if ($table->isNumber($column))<th scope="col" class="text-right">{{ $about['label'] }}</th>@endif
+                        @endforeach
+                    </x-slot:head>
                     @foreach ($rows as $row)
-                        @php($name = array_key_first($table->columns))
-                        <li wire:key="row-{{ $rows->firstItem() + $loop->index }}" class="flex flex-col gap-2 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-                            <div class="min-w-0">
+                        @php($details = $table->details($row))
+                        <tr wire:key="row-{{ $rows->firstItem() + $loop->index }}">
+                            @isset($table->columns['code'])<td class="text-mute tabular-nums">{{ $row['code'] }}</td>@endisset
+                            <td class="min-w-36">
                                 @if ($row['url'] ?? null)<a href="{{ $row['url'] }}" class="font-medium break-words text-brand-dark hover:underline">{{ $row[$name] }}</a>@else<p class="font-medium break-words">{{ $row[$name] }}</p>@endif
-                                <p class="text-sm break-words text-mute">{{ $table->details($row) }}</p>
-                            </div>
-                            <dl class="flex flex-wrap gap-x-6 gap-y-1 lg:justify-end lg:text-right">
-                                @foreach ($table->columns as $column => $about)
-                                    @if ($table->isNumber($column) && ($row[$column] ?? null) !== null)
-                                        <div><dt class="text-sm text-mute">{{ $about['label'] }}</dt><dd class="font-semibold whitespace-nowrap tabular-nums">{{ $table->show($column, $row[$column]) }}</dd></div>
-                                    @endif
-                                @endforeach
-                            </dl>
-                        </li>
+                                @if ($details !== '')<p class="text-sm break-words text-mute">{{ $details }}</p>@endif
+                            </td>
+                            @foreach ($table->columns as $column => $about)
+                                @if ($table->isNumber($column))<td class="text-right whitespace-nowrap tabular-nums">{{ $table->show($column, $row[$column] ?? null) }}</td>@endif
+                            @endforeach
+                        </tr>
                     @endforeach
-                </ul>
+                    @if ($table->totals)
+                        <x-slot:foot>
+                            <th scope="row" @if (isset($table->columns['code'])) colspan="2" @endif>{{ __('parts.total') }}</th>
+                            @foreach ($table->columns as $column => $about)
+                                @if ($table->isNumber($column))<td class="text-right whitespace-nowrap tabular-nums">{{ $table->show($column, $table->totals[$column] ?? null) }}</td>@endif
+                            @endforeach
+                        </x-slot:foot>
+                    @endif
+                </x-list-table>
+                <div class="border-t border-line px-4 pb-4">{{ $rows->links('components.pagination') }}</div>
             @endif
-            {{ $rows->links('components.pagination') }}
-        </x-card>
+        </section>
     @endif
 </div>

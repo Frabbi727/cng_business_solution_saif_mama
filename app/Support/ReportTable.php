@@ -20,7 +20,7 @@ class ReportTable
     private const array CLEAR_ALONE = ['about', 'customer', 'date', 'for', 'low', 'phone', 'section', 'unit'];
 
     /**
-     * @param  array<string, array{label: string, type: 'text'|'date'|'money'|'quantity'}>  $columns  by key, the first one names the row
+     * @param  array<string, array{label: string, type: 'text'|'date'|'money'|'quantity'}>  $columns  by key, "name" names the row
      * @param  list<array<string, ?string>>|Builder<*>  $rows  values by column key. A row may have a "url" too. A query is for a list that grows without end.
      * @param  array<string, string>  $totals  by column key
      * @param  (Closure(mixed): array<string, ?string>)|null  $toRow  makes a row of what the query gives
@@ -62,7 +62,7 @@ class ReportTable
      */
     public function details(array $row): string
     {
-        return collect($this->columns)->skip(1)->reject(fn (array $about, string $column): bool => $this->isNumber($column) || ($row[$column] ?? '') === '')
+        return collect($this->columns)->except(['code', $this->rowName()])->reject(fn (array $about, string $column): bool => $this->isNumber($column) || ($row[$column] ?? '') === '')
             ->map(fn (array $about, string $column): string => (in_array($column, self::CLEAR_ALONE, true) ? '' : $about['label'].' ').$this->show($column, $row[$column]))->join(', ');
     }
 
@@ -78,6 +78,14 @@ class ReportTable
             $this->columns[$column]['type'] === 'date' => CarbonImmutable::parse($value)->format('d/m/Y'),
             default => $value,
         };
+    }
+
+    /**
+     * The column that names each row on the screen.
+     */
+    public function rowName(): string
+    {
+        return isset($this->columns['name']) ? 'name' : array_key_first($this->columns);
     }
 
     public function isNumber(string $column): bool

@@ -52,6 +52,6 @@ enum Report: string
      */
     public function isUpToLastDay(): bool
     {
-        return in_array($this, [self::TrialBalance, self::BalanceSheet], true);
+        return $this === self::BalanceSheet;
     }
 }

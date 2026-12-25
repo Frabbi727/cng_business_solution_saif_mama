@@ -64,7 +64,7 @@ return [
     'cost' => 'Cost',
     'profit' => 'Profit',
     'received' => 'Received',
-    'overpaid' => 'The payments and maf on :sale would be :amount more than the bill.',
+    'overpaid' => 'The payments and waivers on :sale would be :amount more than the bill.',
     'return_without_sale' => ':part came back on :date, but it is not on the bill by then.',
     'returned_too_much' => ':part: more would have come back by :date than the :sold sold.',
     'refunded_too_much' => 'On :sale :refunded was given back, but only :paid would be received.',

@@ -48,7 +48,7 @@ return [
     'confirm_receive' => 'Receive :amount from :name?',
     'money_receipt' => 'Money receipt',
     'print_receipt' => 'Print receipt',
-    'baki_on' => 'Baki on :date',
-    'baki_added' => 'Baki added',
+    'baki_on' => 'Due on :date',
+    'baki_added' => 'Due added',
     'baki_paid' => 'Paid or forgiven',
 ];

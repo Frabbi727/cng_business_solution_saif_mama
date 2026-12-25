@@ -6,7 +6,7 @@ return [
     'money_in' => 'Money in',
     'money_out' => 'Money out',
     'dena' => 'We owe suppliers',
-    'kisti_to_collect' => 'Kisti to collect',
+    'kisti_to_collect' => 'Instalments to collect',
     'call' => 'Call',
     'see_all' => 'See all :count',
     'below_cost' => 'Sold below cost, last 30 days',

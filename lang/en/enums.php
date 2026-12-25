@@ -85,7 +85,7 @@ return [
         'cng_unit' => 'CNG',
         'customer_payment' => 'Customer payment',
         'contract_adjustment' => 'Waiver or late fee',
-        'contract_reschedule' => 'New kisti dates',
+        'contract_reschedule' => 'New instalment dates',
         'contract_return' => 'CNG return',
     ],
     'money_account_type' => [

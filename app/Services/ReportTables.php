@@ -42,7 +42,7 @@ class ReportTables
             Report::PartsStock => $this->partsStock(),
             Report::Expenses => $this->expenses($from, $to),
             Report::CngProfit => $this->cngProfit($from, $to),
-            Report::TrialBalance => $this->trialBalance($to),
+            Report::TrialBalance => $this->trialBalance($from, $to),
             Report::BalanceSheet => $this->balanceSheet($to),
             Report::Journal => $this->journal($from, $to),
         };
@@ -147,15 +147,21 @@ class ReportTables
         return $this->table(['name' => 'text', 'contract' => 'text', 'date' => 'date', 'chassis' => 'text', 'customer' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts, __('reports.cng_profit_hint'));
     }
 
-    private function trialBalance(CarbonImmutable $day): ReportTable
+    private function trialBalance(CarbonImmutable $from, CarbonImmutable $to): ReportTable
     {
-        $rows = $this->reports->accountBalances($day)->map(function (array $account): array {
-            $isDebit = Money::compare($account['balance'], '0') > 0;
+        $shown = fn (string $amount): ?string => Money::compare($amount, '0') > 0 ? $amount : null;
+        $rows = $this->reports->trialBalance($from, $to)->map(fn (array $account): array => [
+            'code' => $account['code'], 'name' => $account['name'],
+            'opening_debit' => $shown($account['opening']), 'opening_credit' => $shown(Money::negate($account['opening'])),
+            'period_debit' => $shown($account['debit']), 'period_credit' => $shown($account['credit']),
+            'closing_debit' => $shown($account['closing']), 'closing_credit' => $shown(Money::negate($account['closing'])),
+        ])->all();
+        $amounts = ['opening_debit', 'opening_credit', 'period_debit', 'period_credit', 'closing_debit', 'closing_credit'];
+        $table = $this->table(['code' => 'text', 'name' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
+        $matches = collect(['opening', 'period', 'closing'])->every(fn (string $part): bool => Money::compare($table->totals["{$part}_debit"], $table->totals["{$part}_credit"]) === 0);
+        $table->hint = $matches ? __('reports.trial_matches') : __('reports.trial_differs');
 
-            return ['name' => $account['name'], 'code' => $account['code'], 'debit' => $isDebit ? $account['balance'] : null, 'credit' => $isDebit ? null : Money::negate($account['balance'])];
-        })->all();
-
-        return $this->table(['name' => 'text', 'code' => 'text', 'debit' => 'money', 'credit' => 'money'], $rows, ['debit', 'credit'], $this->upTo($day));
+        return $table;
     }
 
     private function balanceSheet(CarbonImmutable $day): ReportTable

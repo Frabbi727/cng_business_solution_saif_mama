@@ -1,4 +1,5 @@
 <x-layouts.print :title="$report->label()" :heading="$report->label()" :back="route('reports.'.$report->value)">
+    @if (count($table->columns) > 7)<style>@@page { size: A4 landscape; }</style>@endif
     <p>{{ $days }}</p>
     @if ($table->hint)<p class="text-sm">{{ $table->hint }}</p>@endif
     @if ($isTooLong)
