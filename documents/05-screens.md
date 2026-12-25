@@ -83,7 +83,7 @@ Choose a supplier (shows dena) or an unpaid bill.
 6. **Khoroch**: by category
 7. **CNG lav**: profit per vehicle, for CNGs sold on the chosen days, with everything earned on them up to now. It can differ from Lav, which counts interest and maf on the day they happened.
 
-Baki, dena and stock always show today. The other reports use the shared date filter. Every report prints with every row, up to 20,000 rows; a longer one asks for fewer days. Each print is written in the activity log.
+Baki, dena and stock always show today. The other reports use the shared date filter. Every report can be printed or taken as an Excel file, with every row. A print holds up to 20,000 rows; for more, choose fewer days or take the Excel file. Each print and export is written in the activity log.
 
 Accountant page, kept apart in Settings: trial balance, balance sheet, journal list, Excel export.
 

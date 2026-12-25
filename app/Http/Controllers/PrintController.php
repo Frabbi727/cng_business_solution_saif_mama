@@ -14,14 +14,17 @@ use App\Models\PartSale;
 use App\Services\ActivityLogger;
 use App\Services\ContractCalculator;
 use App\Services\PartSaleCalculator;
+use App\Services\ReportFile;
 use App\Services\ReportTables;
 use App\Support\Day;
+use App\Support\ReportTable;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Bills to print from the browser. They never show cost or profit.
@@ -70,12 +73,7 @@ class PrintController extends Controller
      */
     public function report(Report $report, Request $request, ReportTables $tables): View
     {
-        $from = $report->isAboutNow() ? CarbonImmutable::today() : Day::parse((string) $request->string('from'));
-        $to = $report->isAboutNow() ? $from : Day::parse((string) $request->string('to'));
-        abort_if($from === null || $to === null || $from->greaterThan($to), 404);
-
-        $table = $tables->make($report, $from, $to);
-        $days = $report->days($from, $to);
+        [$table, $days] = $this->reportOf($report, $request, $tables);
         $isTooLong = $table->isTooLongToPrint();
 
         if (! $isTooLong) {
@@ -83,6 +81,30 @@ class PrintController extends Controller
         }
 
         return view('print.report', ['report' => $report, 'days' => $days, 'table' => $table, 'isTooLong' => $isTooLong]);
+    }
+
+    /**
+     * The same report as an Excel file.
+     */
+    public function exportReport(Report $report, Request $request, ReportTables $tables, ReportFile $file): BinaryFileResponse
+    {
+        [$table, $days] = $this->reportOf($report, $request, $tables);
+        $path = $file->write($table, $report->label(), $days);
+        $this->logger->record(LogAction::Exported, null, 'log.report.exported', ['name' => 'trans:'.$report->labelKey(), 'days' => $days]);
+
+        return response()->download($path, $report->value.' '.str_replace('/', '-', $days).'.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])->deleteFileAfterSend();
+    }
+
+    /**
+     * @return array{ReportTable, string} the report, and its days for a heading
+     */
+    private function reportOf(Report $report, Request $request, ReportTables $tables): array
+    {
+        $from = $report->isAboutNow() ? CarbonImmutable::today() : Day::parse((string) $request->string('from'));
+        $to = $report->isAboutNow() ? $from : Day::parse((string) $request->string('to'));
+        abort_if($from === null || $to === null || $from->greaterThan($to), 404);
+
+        return [$tables->make($report, $from, $to), $report->days($from, $to)];
     }
 
     /**

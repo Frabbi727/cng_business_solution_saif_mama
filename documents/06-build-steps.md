@@ -52,7 +52,7 @@ Done when: a 12,000 salary after a 3,000 advance pays 9,000 cash but counts 12,0
 
 Done when: 100 bought at 500 and 40 sold at 650 gives profit 6,000 and stock value 30,000; stock never goes below zero; buying again at a new price changes the average correctly.
 
-## [ ] Step 10. Home and reports
+## [x] Step 10. Home and reports
 > Do Step 10. Build Home and every report in documents/05-screens.md using ReportService. Add the accountant page. Add the accounts:check command.
 
 Done when: the golden scenario in documents/04-accounting.md passes in full, and accounts:check is clean after it.

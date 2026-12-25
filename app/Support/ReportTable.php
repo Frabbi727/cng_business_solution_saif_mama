@@ -34,7 +34,7 @@ class ReportTable
      */
     public function all(): iterable
     {
-        return $this->rows instanceof Builder ? (clone $this->rows)->lazy(500)->map($this->toRow) : $this->rows;
+        return $this->rows instanceof Builder ? (clone $this->rows)->lazy(4000)->map($this->toRow) : $this->rows;
     }
 
     public function page(int $page, int $size = 25): LengthAwarePaginator

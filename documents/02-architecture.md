@@ -27,6 +27,7 @@ app/
     ContractCalculator   baki, interest split, schedule, overdue
     ReportService        profit, cash, baki, stock
     ReportTables         lays out each report as one table for page, print and Excel
+    ReportFile           writes that table to an Excel file
   Support/Money          bcmath helper
   Enums/  Models/  Livewire/
 ```

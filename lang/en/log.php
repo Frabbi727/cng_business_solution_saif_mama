@@ -63,5 +63,6 @@ return [
     ],
     'report' => [
         'printed' => 'Printed the report :name, :days',
+        'exported' => 'Exported the report :name, :days',
     ],
 ];

@@ -11,3 +11,5 @@ Route::middleware('can:sell')->prefix('print')->name('print.')->group(function (
     Route::get('/receipts/{operation}', [PrintController::class, 'receipt'])->whereNumber('operation')->name('receipts');
     Route::get('/reports/{report}', [PrintController::class, 'report'])->middleware('can:owner')->whereIn('report', Report::cases())->name('reports');
 });
+
+Route::get('/export/reports/{report}', [PrintController::class, 'exportReport'])->middleware('can:owner')->whereIn('report', Report::cases())->name('export.reports');

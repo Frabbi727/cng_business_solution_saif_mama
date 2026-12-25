@@ -63,5 +63,6 @@ return [
     ],
     'report' => [
         'printed' => 'রিপোর্ট প্রিন্ট করেছেন: :name, :days',
+        'exported' => 'রিপোর্ট এক্সেলে নিয়েছেন: :name, :days',
     ],
 ];

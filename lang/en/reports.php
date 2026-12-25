@@ -17,7 +17,8 @@ return [
     'profit_so_far' => 'Profit so far',
     'taken_back' => 'Takes back entry :entry:',
     'net_sales' => 'Net sales',
-    'too_long' => 'More than :most rows. Choose fewer days and print again.',
+    'too_long' => 'More than :most rows. Choose fewer days, or take the Excel file.',
+    'excel' => 'Excel file',
     'column' => [
         'name' => 'Name',
         'for' => 'For',
