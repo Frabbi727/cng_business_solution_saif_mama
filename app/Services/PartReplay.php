@@ -6,14 +6,19 @@ use App\Enums\PartAdjustmentReason;
 use App\Ledger\Document;
 use App\Models\Part;
 use App\Models\PartAdjustment;
+use App\Models\PartReturn;
 use App\Models\PartReturnItem;
 use App\Models\PartSaleItem;
 use App\Models\PurchaseItem;
 use App\Support\Money;
 use App\Support\Quantity;
+use Carbon\CarbonImmutable;
+use Generator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -22,46 +27,68 @@ use Illuminate\Validation\ValidationException;
  */
 class PartReplay
 {
+    /** How many movements or documents are in memory at a time. */
+    private const CHUNK = 500;
+
     public function __construct(private LedgerService $ledger) {}
 
     /**
-     * Documents whose cost changed are posted again, each once.
+     * Documents whose cost changed are posted again, each once. When a new document comes after everything else of a product,
+     * only that document is worked out, from the stock as it is.
      *
      * @param  iterable<int>  $partIds
+     * @param  (Model&Document)|null  $document  the document just written, new or corrected
      *
      * @throws ValidationException when there would be less than nothing in stock on some day, or more would come back than was sold
      */
-    public function run(iterable $partIds): void
+    public function run(iterable $partIds, (Model&Document)|null $document = null): void
     {
         $changed = [];
 
         foreach (Part::query()->with('brand')->findMany(collect($partIds)->unique()) as $part) {
-            foreach ($this->replay($part) as $document) {
-                $changed[$document->getMorphClass()][$document->getKey()] = $document::class;
+            foreach ($this->replay($part, $this->comesLast($part, $document) ? $document : null) as [$class, $id]) {
+                $changed[$class][$id] = $id;
             }
         }
 
-        foreach ($changed as $documents) {
-            $class = reset($documents);
-
-            foreach ($class::query()->with($class::entryRelations())->findMany(array_keys($documents)) as $document) {
-                $this->ledger->sync($document);
+        foreach ($changed as $class => $ids) {
+            foreach (array_chunk($ids, self::CHUNK) as $some) {
+                foreach ($class::query()->with($class::entryRelations())->findMany($some) as $source) {
+                    $this->ledger->sync($source);
+                }
             }
         }
     }
 
     /**
-     * @return list<Model&Document> the documents whose cost changed
+     * How much there was at the end of a day, and what it was worth.
+     *
+     * @return array{string, string} quantity and value
      */
-    private function replay(Part $part): array
+    public function stockOn(Part $part, ?CarbonImmutable $day): array
     {
-        $qty = '0.000';
-        $value = '0.00';
+        if ($day === null || ! $day->isBefore(CarbonImmutable::today())) {
+            return [$part->qty_on_hand, $part->stock_value];
+        }
+
+        $sums = DB::query()->fromSub($this->movements($part), 'movements')->where('date', '<=', $day->toDateString())
+            ->selectRaw('coalesce(sum(qty), 0)::numeric(12, 3)::text as qty, coalesce(sum(value), 0)::numeric(14, 2)::text as value')->first();
+
+        return [$sums->qty, $sums->value];
+    }
+
+    /**
+     * @param  (Model&Document)|null  $only  work out only this document, on top of the stock as it is
+     * @return list<array{class-string<Model&Document>, int}> the documents whose cost changed
+     */
+    private function replay(Part $part, (Model&Document)|null $only): array
+    {
+        [$qty, $value] = $only === null ? ['0.000', '0.00'] : [$part->qty_on_hand, $part->stock_value];
         // The last stock that was not empty, for the average cost when nothing is left.
         [$knownQty, $knownValue] = [$qty, $value];
-        $sold = $returned = $changed = [];
+        $changed = [];
 
-        foreach ($this->events($part) as $event) {
+        foreach ($this->events($part, $only) as $event) {
             $document = $event->document();
             $average = fn (string $some): string => Quantity::isZero($knownQty) ? '0.00' : Money::share($knownValue, $some, $knownQty);
 
@@ -71,12 +98,8 @@ class PartReplay
                 $this->refuseShort($part, $event->qty, $qty, $document);
                 $cost = self::cost($event->qty, $qty, $value);
                 [$qtyChange, $valueChange, $worked] = [bcsub('0', $event->qty, 3), Money::negate($cost), ['cost_total' => $cost]];
-                $sold[$document->id] = $event;
             } elseif ($event instanceof PartReturnItem) {
-                $saleId = $document->part_sale_id;
-                $worked = $saleId === null ? ['cost' => $average($event->qty), 'discount' => '0.00']
-                    : $this->returned($part, $event, $sold[$saleId] ?? null, $returned[$saleId] ?? '0.000');
-                $returned[$saleId] = bcadd($returned[$saleId] ?? '0', $event->qty, 3);
+                $worked = $document->part_sale_id === null ? ['cost' => $average($event->qty), 'discount' => '0.00'] : $this->returned($part, $event, $document);
                 [$qtyChange, $valueChange] = $event->back_to_stock ? [$event->qty, $worked['cost']] : ['0.000', '0.00'];
             } else {
                 $qtyChange = $event->reason === PartAdjustmentReason::Count ? bcsub($event->counted_qty, $qty, 3) : $event->qty_change;
@@ -94,7 +117,7 @@ class PartReplay
 
             if ($event->fill($worked)->isDirty()) {
                 $event->save();
-                $changed[] = $document;
+                $changed[] = [$document::class, $document->id];
             }
 
             $qty = bcadd($qty, $qtyChange, 3);
@@ -129,9 +152,13 @@ class PartReplay
     /**
      * @return array{cost: string, discount: string}
      */
-    private function returned(Part $part, PartReturnItem $item, ?PartSaleItem $line, string $before): array
+    private function returned(Part $part, PartReturnItem $item, PartReturn $return): array
     {
-        $words = ['part' => $part->fullName(), 'date' => $item->document()->date->format('d/m/Y')];
+        $words = ['part' => $part->fullName(), 'date' => $return->date->format('d/m/Y')];
+        $earlier = fn (Builder $query) => $query->standing()->whereRaw('(date, sequence) < (?, ?)', [$return->date->toDateString(), $return->sequence]);
+        $line = PartSaleItem::query()->where('part_id', $part->id)->where('part_sale_id', $return->part_sale_id)->whereHas('sale', $earlier)->first();
+        $before = bcadd((string) PartReturnItem::query()->where('part_id', $part->id)
+            ->whereHas('return', fn (Builder $query) => $earlier($query)->where('part_sale_id', $return->part_sale_id))->sum('qty'), '0', 3);
 
         if ($line === null) {
             throw ValidationException::withMessages(['item' => __('parts.return_without_sale', $words)]);
@@ -157,26 +184,59 @@ class PartReplay
     }
 
     /**
-     * @return Collection<int, PurchaseItem|PartSaleItem|PartReturnItem|PartAdjustment>
+     * Whether a document is new and nothing of the product comes after it, so the stock as it is can be used.
      */
-    private function events(Part $part): Collection
+    private function comesLast(Part $part, (Model&Document)|null $document): bool
     {
-        $itemsOf = fn (string $model, string $document) => $model::query()->where('part_id', $part->id)->with($document)
-            ->whereHas($document, fn (Builder $query) => $query->standing())->get();
+        if ($document === null || ! $document->wasRecentlyCreated) {
+            return false;
+        }
 
-        return collect([
-            ...$itemsOf(PurchaseItem::class, 'purchase'),
-            ...$itemsOf(PartSaleItem::class, 'sale'),
-            ...$itemsOf(PartReturnItem::class, 'return'),
-            ...PartAdjustment::query()->standing()->where('part_id', $part->id)->get(),
-        ])->sort(fn (Model $a, Model $b): int => $this->place($a) <=> $this->place($b))->values();
+        // The average of an empty stock is only known from what came before.
+        $needsAverage = $document instanceof PartReturn || $document instanceof PartAdjustment;
+
+        return ! ($needsAverage && Quantity::isZero($part->qty_on_hand))
+            && DB::query()->fromSub($this->movements($part), 'movements')->where('date', '>', $document->date->toDateString())->doesntExist();
     }
 
     /**
-     * @return array{string, int}
+     * What happened to a product, in order.
+     *
+     * @return Generator<int, PurchaseItem|PartSaleItem|PartReturnItem|PartAdjustment>
      */
-    private function place(PurchaseItem|PartSaleItem|PartReturnItem|PartAdjustment $event): array
+    private function events(Part $part, (Model&Document)|null $only): Generator
     {
-        return [$event->document()->date->toDateString(), $event->document()->sequence];
+        $rows = DB::query()->fromSub($this->movements($part), 'movements')
+            ->when($only !== null, fn ($query) => $query->where('document', $only->getMorphClass())->where('document_id', $only->getKey()))
+            ->orderBy('date')->orderBy('sequence')->orderBy('id')->get(['document', 'id']);
+
+        foreach ($rows->chunk(self::CHUNK) as $some) {
+            $events = $some->groupBy('document')->map(fn (Collection $rows, string $document) => (match ($document) {
+                'purchase' => PurchaseItem::query()->with('purchase'),
+                'part_sale' => PartSaleItem::query()->with('sale'),
+                'part_return' => PartReturnItem::query()->with('return'),
+                'part_adjustment' => PartAdjustment::query(),
+            })->findMany($rows->pluck('id'))->keyBy('id'));
+
+            foreach ($some as $row) {
+                yield $events[$row->document][$row->id];
+            }
+        }
+    }
+
+    /**
+     * Every movement of a product as plain rows, with what it changed in quantity and value.
+     */
+    private function movements(Part $part): QueryBuilder
+    {
+        $of = fn (string $document, string $table, string $items, string $key, string $qty, string $value): QueryBuilder => DB::table($items)
+            ->join($table, "{$table}.id", '=', "{$items}.{$key}")->where("{$items}.part_id", $part->id)->whereNull("{$table}.cancelled_at")
+            ->selectRaw("'{$document}' as document, {$items}.id, {$table}.id as document_id, {$table}.date, {$table}.sequence, {$qty} as qty, {$value} as value");
+
+        return $of('purchase', 'purchases', 'purchase_items', 'purchase_id', 'qty', 'line_total + extra_share')
+            ->unionAll($of('part_sale', 'part_sales', 'part_sale_items', 'part_sale_id', '-qty', '-cost_total'))
+            ->unionAll($of('part_return', 'part_returns', 'part_return_items', 'part_return_id', 'case when back_to_stock then qty else 0 end', 'case when back_to_stock then cost else 0 end'))
+            ->unionAll(DB::table('part_adjustments')->where('part_id', $part->id)->whereNull('cancelled_at')
+                ->selectRaw("'part_adjustment' as document, id, id as document_id, date, sequence, qty_change as qty, value_change as value"));
     }
 }

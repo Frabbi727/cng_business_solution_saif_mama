@@ -31,7 +31,7 @@ class SalesPage extends Component
         $this->filterDates($sales, 'date');
         $totals = $isOwner ? [
             'sales' => Money::add((string) (clone $sales)->selectRaw('coalesce(sum(total), 0)::text as total')->value('total'), '0'),
-            'baki' => Money::sum(array_column($calculator->sums((clone $sales)->pluck('id')->all()), 'due')),
+            'baki' => Money::sum(array_column($calculator->sums((clone $sales)->select('id')), 'due')),
         ] : null;
         $page = $this->page($sales->with('customer'), 'date');
 

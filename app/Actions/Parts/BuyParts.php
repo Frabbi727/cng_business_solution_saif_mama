@@ -87,7 +87,7 @@ class BuyParts
         $purchase->items()->createMany($clean['items']);
         $purchase->unsetRelation('items');
 
-        $this->replay->run($before->merge(array_column($clean['items'], 'part_id')));
+        $this->replay->run($before->merge(array_column($clean['items'], 'part_id')), $purchase);
         $this->ledger->sync($purchase);
     }
 

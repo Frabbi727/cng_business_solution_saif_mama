@@ -76,7 +76,7 @@ class ReturnParts
         $return->items()->delete();
         $return->items()->createMany($clean['items']);
 
-        $this->replay->run($before->merge(array_column($clean['items'], 'part_id')));
+        $this->replay->run($before->merge(array_column($clean['items'], 'part_id')), $return);
         $this->ledger->sync($return->load(PartReturn::entryRelations()));
 
         if ($return->partSale !== null) {

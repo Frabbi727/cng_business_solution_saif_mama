@@ -29,6 +29,7 @@ use App\Support\Money;
 use App\Support\PaymentLines;
 use App\Support\Quantity;
 use App\Support\Typed;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -126,7 +127,7 @@ class SellParts
         $sale->items()->delete();
         $sale->items()->createMany(array_map(fn (array $item): array => collect($item)->except('gross')->all(), $clean['items']));
 
-        $this->replay->run($before->merge(array_column($clean['items'], 'part_id')));
+        $this->replay->run($before->merge(array_column($clean['items'], 'part_id')), $sale);
         $this->ledger->sync($sale->load(PartSale::entryRelations()));
     }
 
@@ -178,7 +179,7 @@ class SellParts
         $note = BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null;
         $typedPaid = Typed::text($data['paid_now'] ?? null);
         $paid = $typedPaid === '' ? '0.00' : Money::parseOrZero($typedPaid);
-        [$items, $errors] = $this->items($data['items'] ?? null, $existing);
+        [$items, $errors] = $this->items($data['items'] ?? null, $date, $existing);
         [$type, $value] = $this->discount($data);
         $bill = BillTotals::for($items, $type, $value ?? '0.00');
 
@@ -219,7 +220,7 @@ class SellParts
     /**
      * @return array{array<int, array<string, mixed>>, array<string, string>} readable rows, and messages by field
      */
-    private function items(mixed $typed, ?PartSale $existing): array
+    private function items(mixed $typed, ?CarbonImmutable $date, ?PartSale $existing): array
     {
         $rows = is_array($typed) ? array_values(array_filter($typed, is_array(...))) : [];
 
@@ -244,8 +245,8 @@ class SellParts
                 },
                 'qty' => match (true) {
                     $qty === null => __('parts.wrong_quantity'),
-                    // For a correction the replay looks at the stock on every day.
-                    $existing === null && $part !== null && bccomp($qty, $part->qty_on_hand, 3) > 0 => __('parts.not_enough', ['left' => Quantity::format($part->qty_on_hand)]),
+                    // For an earlier day or a correction the replay looks at the stock on every day.
+                    $existing === null && $part !== null && $date?->isToday() && bccomp($qty, $part->qty_on_hand, 3) > 0 => __('parts.not_enough', ['left' => Quantity::format($part->qty_on_hand)]),
                     default => null,
                 },
                 'unit_price' => $price === null ? __('money.wrong_amount') : null,
@@ -279,7 +280,7 @@ class SellParts
     }
 
     /**
-     * Every line is compared with its own cost, after both discounts, so a good price on one cannot hide a bad one on another.
+     * Every line is compared with its own cost on that day, after both discounts, so a good price on one cannot hide a bad one on another.
      *
      * @param  array<string, mixed>  $clean
      *
@@ -293,7 +294,7 @@ class SellParts
 
         foreach ($clean['items'] as $index => $item) {
             $part = $parts[$item['part_id']];
-            $short = Money::sub(PartReplay::cost($item['qty'], $part->qty_on_hand, $part->stock_value), $item['line_total']);
+            $short = Money::sub(PartReplay::cost($item['qty'], ...$this->replay->stockOn($part, $clean['date'])), $item['line_total']);
 
             if (Money::compare($short, '0') > 0) {
                 $lines[$index] = ['part_id' => $part->id, 'amount' => $item['line_total']];

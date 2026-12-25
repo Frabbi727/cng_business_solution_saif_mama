@@ -63,7 +63,7 @@ class AdjustStock
     {
         $before = $adjustment->part_id;
         $adjustment->fill($clean)->save();
-        $this->replay->run(array_filter([$before, $adjustment->part_id]));
+        $this->replay->run(array_filter([$before, $adjustment->part_id]), $adjustment);
         $this->ledger->sync($adjustment->refresh());
     }
 
@@ -89,8 +89,8 @@ class AdjustStock
             'kind' => $reason === null ? __('parts.choose_kind') : null,
             'qty' => match (true) {
                 $qty === null => __('parts.wrong_quantity'),
-                // For a correction the replay looks at the stock on every day.
-                ! $isCount && $existing === null && $part !== null && bccomp($qty, $part->qty_on_hand, 3) > 0 => __('parts.not_enough', ['left' => Quantity::format($part->qty_on_hand)]),
+                // For an earlier day or a correction the replay looks at the stock on every day.
+                ! $isCount && $existing === null && $part !== null && $date?->isToday() && bccomp($qty, $part->qty_on_hand, 3) > 0 => __('parts.not_enough', ['left' => Quantity::format($part->qty_on_hand)]),
                 default => null,
             },
             'note' => mb_strlen((string) $note) > 300 ? __('money.note_too_long') : null,

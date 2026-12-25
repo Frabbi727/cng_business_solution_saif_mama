@@ -96,6 +96,7 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 - Selling: `cost = round(stock_value × qty ÷ qty_on_hand, 2)`. If selling the last of it, cost = all of `stock_value`.
 - A return gives back the cost and the discount of its own sale, in proportion. All returns together give back exactly the whole. Without a bill it comes in at the average cost.
 - Damage and a count below the stock go out at the average cost. Stock found comes in at it. When nothing is left, the last average cost counts.
+- A sale or damage found later can be entered on its own day, also before a count. A later count then loses that much less. Below cost is judged by the cost on that day.
 - `PartReplay` goes through everything of a product by day, and within a day in the order it was first entered. Correcting an old purchase therefore corrects every later cost.
 - A return without a name has no baki, so its value goes straight back in money.
 - CNG extra cost is split equally between units; the owner can change the split. The last unit takes the rounding difference.

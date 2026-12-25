@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\PartSale;
 use App\Support\Money;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -21,10 +22,10 @@ class PartSaleCalculator
     /**
      * What is owed, received, forgiven, taken back and refunded, of many bills in one query. A deleted bill owes nothing.
      *
-     * @param  list<int>|null  $ids  null for every bill
+     * @param  list<int>|Builder<PartSale>|null  $ids  ids or a query that selects them, null for every bill
      * @return array<int, array{due: string, paid: string, waived: string, returned: string, refunded: string}> by sale id
      */
-    public function sums(?array $ids): array
+    public function sums(array|Builder|null $ids): array
     {
         $added = fn (string $table, string $columns = 'sum(amount) as amount') => DB::table($table)->whereNull('cancelled_at')->whereNotNull('part_sale_id')
             ->when($ids !== null, fn ($query) => $query->whereIn('part_sale_id', $ids))->groupBy('part_sale_id')->selectRaw('part_sale_id, '.$columns);
