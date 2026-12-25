@@ -16,6 +16,8 @@ return [
     'owner_part' => 'Owner',
     'profit_so_far' => 'Profit so far',
     'taken_back' => 'Takes back entry :entry:',
+    'net_sales' => 'Net sales',
+    'too_long' => 'More than :most rows. Choose fewer days and print again.',
     'column' => [
         'name' => 'Name',
         'for' => 'For',

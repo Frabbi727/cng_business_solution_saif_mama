@@ -13,6 +13,12 @@ use Illuminate\Pagination\LengthAwarePaginator as ArrayPaginator;
  */
 class ReportTable
 {
+    /** More rows than this take more memory than the server gives one page. */
+    public const int MOST_PRINTED = 20000;
+
+    /** Columns that are clear without their label. */
+    private const array CLEAR_ALONE = ['about', 'customer', 'date', 'for', 'low', 'phone', 'section', 'unit'];
+
     /**
      * @param  array<string, array{label: string, type: 'text'|'date'|'money'|'quantity'}>  $columns  by key, the first one names the row
      * @param  list<array<string, ?string>>|Builder<*>  $rows  values by column key. A row may have a "url" too. A query is for a list that grows without end.
@@ -42,6 +48,22 @@ class ReportTable
         $page = max(1, min($page, (int) ceil(count($this->rows) / $size)));
 
         return new ArrayPaginator(array_slice($this->rows, ($page - 1) * $size, $size), count($this->rows), $size, $page);
+    }
+
+    public function isTooLongToPrint(): bool
+    {
+        return ($this->rows instanceof Builder ? (clone $this->rows)->toBase()->getCountForPagination() : count($this->rows)) > self::MOST_PRINTED;
+    }
+
+    /**
+     * What stands under the name of a row on the screen: everything that is not a number.
+     *
+     * @param  array<string, ?string>  $row
+     */
+    public function details(array $row): string
+    {
+        return collect($this->columns)->skip(1)->reject(fn (array $about, string $column): bool => $this->isNumber($column) || ($row[$column] ?? '') === '')
+            ->map(fn (array $about, string $column): string => (in_array($column, self::CLEAR_ALONE, true) ? '' : $about['label'].' ').$this->show($column, $row[$column]))->join(', ');
     }
 
     /**

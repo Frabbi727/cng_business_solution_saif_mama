@@ -65,3 +65,10 @@ it('is only for the owner', function () {
     $this->get(route('reports.profit'))->assertForbidden();
     Livewire::test(ProfitPage::class)->assertForbidden();
 });
+
+it('shows sales, discount and what is left apart', function () {
+    $mobil = Part::factory()->create();
+    buyParts([partRow($mobil, '10', '1000')]);
+    sellParts([saleRow($mobil, '4', '650')], ['customer_id' => (string) Customer::factory()->create()->id, 'discount_type' => 'flat', 'discount_value' => '100', 'paid_now' => '2500']);
+    Livewire::test(ProfitPage::class)->assertSeeInOrder([__('accounts.4010'), '৳2,600', __('accounts.4090'), '৳100', __('reports.net_sales'), '৳2,500']);
+});

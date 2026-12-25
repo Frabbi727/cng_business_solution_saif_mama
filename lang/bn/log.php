@@ -61,4 +61,7 @@ return [
         'below_cost' => 'কেনা দামের নিচে বিক্রি: :type :name, :amount',
         'refused_below_cost' => 'সিএনজি :name কম দামে, :amount-এ বিক্রির চেষ্টা',
     ],
+    'report' => [
+        'printed' => 'রিপোর্ট প্রিন্ট করেছেন: :name, :days',
+    ],
 ];

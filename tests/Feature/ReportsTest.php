@@ -4,9 +4,13 @@ use App\Actions\Cng\ReturnCng;
 use App\Actions\Cng\SettleContract;
 use App\Actions\Expenses\CorrectExpense;
 use App\Enums\AccountCode;
+use App\Enums\LogAction;
 use App\Enums\Report;
 use App\Livewire\Reports\ReportPage;
+use App\Models\Account;
+use App\Models\ActivityLog;
 use App\Models\Customer;
+use App\Models\JournalLine;
 use App\Models\MoneyAccount;
 use App\Models\Part;
 use App\Models\Supplier;
@@ -16,6 +20,7 @@ use App\Services\ReportTables;
 use App\Support\Money;
 use App\Support\ReportTable;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -159,3 +164,27 @@ it('stays balanced and agrees with the books after random work and corrections',
         ->and(Money::sub(($this->table)(Report::CngProfit)->totals['profit'], ($this->table)(Report::Expenses)->totals['cng']))->toBe($profit['cng']['total'])
         ->and(($this->table)(Report::Profit)->totals['amount'])->toBe(Money::sum(app(ReportService::class)->profitByMonth(CarbonImmutable::parse('2026-12-01'), CarbonImmutable::parse('2026-12-31'))));
 })->with([1, 2, 3]);
+
+it('writes in the activity log who printed which report', function () {
+    $this->get(route('print.reports', ['report' => 'cash', 'from' => '2026-12-01', 'to' => '2026-12-20']))->assertOk();
+    $log = ActivityLog::query()->where('action', LogAction::Printed)->sole();
+    expect($log->summary())->toBe(__('log.report.printed', ['name' => Report::Cash->label(), 'days' => '01/12/2026 - 20/12/2026']));
+    $this->get(route('activity'))->assertOk()->assertSee($log->summary());
+});
+
+it('says what a date or number under a name is', function () {
+    sellCng(buyCng([cngRow()], ['date' => '2026-12-01'])->units->sole(), ['date' => '2026-12-01', 'first_due_date' => '2026-12-10']);
+    Livewire::test(ReportPage::class, ['report' => Report::Baki])->assertSee(__('reports.column.since').' 10/12/2026');
+    Livewire::test(ReportPage::class, ['report' => Report::CngProfit])->assertSee(__('reports.column.chassis').' ');
+});
+
+it('asks for fewer days instead of printing more rows than a page can hold', function () {
+    postTestEntry('1', Account::fixed(AccountCode::OwnerDrawings), date: '2026-10-05');
+    $line = JournalLine::query()->orderByDesc('id')->first();
+    DB::transaction(function () use ($line) {
+        DB::insert("insert into journal_lines (journal_entry_id, account_id, debit, credit, division) select ?, ?, (n % 2), 1 - (n % 2), 'common' from generate_series(1, ?) n", [$line->journal_entry_id, $line->account_id, ReportTable::MOST_PRINTED]);
+    });
+    $url = fn (string $to): string => route('print.reports', ['report' => 'journal', 'from' => '2026-10-01', 'to' => $to]);
+    $this->get($url('2026-10-31'))->assertOk()->assertSee(__('reports.too_long', ['most' => number_format(ReportTable::MOST_PRINTED)]))->assertDontSee('<table', false);
+    $this->get($url('2026-10-04'))->assertOk()->assertSee('<table', false);
+});

@@ -19,9 +19,14 @@ enum Report: string
     case BalanceSheet = 'balance-sheet';
     case Journal = 'journal';
 
+    public function labelKey(): string
+    {
+        return 'menu.'.str_replace('-', '_', 'reports_'.$this->value);
+    }
+
     public function label(): string
     {
-        return __('menu.'.str_replace('-', '_', 'reports_'.$this->value));
+        return __($this->labelKey());
     }
 
     /**

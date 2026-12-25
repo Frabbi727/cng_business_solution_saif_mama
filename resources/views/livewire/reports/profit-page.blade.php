@@ -18,6 +18,9 @@
                     <dl class="divide-y divide-line">
                         @foreach ($profit[$division]['rows'] as $row)
                             <x-bill-line :label="$row['name']" :value="$row['amount']" />
+                            @if ($row['code'] === App\Enums\AccountCode::DiscountGiven->value)
+                                <x-bill-line :label="__('reports.net_sales')" :value="Money::sum(collect($profit[$division]['rows'])->whereIn('code', [App\Enums\AccountCode::CngSales->value, App\Enums\AccountCode::PartsSales->value, $row['code']])->pluck('amount'))" />
+                            @endif
                         @endforeach
                         <x-bill-line :label="$title" :value="$profit[$division]['total']" strong />
                     </dl>
