@@ -16,4 +16,12 @@ class PartCategory extends ListItem
     {
         return $this->belongsTo(self::class, 'parent_id');
     }
+
+    /**
+     * With its main category in front, when it has one.
+     */
+    public function fullName(): string
+    {
+        return $this->parent === null ? $this->name : "{$this->parent->name}: {$this->name}";
+    }
 }

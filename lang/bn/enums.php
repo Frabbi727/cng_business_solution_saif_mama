@@ -50,6 +50,7 @@ return [
         'cng_color' => 'CNG রং',
         'cng_model' => 'CNG মডেল',
         'expense_category' => 'খরচের ধরন',
+        'part' => 'মাল',
         'part_category' => 'পার্টসের ক্যাটাগরি',
         'unit' => 'ইউনিট',
         'shop_setting' => 'সেটিংস',

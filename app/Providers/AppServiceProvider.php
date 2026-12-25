@@ -17,6 +17,7 @@ use App\Models\DayClose;
 use App\Models\ExpenseCategory;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
+use App\Models\Part;
 use App\Models\PartCategory;
 use App\Models\Purchase;
 use App\Models\ShopSetting;
@@ -76,6 +77,7 @@ class AppServiceProvider extends ServiceProvider
             'day_close' => DayClose::class,
             'money_account' => MoneyAccount::class,
             'money_entry' => MoneyEntry::class,
+            'part' => Part::class,
             'part_category' => PartCategory::class,
             'unit' => Unit::class,
             'shop_setting' => ShopSetting::class,

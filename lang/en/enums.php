@@ -50,6 +50,7 @@ return [
         'cng_color' => 'CNG colour',
         'cng_model' => 'CNG model',
         'expense_category' => 'Expense category',
+        'part' => 'Product',
         'part_category' => 'Parts category',
         'unit' => 'Unit',
         'shop_setting' => 'Settings',

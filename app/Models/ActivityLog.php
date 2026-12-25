@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\LogAction;
 use App\Http\Middleware\SetLocale;
 use App\Support\Money;
+use App\Support\Quantity;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,8 @@ class ActivityLog extends Model
     private const ENUM_FIELDS = ['role' => 'user_role', 'interest_mode' => 'interest_mode', 'used_for' => 'brand_use'];
 
     private const MONEY_FIELDS = ['amount', 'fee', 'goods_total', 'extra_cost', 'sale_price', 'down_payment', 'interest_total', 'received', 'agreed_value', 'refund'];
+
+    private const QUANTITY_FIELDS = ['min_stock'];
 
     protected $guarded = [];
 
@@ -95,6 +98,7 @@ class ActivityLog extends Model
             is_array($value) => json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
             $enumText !== null && Lang::has($enumText) => __($enumText),
             in_array($field, self::MONEY_FIELDS, true) => Money::format((string) $value),
+            in_array($field, self::QUANTITY_FIELDS, true) => Quantity::format((string) $value),
             $field === 'date' || $field === 'first_due_date' || $field === 'due_date' => CarbonImmutable::parse($value)->format('d/m/Y'),
             $field === 'locale' => SetLocale::LOCALES[$value] ?? $value,
             default => (string) $value,

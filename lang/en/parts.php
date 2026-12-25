@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'category' => 'Category',
+    'unit' => 'Unit',
+    'grade' => 'Grade',
+    'size' => 'Size',
+    'sale_price' => 'Sale price',
+    'min_stock' => 'Low stock level',
+    'min_stock_hint' => 'You are warned when this much or less is left',
+    'choose_category' => 'Choose a category.',
+    'choose_brand' => 'Choose a parts brand from the list.',
+    'choose_unit' => 'Choose a unit.',
+    'wrong_quantity' => 'Write the quantity correctly, such as 2 or 1.5.',
+    'taken' => 'This product is already there, with the same brand, grade and size.',
+    'search' => 'Search by name, brand, grade or size',
+    'show' => 'Show',
+    'low' => 'Low stock',
+    'count' => 'Products',
+    'in_stock' => 'In stock',
+    'stock_value' => 'Stock value',
+    'average_cost' => 'Average cost',
+    'add' => 'New product',
+    'change' => 'Change the product',
+];

@@ -100,5 +100,13 @@ return [
         'due_date' => 'due date',
         'agreed_value' => 'agreed value',
         'refund' => 'money given back',
+        'category' => 'category',
+        'brand' => 'brand',
+        'unit' => 'unit',
+        'category_id' => 'category',
+        'unit_id' => 'unit',
+        'grade' => 'grade',
+        'size' => 'size',
+        'min_stock' => 'low stock level',
     ],
 ];
