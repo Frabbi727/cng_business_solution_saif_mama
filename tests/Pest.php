@@ -9,6 +9,7 @@ use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
 use App\Actions\Parts\BuyParts;
 use App\Actions\Parts\SellParts;
+use App\Actions\Parts\WaivePartSale;
 use App\Enums\AccountCode;
 use App\Enums\OperationType;
 use App\Models\Account;
@@ -22,6 +23,7 @@ use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
 use App\Models\PartSale;
+use App\Models\PartSaleWaiver;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Services\LedgerService;
@@ -203,6 +205,19 @@ function partSaleForm(array $items, array $data = []): array
 function sellParts(array $items, array $data = [], bool $acceptBelowCost = true): PartSale
 {
     return app(SellParts::class)->handle((string) Str::uuid(), partSaleForm($items, $data), $acceptBelowCost);
+}
+
+function receivePartsBaki(PartSale $sale, string $amount, ?string $date = null): CustomerPayment
+{
+    $lines = [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']];
+    app(ReceivePayment::class)->handle((string) Str::uuid(), $sale->customer_id, $date ?? today()->toDateString(), [], $lines, null, [$sale->id => $amount]);
+
+    return CustomerPayment::query()->latest('id')->firstOrFail();
+}
+
+function waiveParts(PartSale $sale, string $amount, string $reason = 'মাফ'): PartSaleWaiver
+{
+    return app(WaivePartSale::class)->handle((string) Str::uuid(), $sale->id, ['date' => today()->toDateString(), 'amount' => $amount, 'reason' => $reason]);
 }
 
 /**

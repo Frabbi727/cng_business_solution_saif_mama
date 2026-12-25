@@ -3,22 +3,43 @@
 namespace App\Models;
 
 use App\Enums\AccountCode;
-use App\Enums\Division;
 use App\Enums\PaymentPurpose;
 use App\Ledger\EntryDraft;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Money received from a customer on one contract.
+ * Money received from a customer, on one contract or one parts bill.
  */
 class CustomerPayment extends ContractEvent
 {
+    /** ContractReplay works it out. A parts bill has no interest. */
+    protected $attributes = ['interest_part' => '0.00'];
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [...$this->documentCasts(), 'amount' => 'decimal:2', 'interest_part' => 'decimal:2'];
+    }
+
+    /**
+     * @return BelongsTo<PartSale, $this>
+     */
+    public function partSale(): BelongsTo
+    {
+        return $this->belongsTo(PartSale::class);
+    }
+
+    public function bill(): Contract|PartSale
+    {
+        return $this->part_sale_id === null ? $this->contract : $this->partSale;
+    }
+
+    public static function entryRelations(): array
+    {
+        return ['contract', 'partSale', 'paymentLines'];
     }
 
     public function shownAmount(): string
@@ -34,7 +55,7 @@ class CustomerPayment extends ContractEvent
     public function entryDrafts(): array
     {
         return $this->isCancelled() ? [] : [new EntryDraft('payment', CarbonImmutable::parse($this->date), [
-            ...$this->moneyIn(PaymentPurpose::Payment, Division::Cng),
+            ...$this->moneyIn(PaymentPurpose::Payment, $this->division()),
             $this->credit(AccountCode::CustomerBaki, $this->amount),
             $this->debit(AccountCode::UnearnedInterest, $this->interest_part),
             $this->credit(AccountCode::InterestIncome, $this->interest_part),

@@ -19,11 +19,23 @@
                 <p class="min-w-0 break-words"><span class="text-xl font-semibold">{{ $customer->name }}</span><span class="block text-mute">{{ $customer->phone }}</span></p>
                 <x-button variant="plain" wire:click="changeCustomer">{{ __('cng.change') }}</x-button>
             </div>
-            @if ($contracts->isEmpty())
+            @if ($bills->isEmpty())
                 <x-empty class="mt-4">{{ __('people.nothing_owed') }}</x-empty>
             @else
                 <form wire:submit="save" class="mt-4 flex flex-col gap-4">
-                    @foreach ($contracts as $contract)
+                    @foreach ($bills as $bill)
+                        @if ($bill instanceof App\Models\PartSale)
+                            <div wire:key="sale-{{ $bill->id }}" class="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
+                                <div class="min-w-0">
+                                    <a href="{{ route('parts.sales.show', $bill) }}" class="font-semibold text-brand-dark underline">{{ $bill->sale_no }}</a>
+                                    <p class="text-sm text-mute">{{ __('enums.item_type.part_sale') }}, {{ $bill->date->format('d/m/Y') }}</p>
+                                    <p>{{ __('people.baki') }} <span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($saleSums[$bill->id]['due']) }}</span></p>
+                                </div>
+                                <x-money-field :name="'form.sales.'.$bill->id" :label="__('people.received_now')" wire:model.live.debounce.500ms="form.sales.{{ $bill->id }}" />
+                            </div>
+                            @continue
+                        @endif
+                        @php($contract = $bill)
                         @php($position = $positions[$contract->id])
                         <div wire:key="contract-{{ $contract->id }}" class="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
                             <div class="min-w-0">

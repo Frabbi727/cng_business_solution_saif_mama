@@ -52,6 +52,7 @@ return [
         'expense_category' => 'খরচের ধরন',
         'part' => 'মাল',
         'part_sale' => 'পার্টসের বিল',
+        'part_sale_waiver' => 'পার্টসের মাফ',
         'part_category' => 'পার্টসের ক্যাটাগরি',
         'unit' => 'ইউনিট',
         'shop_setting' => 'সেটিংস',

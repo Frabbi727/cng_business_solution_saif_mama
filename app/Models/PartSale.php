@@ -17,9 +17,11 @@ use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 /**
  * One bill of mobil and parts. Someone who pays all of it needs no name.
@@ -55,6 +57,23 @@ class PartSale extends Model implements Document
     public function items(): HasMany
     {
         return $this->hasMany(PartSaleItem::class)->orderBy('id');
+    }
+
+    /**
+     * Everything that happened after the sale, in its original order, deleted ones included.
+     *
+     * @return Collection<int, BakiEvent>
+     */
+    public function events(): Collection
+    {
+        return collect([CustomerPayment::class, PartSaleWaiver::class])
+            ->flatMap(fn (string $model): EloquentCollection => $model::query()->with(['paymentLines', 'creator'])->where('part_sale_id', $this->id)->get()->each->setRelation('partSale', $this))
+            ->sortBy('sequence')->values();
+    }
+
+    public function billNo(): string
+    {
+        return $this->sale_no;
     }
 
     public function buyerName(): string

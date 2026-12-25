@@ -94,6 +94,7 @@ return [
         'interest_total' => 'interest',
         'months' => 'months',
         'first_due_date' => 'first kisti',
+        'sale_no' => 'bill',
         'contract_no' => 'contract',
         'receipt_no' => 'receipt',
         'received' => 'received',

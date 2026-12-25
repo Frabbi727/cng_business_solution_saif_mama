@@ -52,6 +52,7 @@ return [
         'expense_category' => 'Expense category',
         'part' => 'Product',
         'part_sale' => 'Parts bill',
+        'part_sale_waiver' => 'Maf on parts',
         'part_category' => 'Parts category',
         'unit' => 'Unit',
         'shop_setting' => 'Settings',

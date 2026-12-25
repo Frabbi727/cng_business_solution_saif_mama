@@ -62,4 +62,5 @@ return [
     'cost' => 'কেনা দাম',
     'profit' => 'লাভ',
     'received' => 'পেলাম',
+    'overpaid' => ':sale-এ জমা আর মাফ বিলের চেয়ে :amount বেশি হয়ে যাবে।',
 ];

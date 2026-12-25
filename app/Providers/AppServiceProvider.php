@@ -20,6 +20,7 @@ use App\Models\MoneyEntry;
 use App\Models\Part;
 use App\Models\PartCategory;
 use App\Models\PartSale;
+use App\Models\PartSaleWaiver;
 use App\Models\Purchase;
 use App\Models\ShopSetting;
 use App\Models\Supplier;
@@ -80,6 +81,7 @@ class AppServiceProvider extends ServiceProvider
             'money_entry' => MoneyEntry::class,
             'part' => Part::class,
             'part_sale' => PartSale::class,
+            'part_sale_waiver' => PartSaleWaiver::class,
             'part_category' => PartCategory::class,
             'unit' => Unit::class,
             'shop_setting' => ShopSetting::class,

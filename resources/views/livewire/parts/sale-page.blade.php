@@ -35,6 +35,7 @@
             @unless (App\Support\Money::isZero($sale->discount_amount))<x-amount :label="__('parts.bill_discount')" :value="$sale->discount_amount" />@endunless
             <x-amount :label="__('parts.total')" :value="$sale->total" />
             <x-amount :label="__('parts.received')" :value="$sums['paid']" />
+            @unless (App\Support\Money::isZero($sums['waived']))<x-amount :label="__('enums.adjustment_type.waiver')" :value="$sums['waived']" />@endunless
         </dl>
         @if ($sale->note)<p class="break-words text-mute">{{ __('money.note') }}: {{ $sale->note }}</p>@endif
     </x-card>
@@ -46,4 +47,25 @@
             </dl>
         </x-card>
     @endif
+    @if (! App\Support\Money::isZero($sums['due']))
+        <div class="flex flex-wrap gap-3">
+            <x-button :href="route('money.receive', ['customer' => $sale->customer_id])">{{ __('menu.money_receive') }}</x-button>
+            @can('owner')<x-button variant="plain" wire:click="startMaf">{{ __('enums.adjustment_type.waiver') }}</x-button>@endcan
+        </div>
+    @endif
+    @can('owner')
+        @if ($isForgiving)
+            <x-card :title="__('enums.adjustment_type.waiver')">
+                <form wire:submit="save" class="flex flex-col gap-4">
+                    <x-contract-change-fields change="waive" :$form :accounts="[]" />
+                    <x-field name="form.reason" :label="__('money.reason')" maxlength="300" />
+                    <div class="flex flex-wrap gap-3"><x-button type="submit">{{ __('common.save') }}</x-button><x-button variant="plain" wire:click="stop">{{ __('common.cancel') }}</x-button></div>
+                </form>
+            </x-card>
+        @endif
+    @endcan
+    @if ($events->isNotEmpty())
+        <x-card :title="__('cng.after_sale')"><x-contract-events :$events /></x-card>
+    @endif
+    <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

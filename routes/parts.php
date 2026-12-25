@@ -1,6 +1,7 @@
 <?php
 
 use App\Livewire\Parts\BuyPage;
+use App\Livewire\Parts\EditPartEventPage;
 use App\Livewire\Parts\EditPartsPurchasePage;
 use App\Livewire\Parts\PartPage;
 use App\Livewire\Parts\SalePage;
@@ -19,5 +20,6 @@ Route::prefix('parts')->name('parts.')->group(function () {
     Route::middleware('can:owner')->group(function () {
         Route::livewire('/buy', BuyPage::class)->name('buy');
         Route::livewire('/purchases/{purchase}', EditPartsPurchasePage::class)->whereNumber('purchase')->name('purchases.edit');
+        Route::livewire('/events/{type}/{id}', EditPartEventPage::class)->whereNumber('id')->name('events.edit');
     });
 });

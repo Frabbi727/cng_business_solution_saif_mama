@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\Operation;
 use App\Services\ContractCalculator;
 use App\Services\DayCloseService;
+use App\Services\PartSaleCalculator;
 use App\Support\Money;
 use App\Support\Typed;
 use Illuminate\Contracts\View\View;
@@ -49,7 +50,7 @@ class ReceivePage extends Component
     {
         $this->startRequest();
         $this->customerId = null;
-        $this->form = ['date' => today()->toDateString(), 'amounts' => [], 'lines' => $this->firstLine(), 'note' => ''];
+        $this->form = ['date' => today()->toDateString(), 'amounts' => [], 'sales' => [], 'lines' => $this->firstLine(), 'note' => ''];
     }
 
     protected function lineFields(): array
@@ -63,12 +64,17 @@ class ReceivePage extends Component
         $this->reset('customerSearch', 'savedId');
         $this->resetErrorBag();
         $contracts = $this->openContracts();
-        $this->form['amounts'] = [];
+        $this->form['amounts'] = $this->form['sales'] = [];
 
         // What is overdue or due today is filled in. The rest stays empty.
         foreach (app(ContractCalculator::class)->positions($contracts) as $contractId => $position) {
             $amount = Money::add($position['overdue'], $position['today']);
             $this->form['amounts'][$contractId] = Money::isZero($amount) ? '' : $amount;
+        }
+
+        // Parts baki has no day it is due, so nothing is filled in.
+        foreach (app(PartSaleCalculator::class)->openOf($id) as $sale) {
+            $this->form['sales'][$sale->id] = '';
         }
     }
 
@@ -100,11 +106,11 @@ class ReceivePage extends Component
 
     /**
      * @param  array<string, mixed>  $form
-     * @return array{string, array<mixed>, array<mixed>, string} date, amounts, lines, note
+     * @return array{string, array<mixed>, array<mixed>, string, array<mixed>} date, amounts, lines, note, sales
      */
     private function input(array $form): array
     {
-        return [Typed::text($form['date'] ?? null), (array) ($form['amounts'] ?? []), (array) ($form['lines'] ?? []), Typed::text($form['note'] ?? null)];
+        return [Typed::text($form['date'] ?? null), (array) ($form['amounts'] ?? []), (array) ($form['lines'] ?? []), Typed::text($form['note'] ?? null), (array) ($form['sales'] ?? [])];
     }
 
     /**
@@ -121,15 +127,17 @@ class ReceivePage extends Component
         }
     }
 
-    public function render(ContractCalculator $calculator): View
+    public function render(ContractCalculator $calculator, PartSaleCalculator $partSales): View
     {
         $contracts = $this->customerId === null ? new Collection : $this->openContracts();
-        $typed = array_map(fn (mixed $amount): string => Money::parse(Typed::text($amount)) ?? '0.00', (array) ($this->form['amounts'] ?? []));
+        $sales = $this->customerId === null ? new Collection : $partSales->openOf($this->customerId);
+        $typed = array_map(fn (mixed $amount): string => Money::parse(Typed::text($amount)) ?? '0.00', [...array_values((array) ($this->form['amounts'] ?? [])), ...array_values((array) ($this->form['sales'] ?? []))]);
 
         return view('livewire.money.receive-page', [
             'customer' => $this->customerId === null ? null : Customer::query()->findOrFail($this->customerId),
             'customers' => trim($this->customerSearch) === '' ? collect() : Customer::query()->search($this->customerSearch)->orderBy('name')->limit(8)->get(),
-            'contracts' => $contracts,
+            'bills' => $contracts->toBase()->concat($sales)->sortBy('sequence')->values(),
+            'saleSums' => $partSales->sums($sales->modelKeys()),
             'positions' => $calculator->positions($contracts),
             'total' => Money::sum($typed),
             'accounts' => $this->moneyAccounts(),

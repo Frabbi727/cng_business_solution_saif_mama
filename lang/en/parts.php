@@ -62,4 +62,5 @@ return [
     'cost' => 'Cost',
     'profit' => 'Profit',
     'received' => 'Received',
+    'overpaid' => 'The payments and maf on :sale would be :amount more than the bill.',
 ];

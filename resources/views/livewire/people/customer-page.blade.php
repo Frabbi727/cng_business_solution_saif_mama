@@ -26,6 +26,9 @@
         </x-card>
     @endif
     <x-card :title="__('menu.cng_contracts')"><x-contract-list :$contracts :$sums /></x-card>
+    @if ($partSales->total() > 0)
+        <x-card :title="__('menu.parts_sales')"><x-part-sale-list :sales="$partSales" :sums="$saleSums" />{{ $partSales->links('components.pagination') }}</x-card>
+    @endif
     <x-party-history :$history :added="__('people.baki_added')" :taken="__('people.baki_paid')" />
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

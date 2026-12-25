@@ -6,7 +6,9 @@ use App\Actions\DocumentCorrection;
 use App\Enums\PaymentPurpose;
 use App\Ledger\Document;
 use App\Models\CustomerPayment;
+use App\Models\PartSale;
 use App\Services\ContractReplay;
+use App\Services\PartSaleCalculator;
 use App\Support\BanglaText;
 use App\Support\Day;
 use App\Support\Money;
@@ -40,7 +42,7 @@ class CorrectCustomerPayment extends DocumentCorrection
         $amount = Money::parse(Typed::text($data['amount'] ?? null));
         $note = BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null;
         $errors = array_filter([
-            'date' => Day::problem($date) ?? ($date->lessThan($document->contract->date) ? __('cng.before_sale') : null),
+            'date' => Day::problem($date) ?? ($date->lessThan($document->bill()->date) ? __('cng.before_sale') : null),
             'amount' => $amount === null ? __('money.wrong_amount') : null,
             'note' => mb_strlen((string) $note) > 300 ? __('money.note_too_long') : null,
         ]);
@@ -60,7 +62,7 @@ class CorrectCustomerPayment extends DocumentCorrection
         // Until the replay the interest part may not be more than a smaller amount.
         $document->fill([...collect($clean)->except('lines')->all(), 'interest_part' => '0.00'])->save();
         $document->setLines(PaymentPurpose::Payment, $clean['lines']);
-        app(ContractReplay::class)->run($document->contract);
+        $this->follow($document);
         $document->refresh();
     }
 
@@ -71,6 +73,21 @@ class CorrectCustomerPayment extends DocumentCorrection
     {
         $document->save();
         $this->ledger->sync($document);
-        app(ContractReplay::class)->run($document->contract);
+        $this->follow($document);
+    }
+
+    /**
+     * Bring the contract or parts bill up to date.
+     */
+    private function follow(CustomerPayment $payment): void
+    {
+        $bill = $payment->bill();
+
+        if ($bill instanceof PartSale) {
+            app(PartSaleCalculator::class)->refuseOverpaid($bill);
+            $this->ledger->sync($payment->load(CustomerPayment::entryRelations()));
+        } else {
+            app(ContractReplay::class)->run($bill);
+        }
     }
 }

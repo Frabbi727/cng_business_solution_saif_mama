@@ -16,6 +16,7 @@ use App\Models\JournalLine;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\PartSale;
+use App\Models\PartSaleWaiver;
 use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
@@ -119,7 +120,8 @@ class ReportService
             SupplierPayment::class => ['supplier'],
             Contract::class => ['customer', 'unit'],
             PartSale::class => ['customer'],
-            CustomerPayment::class => ['contract.customer'],
+            CustomerPayment::class => ['contract.customer', 'partSale.customer'],
+            PartSaleWaiver::class => ['partSale.customer'],
             ContractReturn::class => ['contract.customer'],
         ]);
     }

@@ -57,7 +57,7 @@ class EditContractEventPage extends Component
 
     protected function document(): ContractEvent
     {
-        return self::TYPES[$this->type][0]::query()->with(['contract.customer', 'paymentLines', 'creator', 'canceller'])->findOrFail($this->documentId);
+        return self::TYPES[$this->type][0]::query()->whereNotNull('contract_id')->with(['contract.customer', 'paymentLines', 'creator', 'canceller'])->findOrFail($this->documentId);
     }
 
     protected function correction(): string

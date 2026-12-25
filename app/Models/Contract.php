@@ -103,6 +103,11 @@ class Contract extends Model implements Document
         ])->values();
     }
 
+    public function billNo(): string
+    {
+        return $this->contract_no;
+    }
+
     /**
      * What the customer pays for the CNG, without interest.
      */

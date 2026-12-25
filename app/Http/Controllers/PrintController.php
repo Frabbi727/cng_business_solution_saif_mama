@@ -10,6 +10,7 @@ use App\Models\CustomerPayment;
 use App\Models\Operation;
 use App\Services\ActivityLogger;
 use App\Services\ContractCalculator;
+use App\Services\PartSaleCalculator;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +22,7 @@ use Illuminate\View\View;
  */
 class PrintController extends Controller
 {
-    public function __construct(private ContractCalculator $calculator, private ActivityLogger $logger) {}
+    public function __construct(private ContractCalculator $calculator, private PartSaleCalculator $partSales, private ActivityLogger $logger) {}
 
     public function contract(Contract $contract): View
     {
@@ -42,7 +43,7 @@ class PrintController extends Controller
     public function receipt(Operation $operation): View
     {
         $payments = CustomerPayment::query()->standing()->where('operation_id', $operation->id)
-            ->with(['contract.customer', 'contract.unit.brand', 'contract.unit.cngModel', 'contract.unit.color', 'creator'])->orderBy('id')->get();
+            ->with(['contract.customer', 'contract.unit.brand', 'contract.unit.cngModel', 'contract.unit.color', 'partSale.customer', 'creator'])->orderBy('id')->get();
         abort_if($payments->isEmpty(), 404);
         $settlements = ContractAdjustment::query()->standing()->whereIn('settlement_id', $payments->pluck('settlement_id')->filter())->get();
 
@@ -53,7 +54,8 @@ class PrintController extends Controller
         return view('print.receipt', [
             'payments' => $payments,
             'settlements' => $settlements->keyBy('settlement_id'),
-            'sums' => $this->calculator->sums($payments->pluck('contract_id')->unique()->all()),
+            'contractSums' => $this->calculator->sums($payments->pluck('contract_id')->filter()->unique()->all()),
+            'saleSums' => $this->partSales->sums($payments->pluck('part_sale_id')->filter()->unique()->all()),
             'correctedOn' => $this->correctedOn($payments->toBase()->concat($settlements)),
         ]);
     }

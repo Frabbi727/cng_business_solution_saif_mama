@@ -94,6 +94,7 @@ return [
         'interest_total' => 'ইন্টারেস্ট',
         'months' => 'কত মাস',
         'first_due_date' => 'প্রথম কিস্তি',
+        'sale_no' => 'বিল',
         'contract_no' => 'চুক্তি',
         'receipt_no' => 'রসিদ',
         'received' => 'পেলাম',
