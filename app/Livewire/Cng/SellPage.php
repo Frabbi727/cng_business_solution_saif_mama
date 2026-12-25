@@ -3,6 +3,8 @@
 namespace App\Livewire\Cng;
 
 use App\Actions\Cng\SellCng;
+use App\Enums\PaymentPurpose;
+use App\Enums\UnitStatus;
 use App\Exceptions\BelowCostException;
 use App\Exceptions\SamePhoneException;
 use App\Livewire\Concerns\HasSaleForm;
@@ -12,6 +14,8 @@ use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\ShopSetting;
 use App\Services\DayCloseService;
+use App\Services\LedgerService;
+use App\Services\UnitCostBreakdown;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -103,8 +107,41 @@ class SellPage extends Component
         }
     }
 
+    /**
+     * What the chosen CNG cost, who it came from and what this sale leaves. Only for the owner.
+     *
+     * @param  array<string, mixed>  $terms  from SellCng::terms()
+     * @return array{start: array<string, mixed>, extras: list<array<string, mixed>>, extra_total: string, before: list<array<string, mixed>>, paid: ?string, supplier_balance: ?string, profit: ?string}
+     */
+    private function costSheet(CngUnit $unit, array $terms): array
+    {
+        $unit->loadMissing(['purchase.supplier', 'purchase.paymentLines', 'purchase.units']);
+        ['groups' => $groups, 'before' => $before] = app(UnitCostBreakdown::class)->of($unit);
+        $start = array_shift($groups);
+        $purchase = $unit->purchase;
+        $canBeSold = $unit->status === UnitStatus::InStock && $terms['sale_price'] !== null && $terms['discount_amount'] !== null;
+
+        return [
+            'start' => $start,
+            'extras' => array_values(array_filter($groups, fn (array $group): bool => ! Money::isZero($group['total']))),
+            'extra_total' => Money::sub($unit->total_cost, $start['total']),
+            'before' => $before,
+            'paid' => $purchase?->paidFor(PaymentPurpose::Payment),
+            'supplier_balance' => $purchase === null ? null : app(LedgerService::class)->supplierBalance($purchase->supplier),
+            'profit' => $canBeSold ? Money::sub(Money::sub($terms['sale_price'], $terms['discount_amount']), $unit->total_cost) : null,
+        ];
+    }
+
     public function render(): View
     {
-        return view('livewire.cng.sell-page', [...$this->saleOptions(), 'accounts' => $this->moneyAccounts()])->title(__('menu.cng_sell'));
+        $options = $this->saleOptions();
+        $unit = $options['unit'];
+
+        return view('livewire.cng.sell-page', [
+            ...$options,
+            'accounts' => $this->moneyAccounts(),
+            'isAvailable' => $unit?->status === UnitStatus::InStock,
+            'costs' => $unit !== null && Gate::allows('owner') ? $this->costSheet($unit, $options['terms']) : null,
+        ])->title(__('menu.cng_sell'));
     }
 }

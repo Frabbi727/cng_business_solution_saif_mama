@@ -1,5 +1,5 @@
-{{-- The boxes of a CNG sale. Pair with the App\Livewire\Concerns\HasSaleForm trait. --}}
-@props(['form', 'unit', 'units', 'customer', 'customers', 'discountTypes', 'terms', 'total', 'kisti', 'isKisti', 'accounts', 'canAddCustomer' => true])
+{{-- The boxes of a CNG sale. The page shows the sums itself. Pair with the App\Livewire\Concerns\HasSaleForm trait. --}}
+@props(['form', 'unit', 'units', 'customer', 'customers', 'discountTypes', 'isKisti', 'accounts', 'canAddCustomer' => true, 'isAvailable' => true])
 <fieldset class="flex flex-col gap-3 rounded-xl border border-line p-4">
     <legend class="float-left col-span-full w-full font-semibold">{{ __('menu.cng') }}</legend>
     @if ($unit)
@@ -17,6 +17,7 @@
             @endforelse
         </ul>
     @endif
+    @if ($unit && ! $isAvailable && ! $errors->has('form.cng_unit_id')) <p role="alert" class="text-sm font-medium text-act-pay">{{ __('cng.already_sold') }}</p> @endif
     @error('form.cng_unit_id') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
 </fieldset>
 <x-customer-picker :$form :$customer :$customers :$canAddCustomer />
@@ -53,14 +54,3 @@
     @can('owner')<x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />@else @error('form.date') <p role="alert" class="font-medium text-act-pay">{{ $message }}</p> @enderror @endcan
     <x-field name="form.note" :label="__('money.note')" maxlength="300" />
 </div>
-@if ($terms['principal'] !== null && ! str_starts_with($terms['principal'], '-'))
-    <dl class="grid grid-cols-2 gap-4 rounded-xl bg-brand-pale p-4 text-brand-dark sm:grid-cols-4">
-        @unless (App\Support\Money::isZero($terms['discount_amount']))<x-amount :label="__('cng.discount')" :value="$terms['discount_amount']" />@endunless
-        <x-amount :label="__('cng.principal')" :value="$terms['principal']" />
-        @if ($isKisti && $total !== null)
-            <x-amount :label="__('cng.interest')" :value="$terms['interest_total']" />
-            <x-amount :label="__('cng.total_payable')" :value="$total" class="text-xl" />
-            @if ($kisti !== null)<x-amount :label="__('cng.monthly_kisti')" :value="$kisti" class="text-xl" />@endif
-        @endif
-    </dl>
-@endif
