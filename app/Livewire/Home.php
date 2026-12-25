@@ -54,6 +54,7 @@ class Home extends Component
             'toCollectCount' => count($toCollect),
             'contracts' => Contract::query()->with('customer')->findMany(array_keys($shown))->keyBy('id'),
             'day' => $isOwner ? $reports->dayTotals(today()->toImmutable()) : null,
+            'month' => $isOwner ? $reports->monthSummary(Month::current()) : null,
             'baki' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::CustomerBaki)) : null,
             'dena' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::SupplierDena)) : null,
             'missing' => $isOwner ? RecurringExpense::query()->missingIn(Month::current())->orderBy('day_of_month')->orderBy('id')->get() : collect(),

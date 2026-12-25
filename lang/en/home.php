@@ -12,4 +12,13 @@ return [
     'below_cost' => 'Sold below cost, last 30 days',
     'part_sales' => 'Parts sales',
     'low_stock' => 'Products running out',
+    'bought' => 'Bought',
+    'sold' => 'Sold',
+    'got' => 'Got money',
+    'gave' => 'Gave money',
+    'owner_took' => 'Owner took',
+    'this_month' => 'This month',
+    'month_profit' => 'Real profit so far',
+    'daily_cost' => 'The shop costs a day',
+    'see_profit' => 'See the profit report',
 ];

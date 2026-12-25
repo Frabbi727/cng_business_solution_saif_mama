@@ -144,6 +144,19 @@ class ReportService
             ->selectRaw("to_char(date, 'YYYY-MM') as month, sum(credit - debit)::text as amount")->pluck('amount', 'month')->all();
     }
 
+    /**
+     * Real profit of a month so far, and what the whole shop costs a day: its common expenses divided over the days of the month.
+     *
+     * @return array{profit: string, daily_cost: string}
+     */
+    public function monthSummary(CarbonImmutable $month): array
+    {
+        $sums = $this->profitLines($month->startOfMonth(), $month->endOfMonth())
+            ->selectRaw('coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where type = ? and division = ?), 0)::text as common', [AccountType::Expense->value, Division::Common->value])->first();
+
+        return ['profit' => Money::add($sums->profit, '0'), 'daily_cost' => Money::share($sums->common, '1', (string) $month->daysInMonth)];
+    }
+
     private function profitLines(CarbonImmutable $from, CarbonImmutable $to): QueryBuilder
     {
         return DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')->join('accounts', 'accounts.id', '=', 'account_id')
