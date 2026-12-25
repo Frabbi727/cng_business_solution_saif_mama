@@ -23,6 +23,7 @@
             </form>
         </x-card>
     @endunless
+    <x-entry-history :$entry />
     <a href="{{ route('money.entries') }}" class="inline-flex min-h-control items-center self-start font-medium text-brand-dark hover:underline">{{ __('money.back_to_entries') }}</a>
     <x-correction-preview :$preview :token="$correctionId" :deletes="$previewedForm === null" :refreshed="$previewRefreshed" />
 </div>

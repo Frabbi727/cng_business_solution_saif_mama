@@ -78,5 +78,6 @@
     @if ($events->isNotEmpty())
         <x-card :title="__('cng.after_sale')"><x-contract-events :$events /></x-card>
     @endif
+    <x-entry-history :entry="$sale" />
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>
