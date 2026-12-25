@@ -118,6 +118,11 @@ class SavePart
         }
 
         $part->save();
+
+        if ($part->code === null) {
+            $part->update(['code' => $part->freeCode()]);
+        }
+
         $after = $part->refresh()->logValues();
         $this->logger->record(
             $isNew ? LogAction::Created : LogAction::Updated, $part, $isNew ? 'log.person.created' : 'log.person.updated', ['name' => $part->fullName()],

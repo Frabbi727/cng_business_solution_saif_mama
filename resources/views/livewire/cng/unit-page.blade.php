@@ -5,6 +5,10 @@
         <span>{{ __('cng.chassis_no') }}: <span class="text-ink">{{ $unit->chassis_no }}</span></span>
         <span>{{ __('cng.engine_no') }}: <span class="text-ink">{{ $unit->engine_no }}</span></span>
     </x-slot:about>
+    <x-slot:notice>
+        <p class="mb-1 text-sm text-mute">{{ __('parts.code') }}</p>
+        <x-barcode :code="$unit->code()" />
+    </x-slot:notice>
     <x-slot:actions>
         @if ($inStock)
             <x-button :href="route('cng.sell', ['unit' => $unit->id])"><x-icon name="cart" />{{ __('menu.cng_sell') }}</x-button>

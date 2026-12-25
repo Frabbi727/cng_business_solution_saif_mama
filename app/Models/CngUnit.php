@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UnitStatus;
+use App\Support\Digits;
 use App\Support\Money;
 use App\Support\VehicleNumber;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -80,6 +81,14 @@ class CngUnit extends Model
     }
 
     /**
+     * The code of this CNG in the shop, such as C-0007. It never changes.
+     */
+    public function code(): string
+    {
+        return sprintf('C-%04d', $this->id);
+    }
+
+    /**
      * Brand, model and colour.
      */
     public function name(): string
@@ -119,6 +128,8 @@ class CngUnit extends Model
         }
 
         $like = '%'.addcslashes($key, '%_\\').'%';
-        $query->where(fn (Builder $query) => $query->whereLike('chassis_key', $like)->orWhereLike('engine_key', $like));
+        $scannedId = preg_match('/^\s*c-(\d{4,18})\s*$/i', Digits::western($typed), $match) ? (int) $match[1] : null;
+        $query->where(fn (Builder $query) => $query->whereLike('chassis_key', $like)->orWhereLike('engine_key', $like)
+            ->when($scannedId !== null, fn (Builder $query) => $query->orWhere($query->qualifyColumn('id'), $scannedId)));
     }
 }

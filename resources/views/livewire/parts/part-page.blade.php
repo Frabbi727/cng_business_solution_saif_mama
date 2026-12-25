@@ -9,8 +9,13 @@
     ])">
         <x-slot:about>
             <x-about-line icon="tag">{{ $part->category->fullName() }}</x-about-line>
-            @if ($part->code)<x-about-line icon="keyboard">{{ __('parts.code') }}: {{ $part->code }}</x-about-line>@endif
         </x-slot:about>
+        @if ($part->code)
+            <x-slot:notice>
+                <p class="mb-1 text-sm text-mute">{{ __('parts.code') }}</p>
+                <x-barcode :code="$part->code" />
+            </x-slot:notice>
+        @endif
         <x-slot:actions>
             @can('owner')<x-button variant="plain" :href="route('parts.count.new', ['part' => $part->id])"><x-icon name="check" />{{ __('menu.parts_count') }}</x-button>@endcan
             <x-person-buttons :person="$part" :edit="route('parts.stock.edit', $part)" />

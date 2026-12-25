@@ -137,7 +137,7 @@ it('takes an optional product code that belongs to one product only', function (
     app(SavePart::class)->handle(partForm(['size' => '4 L', 'code' => '']));
     app(SavePart::class)->handle(partForm(['size' => '5 L']));
 
-    expect($part->fresh()->code)->toBe('ab-890')->and(Part::query()->whereNull('code')->count())->toBe(2)
+    expect($part->fresh()->code)->toBe('ab-890')->and(Part::query()->whereNull('code')->count())->toBe(0)
         ->and(ActivityLog::query()->oldest('id')->first()->new_values)->toMatchArray(['code' => 'ab-890'])
         ->and(Part::query()->search('AB-890')->sole()->id)->toBe($part->id)
         ->and(Part::query()->search('AB-৮৯০')->sole()->id)->toBe($part->id);
@@ -153,3 +153,31 @@ it('takes an optional product code that belongs to one product only', function (
 it('refuses a code that is too long or has a star, which stands for a quantity', function (string $code) {
     Livewire::test(PartFormPage::class)->set('form', partForm(['code' => $code]))->call('save')->assertHasErrors('form.code');
 })->with([str_repeat('1', 41), '5*890']);
+
+it('gives a product its own code when none is typed', function () {
+    $part = app(SavePart::class)->handle(partForm());
+    $code = sprintf('M-%04d', $part->id);
+
+    expect($part->code)->toBe($code)->and(ActivityLog::latest('id')->first()->new_values)->toMatchArray(['code' => $code]);
+    Livewire::test(PartFormPage::class)->assertDontSee('form.code');
+    Livewire::test(PartFormPage::class, ['part' => $part])->assertSeeHtml('id="form.code"')->set('form.code', '')->call('save')->confirmNow()->assertHasNoErrors();
+    expect($part->fresh()->code)->toBe($code);
+    Livewire::test(PartPage::class, ['part' => $part->fresh()])->assertSee($code)->assertSeeHtml('<svg role="img" aria-label="'.$code.'"');
+    $this->get(route('parts.stock'))->assertSee($code);
+});
+
+it('takes another code when somebody typed the next one by hand', function () {
+    $typed = app(SavePart::class)->handle(partForm(['code' => 'X']));
+    app(SavePart::class)->handle(partForm(['size' => '4 L', 'code' => sprintf('m-%04d', $typed->id + 2)]));
+
+    expect(app(SavePart::class)->handle(partForm(['size' => '5 L']))->code)->toBe(sprintf('M-%04d-2', $typed->id + 2));
+});
+
+it('gives a code to every product that has none', function () {
+    $parts = Part::factory()->count(2)->create(['code' => null]);
+    $kept = Part::factory()->create(['code' => sprintf('M-%04d', $parts[1]->id)]);
+    (require database_path('migrations/2027_01_01_000100_give_every_part_a_code.php'))->up();
+
+    expect($parts[0]->fresh()->code)->toBe(sprintf('M-%04d', $parts[0]->id))->and($parts[1]->fresh()->code)->toBe(sprintf('M-%04d-2', $parts[1]->id))
+        ->and($kept->fresh()->code)->toBe($kept->code);
+});

@@ -26,6 +26,7 @@
                     <td>
                         <a href="{{ route('parts.stock.show', $part) }}" class="font-medium break-words text-brand-dark hover:underline">{{ $part->fullName() }}</a>
                         @if ($part->isLow())<x-badge tone="bad" class="ml-2">{{ __('parts.low') }}</x-badge>@endif
+                        @if ($part->code)<p class="text-sm text-mute tabular-nums">{{ $part->code }}</p>@endif
                         <p class="text-sm text-mute tabular-nums sm:hidden">{{ App\Support\Money::format($part->sale_price) }}</p>
                     </td>
                     <td class="text-mute max-lg:hidden">{{ $part->category->fullName() }}</td>

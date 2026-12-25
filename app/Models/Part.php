@@ -59,6 +59,20 @@ class Part extends Model
     }
 
     /**
+     * The code a saved product gets by itself, such as M-0007. A number is added when somebody typed that one already.
+     */
+    public function freeCode(): string
+    {
+        $code = $first = sprintf('M-%04d', $this->id);
+
+        for ($try = 2; self::query()->whereRaw('lower(code) = lower(?)', [$code])->whereKeyNot($this->id)->exists(); $try++) {
+            $code = "{$first}-{$try}";
+        }
+
+        return $code;
+    }
+
+    /**
      * Name, brand, grade and size, which together name one product.
      */
     public function fullName(): string

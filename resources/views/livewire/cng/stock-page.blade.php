@@ -25,6 +25,7 @@
                 <tr wire:key="unit-{{ $unit->id }}">
                     <td>
                         <a href="{{ route('cng.stock.show', $unit) }}" class="font-medium break-words text-brand-dark hover:underline">{{ $unit->name() }}</a>
+                        <p class="text-sm text-mute tabular-nums">{{ $unit->code() }}</p>
                         <p class="text-sm break-words text-mute sm:hidden">{{ $unit->chassis_no }}</p>
                     </td>
                     <td class="break-words max-sm:hidden">{{ $unit->chassis_no }}</td>
