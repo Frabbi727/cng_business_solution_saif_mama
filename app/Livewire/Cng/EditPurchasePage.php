@@ -41,8 +41,7 @@ class EditPurchasePage extends Component
     protected function fieldsOf(Model&Document $document): array
     {
         $units = $document->units()->when(! $document->isCancelled(), fn ($query) => $query->where('status', '<>', UnitStatus::Cancelled))->orderBy('id')->get();
-        // Equal shares stay empty in the form, so they follow a new extra cost.
-        $isShared = $units->pluck('extra_share')->all() === Money::split($document->extra_cost, $units->count());
+        $typed = fn (string $amount): string => Money::isZero($amount) ? '' : $amount;
         $paid = $document->paidFor(PaymentPurpose::Payment);
 
         return [
@@ -52,11 +51,10 @@ class EditPurchasePage extends Component
             'note' => (string) $document->note,
             'units' => $units->map(fn (CngUnit $unit): array => [
                 'id' => (string) $unit->id, 'brand_id' => (string) $unit->brand_id, 'model_id' => (string) $unit->model_id, 'color_id' => (string) $unit->color_id,
-                'chassis_no' => $unit->chassis_no, 'engine_no' => $unit->engine_no, 'price' => $unit->purchase_price, 'extra_share' => $isShared ? '' : $unit->extra_share,
+                'chassis_no' => $unit->chassis_no, 'engine_no' => $unit->engine_no, 'price' => $unit->purchase_price, 'carrying' => $typed($unit->carrying_cost), 'decoration' => $typed($unit->decoration_cost),
             ])->all(),
-            'extra_cost' => Money::isZero($document->extra_cost) ? '' : $document->extra_cost,
             'extra_lines' => $this->typedLines($document->linesFor(PaymentPurpose::ExtraCost)),
-            'paid_now' => Money::isZero($paid) ? '' : $paid,
+            'paid_now' => $typed($paid),
             'paid_lines' => $this->typedLines($document->linesFor(PaymentPurpose::Payment)),
         ];
     }
@@ -66,7 +64,8 @@ class EditPurchasePage extends Component
         $purchase = $this->document();
 
         return view('livewire.cng.edit-purchase-page', [
+            'hasCosts' => ! Money::isZero($purchase->extra_cost),
             ...$this->purchaseOptions(), 'purchase' => $purchase, 'accounts' => $this->moneyAccounts($purchase->paymentLines->pluck('money_account_id')),
-        ])->title($purchase->entryTitle());
+        ])->title($purchase->entryTitle())->layoutData(['back' => route('cng.stock')]);
     }
 }

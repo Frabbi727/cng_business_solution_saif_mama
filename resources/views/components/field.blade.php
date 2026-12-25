@@ -1,5 +1,5 @@
-{{-- One labelled input. Pass options for a select, or a slot for any other control. --}}
-@props(['name', 'label', 'type' => 'text', 'hint' => null, 'options' => null])
+{{-- One labelled input. Pass options for a select, reads to show a typed amount with its commas, or a slot for any other control. --}}
+@props(['name', 'label', 'type' => 'text', 'hint' => null, 'options' => null, 'reads' => false])
 @php
     $describedBy = trim(($hint ? $name.'-hint ' : '').($errors->has($name) ? $name.'-error' : ''));
     $control = $attributes->merge([
@@ -7,10 +7,13 @@
         ...($attributes->whereStartsWith('wire:model')->isEmpty() ? ['wire:model' => $name] : []),
         'aria-describedby' => $describedBy ?: null,
         'aria-invalid' => $errors->has($name) ? 'true' : null,
-    ])->class('min-h-11 w-full rounded-lg border bg-white px-3 '.($errors->has($name) ? 'border-act-pay' : 'border-line'));
+    ])->class('min-h-control w-full rounded-md border bg-white px-3 '.($errors->has($name) ? 'border-act-pay' : 'border-field'));
 @endphp
 <div class="flex flex-col gap-1">
-    <label for="{{ $attributes->get('id', $name) }}" class="font-medium">{{ $label }}</label>
+    <div class="flex items-baseline justify-between gap-3">
+        <label for="{{ $attributes->get('id', $name) }}" class="text-sm font-medium text-mute">{{ $label }}</label>
+        @if ($reads)<span wire:ignore x-data x-text="$taka($wire.$get(@js($name)))" class="shrink-0 text-sm font-semibold text-brand-dark tabular-nums"></span>@endif
+    </div>
     @if ($options !== null)
         <select {{ $control }}>
             @foreach ($options as $value => $text)

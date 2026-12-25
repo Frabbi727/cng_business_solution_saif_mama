@@ -22,7 +22,7 @@ trait PicksParts
 
     public function addPart(int $id): void
     {
-        $part = Part::query()->active()->find($id);
+        $part = Part::query()->offered()->find($id);
         $this->reset('partSearch');
 
         if ($part !== null && ! in_array($id, $this->pickedIds(), true)) {
@@ -64,7 +64,7 @@ trait PicksParts
     {
         return [
             'picked' => Part::query()->with(['brand', 'unit'])->findMany($this->pickedIds())->keyBy('id'),
-            'found' => trim($this->partSearch) === '' ? new Collection : Part::query()->active()->search($this->partSearch)
+            'found' => trim($this->partSearch) === '' ? new Collection : Part::query()->offered()->search($this->partSearch)
                 ->whereKeyNot($this->pickedIds())->with(['brand', 'unit'])->orderBy('name')->orderBy('id')->limit(8)->get(),
         ];
     }

@@ -4,6 +4,7 @@ use App\Models\MoneyAccount;
 use App\Models\User;
 use App\Support\Menu;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /** @return array<int, string> */
 function menuRoutes(User $user): array
@@ -47,4 +48,33 @@ it('keeps the menu open on a page below a menu item', function () {
 
     expect($html)->toMatch('/<details[^>]*\sopen\b/')
         ->toMatch('#href="'.preg_quote(route('money.accounts'), '#').'"[^>]*aria-current#');
+});
+
+it('gives a page that corrects an entry a way back, and keeps its place in the menu', function () {
+    $this->actingAs(User::factory()->owner()->create());
+    $contract = goldenSale();
+    $payment = receiveKisti($contract, '1000');
+
+    foreach ([
+        [route('cng.contracts.edit', $contract), route('cng.contracts.show', $contract), 'cng.contracts'],
+        [$payment->correctionUrl(), route('cng.contracts.show', $contract), 'cng.contracts'],
+        [$contract->unit->purchase->correctionUrl(), route('cng.stock'), 'cng.stock'],
+    ] as [$page, $back, $menuItem]) {
+        $html = $this->get($page)->assertOk()->getContent();
+
+        expect(Str::between($html, '<header', '</header>'))->toContain('href="'.$back.'"')
+            ->and($html)->toMatch('/<details[^>]*\sopen\b/')
+            ->toMatch('#href="'.preg_quote(route($menuItem), '#').'"[^>]*aria-current#');
+    }
+});
+
+it('names every menu page that a page below it belongs to', function () {
+    $children = collect(Menu::for(User::factory()->owner()->create()))->flatMap(fn (array $item): array => $item['children']);
+    $pages = collect(Route::getRoutes())->filter(fn ($route): bool => in_array('GET', $route->methods()) && Str::startsWith((string) $route->getName(), ['cng.', 'parts.', 'people.', 'money.', 'expenses.', 'settings.']));
+
+    expect($pages)->not->toBeEmpty();
+
+    foreach ($pages as $page) {
+        expect($children->filter(fn (array $child): bool => $page->named(...$child['pages'])))->toHaveCount(1, $page->getName());
+    }
 });

@@ -1,10 +1,9 @@
 {{-- Change, switch off and delete, for the owner only. Pair with the EditsPerson trait. --}}
-@props(['person'])
+@props(['person', 'edit'])
 @can('owner')
-    <div class="flex flex-wrap gap-2">
-        <x-button variant="plain" wire:click="edit">{{ __('settings.edit') }}</x-button>
-        <x-button variant="plain" wire:click="askToToggle">{{ $person->is_active ? __('settings.switch_off') : __('settings.switch_on') }}</x-button>
-        <x-button variant="plain" class="text-act-pay" wire:click="askToDelete">{{ __('settings.delete') }}</x-button>
+    <div class="flex">
+        <x-icon-button icon="edit" :href="$edit" :label="__('settings.edit')" />
+        <x-icon-button icon="power" wire:click="askToToggle" :label="$person->is_active ? __('settings.switch_off') : __('settings.switch_on')" />
+        <x-icon-button icon="trash" wire:click="askToDelete" :label="__('settings.delete')" class="hover:bg-act-pay/10! hover:text-act-pay!" />
     </div>
 @endcan
-@error('item') <p role="alert" class="rounded-lg bg-act-pay/10 px-4 py-3 font-medium text-act-pay">{{ $message }}</p> @enderror

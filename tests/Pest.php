@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Cng\AddUnitCosts;
 use App\Actions\Cng\BuyCng;
 use App\Actions\Cng\ContractChange;
 use App\Actions\Cng\SellCng;
@@ -16,11 +17,13 @@ use App\Actions\Parts\ReturnParts;
 use App\Actions\Parts\SellParts;
 use App\Actions\Parts\WaivePartSale;
 use App\Enums\AccountCode;
+use App\Enums\Division;
 use App\Enums\OperationType;
 use App\Models\Account;
 use App\Models\Brand;
 use App\Models\CngModel;
 use App\Models\CngUnit;
+use App\Models\CngUnitCost;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
@@ -31,6 +34,7 @@ use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
 use App\Models\PartAdjustment;
+use App\Models\PartCategory;
 use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleWaiver;
@@ -38,10 +42,16 @@ use App\Models\Purchase;
 use App\Models\Staff;
 use App\Models\StaffAdvance;
 use App\Models\Supplier;
+use App\Models\Unit;
 use App\Services\LedgerService;
 use App\Services\OperationRunner;
+use App\Services\PostingService;
+use App\Support\DocumentNumber;
+use App\Support\Money;
+use App\Support\PaymentLines;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -131,7 +141,7 @@ function cngRow(array $change = []): array
     $brand = Brand::query()->firstOrCreate(['name' => 'Bajaj'], ['used_for' => 'cng', 'is_active' => true]);
     $model = CngModel::query()->firstOrCreate(['brand_id' => $brand->id, 'name' => 'RE'], ['is_active' => true]);
 
-    return [...['brand_id' => $brand->id, 'model_id' => $model->id, 'color_id' => '', 'chassis_no' => "CHASSIS{$next}", 'engine_no' => "ENGINE{$next}", 'price' => '1000', 'extra_share' => ''], ...$change];
+    return [...['brand_id' => $brand->id, 'model_id' => $model->id, 'color_id' => '', 'chassis_no' => "CHASSIS{$next}", 'engine_no' => "ENGINE{$next}", 'price' => '1000', 'carrying' => '', 'decoration' => ''], ...$change];
 }
 
 /**
@@ -158,6 +168,49 @@ function buyCng(array $units, array $data = [], bool $acceptBelowZero = true): P
 }
 
 /**
+ * A purchase of several CNGs, as they were entered before each CNG got its own.
+ *
+ * @param  list<array<string, mixed>>  $units
+ * @param  array<string, mixed>  $data
+ */
+function oldPurchase(array $units, array $data = []): Purchase
+{
+    $data['supplier_id'] ??= Supplier::factory()->create()->id;
+    $buy = app(BuyCng::class);
+    $form = purchaseForm([$units[0]], $data);
+    $clean = $buy->validate($form);
+    $clean['units'] = array_map(fn (array $unit): array => $buy->validate(purchaseForm([$unit], $data))['units'][0], $units);
+    $clean['extra_cost'] = Money::sum([...array_column($clean['units'], 'carrying_cost'), ...array_column($clean['units'], 'decoration_cost')]);
+    $clean['extra_lines'] = PaymentLines::parse($form['extra_lines'], $clean['extra_cost'], 'extra_lines');
+
+    return app(OperationRunner::class)->run((string) Str::uuid(), OperationType::Purchase, function () use ($buy, $clean): Purchase {
+        $purchase = new Purchase(['purchase_no' => DocumentNumber::next(Purchase::class, 'purchase_no', 'P'), 'division' => Division::Cng, 'created_by' => auth()->id()]);
+        app(PostingService::class)->apply($clean['date'], true, fn () => $buy->write($purchase, $clean));
+
+        return $purchase;
+    })->subject;
+}
+
+/** @param array<string, mixed> $data type, name, amount, date, note, lines */
+function addUnitCost(int $unitId, array $data, bool $acceptBelowZero = false): CngUnitCost
+{
+    $costs = [Arr::only($data, ['type', 'name', 'amount'])];
+
+    return app(AddUnitCosts::class)->handle((string) Str::uuid(), $unitId, [...Arr::except($data, ['type', 'name', 'amount']), 'costs' => $costs], $acceptBelowZero);
+}
+
+/** @param array<string, mixed> $change */
+function partForm(array $change = []): array
+{
+    return [...[
+        'name' => 'Super 4T', 'category_id' => (string) PartCategory::query()->firstOrCreate(['name' => 'Mobil'], ['is_active' => true])->id,
+        'brand_id' => (string) Brand::query()->firstOrCreate(['name' => 'Mobil One'], ['used_for' => 'parts', 'is_active' => true])->id,
+        'unit_id' => (string) Unit::query()->firstOrCreate(['name' => 'Bottle'], ['is_active' => true])->id,
+        'grade' => '20W50', 'size' => '1 L', 'sale_price' => '650', 'min_stock' => '5',
+    ], ...$change];
+}
+
+/**
  * One product on a purchase as typed: quantity and the price of all of it.
  *
  * @return array<string, string>
@@ -165,6 +218,14 @@ function buyCng(array $units, array $data = [], bool $acceptBelowZero = true): P
 function partRow(Part $part, string $qty, string $total): array
 {
     return ['part_id' => (string) $part->id, 'qty' => $qty, 'total' => $total];
+}
+
+/** @return array{string, string} */
+function stockOf(Part $part): array
+{
+    $part->refresh();
+
+    return [$part->qty_on_hand, $part->stock_value];
 }
 
 /**
@@ -350,7 +411,7 @@ function goldenSale(): Contract
 {
     recordMoney('owner_in', '1000000', ['date' => '2026-12-01']);
 
-    return sellCng(buyCng([cngRow(['price' => '440000'])], ['paid_now' => '300000', 'extra_cost' => '10000'])->units->sole());
+    return sellCng(buyCng([cngRow(['price' => '440000', 'carrying' => '10000'])], ['paid_now' => '300000'])->units->sole());
 }
 
 /**

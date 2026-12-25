@@ -3,7 +3,7 @@
 return [
     'name' => 'Expense name',
     'choose_name' => 'Choose the expense name',
-    'choose_division' => 'Choose CNG, parts or whole shop.',
+    'choose_division' => 'Choose CNG, Mobil or whole shop.',
     'choose_month' => 'Choose the month.',
     'future_month' => 'This month has not started yet.',
     'before_month' => 'This day is before the month of the expense.',
@@ -62,4 +62,7 @@ return [
     'not_entered' => 'Monthly expenses not entered yet',
     'check_unpaid_differs' => 'Unpaid bills are :books in the books but :wanted by the expenses.',
     'check_advance_differs' => 'The advance of :name is :books in the books but :wanted by what was given and taken off.',
+    'change_staff' => 'Change staff details',
+    'change_fixed' => 'Change the monthly expense',
+    'of_month' => 'Expenses of the month',
 ];

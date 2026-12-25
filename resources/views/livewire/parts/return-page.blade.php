@@ -21,29 +21,13 @@
                 <x-button variant="plain" wire:click="stop">{{ __('cng.change') }}</x-button>
             </div>
             <form wire:submit="save" class="flex flex-col gap-4">
-                <x-part-return-fields :$form :$sale :$picked :$found :search="$partSearch" :$returned :$value :$refund :$accounts />
-                <div><x-button type="submit">{{ __('common.save') }}</x-button></div>
+                <x-part-return-fields :$form :$sale :$picked :$found :search="$partSearch" :$returned :$value :$refund :$accounts :$earlierPrices />
+                <div class="flex justify-end gap-3 border-t border-line pt-4">
+                    <x-button variant="plain" :href="route('parts.returns')">{{ __('common.leave_form') }}</x-button>
+                    <x-button type="submit"><x-icon name="check" class="size-4.5" />{{ __('common.save') }}</x-button>
+                </div>
             </form>
         @endif
-    </x-card>
-    <x-filter-bar :$preset :error="$dateError" />
-    <x-card :title="__('parts.returns')">
-        @if ($returns->isEmpty())
-            <x-empty>{{ __('filters.no_rows') }}</x-empty>
-        @else
-            <ul class="divide-y divide-line">
-                @foreach ($returns as $return)
-                    <li wire:key="return-{{ $return->id }}" class="flex items-center justify-between gap-4 py-3">
-                        <div class="min-w-0">
-                            <a href="{{ $return->correctionUrl() }}" class="font-medium break-words text-brand-dark underline">{{ $return->partSale ? $return->partSale->sale_no.', '.$return->partSale->buyerName() : __('parts.sold_before_app') }}</a>
-                            <p class="text-sm break-words text-mute">{{ $return->date->format('d/m/Y') }}, {{ $return->items->map(fn ($item) => $item->describe())->join('; ') }}</p>
-                        </div>
-                        <p class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($return->value) }}</p>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-        {{ $returns->links('components.pagination') }}
     </x-card>
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

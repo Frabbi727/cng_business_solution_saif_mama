@@ -32,7 +32,7 @@ class ReportPage extends Component
 
         return view('livewire.reports.report-page', [
             'table' => $table,
-            'rows' => $table?->page($this->getPage()),
+            'rows' => $table?->page($this->getPage(), $this->report === Report::TrialBalance ? 500 : 25),
         ])->title($this->report->label());
     }
 }

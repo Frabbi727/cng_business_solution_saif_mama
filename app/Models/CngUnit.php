@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\UnitStatus;
+use App\Support\Digits;
 use App\Support\Money;
 use App\Support\VehicleNumber;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -19,14 +20,14 @@ class CngUnit extends Model
     protected $guarded = ['id'];
 
     /** Costs are for the owner, so they never leave the server with the model. */
-    protected $hidden = ['purchase_price', 'extra_share', 'total_cost'];
+    protected $hidden = ['purchase_price', 'carrying_cost', 'decoration_cost', 'total_cost'];
 
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return ['status' => UnitStatus::class, 'purchase_price' => 'decimal:2', 'extra_share' => 'decimal:2', 'total_cost' => 'decimal:2'];
+        return ['status' => UnitStatus::class, 'purchase_price' => 'decimal:2', 'carrying_cost' => 'decimal:2', 'decoration_cost' => 'decimal:2', 'total_cost' => 'decimal:2'];
     }
 
     /**
@@ -80,6 +81,14 @@ class CngUnit extends Model
     }
 
     /**
+     * The code of this CNG in the shop, such as C-0007. It never changes.
+     */
+    public function code(): string
+    {
+        return sprintf('C-%04d', $this->id);
+    }
+
+    /**
      * Brand, model and colour.
      */
     public function name(): string
@@ -88,11 +97,20 @@ class CngUnit extends Model
     }
 
     /**
+     * What it cost on the day it was bought: the price, carrying and decoration.
+     */
+    public function boughtFor(): string
+    {
+        return Money::sum([$this->purchase_price, $this->carrying_cost, $this->decoration_cost]);
+    }
+
+    /**
      * For the owner's activity log: the name, both numbers and what it cost.
      */
     public function describe(): string
     {
-        $cost = Money::format($this->purchase_price).(Money::isZero($this->extra_share) ? '' : ' + '.Money::format($this->extra_share));
+        $isPriceOnly = Money::isZero($this->carrying_cost) && Money::isZero($this->decoration_cost);
+        $cost = implode(' + ', array_map(Money::format(...), $isPriceOnly ? [$this->purchase_price] : [$this->purchase_price, $this->carrying_cost, $this->decoration_cost]));
 
         return "{$this->name()}, {$this->chassis_no} / {$this->engine_no}, {$cost}";
     }
@@ -110,6 +128,8 @@ class CngUnit extends Model
         }
 
         $like = '%'.addcslashes($key, '%_\\').'%';
-        $query->where(fn (Builder $query) => $query->whereLike('chassis_key', $like)->orWhereLike('engine_key', $like));
+        $scannedId = preg_match('/^\s*c-(\d{4,18})\s*$/i', Digits::western($typed), $match) ? (int) $match[1] : null;
+        $query->where(fn (Builder $query) => $query->whereLike('chassis_key', $like)->orWhereLike('engine_key', $like)
+            ->when($scannedId !== null, fn (Builder $query) => $query->orWhere($query->qualifyColumn('id'), $scannedId)));
     }
 }

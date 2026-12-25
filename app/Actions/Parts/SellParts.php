@@ -11,6 +11,8 @@ use App\Enums\PaymentPurpose;
 use App\Exceptions\BelowCostException;
 use App\Exceptions\RequestAlreadySavedException;
 use App\Exceptions\SamePhoneException;
+use App\Models\ChargeType;
+use App\Models\HeldCart;
 use App\Models\Part;
 use App\Models\PartSale;
 use App\Models\ShopSetting;
@@ -51,18 +53,23 @@ class SellParts
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  date, customer_id or new_customer, items, discount_type, discount_value, paid_now, lines, note
+     * @param  array<string, mixed>  $data  date, customer_id or new_customer, items, discount_type, discount_value, charges, paid_now, lines, note
+     * @param  int|null  $heldCartId  the held cart that is sold. It is removed together with the sale, so it cannot be sold twice.
      *
      * @throws BelowCostException when the owner has not agreed yet to sell below cost
      * @throws SamePhoneException when another customer has the phone of the new one
      * @throws RequestAlreadySavedException
      */
-    public function handle(string $requestId, array $data, bool $acceptBelowCost = false, bool $acceptSamePhone = false): PartSale
+    public function handle(string $requestId, array $data, bool $acceptBelowCost = false, bool $acceptSamePhone = false, ?int $heldCartId = null): PartSale
     {
         Gate::authorize('sell');
 
         try {
-            return $this->operations->run($requestId, OperationType::PartSale, function () use ($data, $acceptBelowCost, $acceptSamePhone): PartSale {
+            return $this->operations->run($requestId, OperationType::PartSale, function () use ($data, $acceptBelowCost, $acceptSamePhone, $heldCartId): PartSale {
+                if ($heldCartId !== null && HeldCart::query()->whereKey($heldCartId)->delete() === 0) {
+                    throw ValidationException::withMessages(['item' => __('parts.held_cart_gone')]);
+                }
+
                 $clean = $this->validate($data);
                 $this->refuseBelowCost($clean, $acceptBelowCost);
 
@@ -118,7 +125,7 @@ class SellParts
      */
     public function write(PartSale $sale, array $clean): void
     {
-        $sale->fill(collect($clean)->except('items', 'subtotal', 'lines', 'new_customer')->all())->save();
+        $sale->fill(collect($clean)->except('items', 'charges', 'subtotal', 'lines', 'new_customer')->all())->save();
         $sale->unsetRelation('customer');
         $sale->setLines(PaymentPurpose::Payment, $clean['lines']);
 
@@ -126,6 +133,9 @@ class SellParts
         $before = $sale->items()->pluck('part_id');
         $sale->items()->delete();
         $sale->items()->createMany(array_map(fn (array $item): array => collect($item)->except('gross')->all(), $clean['items']));
+
+        $sale->charges()->delete();
+        $sale->charges()->createMany($clean['charges']);
 
         $this->replay->run($before->merge(array_column($clean['items'], 'part_id')), $sale);
         $this->ledger->sync($sale->load(PartSale::entryRelations()));
@@ -182,6 +192,8 @@ class SellParts
         [$items, $errors] = $this->items($data['items'] ?? null, $date, $existing);
         [$type, $value] = $this->discount($data);
         $bill = BillTotals::for($items, $type, $value ?? '0.00');
+        [$charges, $chargeErrors] = $this->charges($data['charges'] ?? null, $existing);
+        $total = Money::add($bill['total'], Money::sum(array_column($charges, 'amount')));
 
         foreach ($bill['lines'] as $index => $line) {
             $items[$index] = [...$items[$index], ...$line];
@@ -199,9 +211,10 @@ class SellParts
             'discount_type' => $type,
             'discount_value' => $value,
             'discount_amount' => $bill['discount_amount'],
-            'total' => $bill['total'],
+            'charges' => $charges,
+            'total' => $total,
             'paid_now' => $paid,
-        ], $errors + array_filter([
+        ], $errors + $chargeErrors + array_filter([
             'date' => Day::problem($date),
             'note' => mb_strlen((string) $note) > 300 ? __('money.note_too_long') : null,
             'discount_value' => match (true) {
@@ -211,10 +224,41 @@ class SellParts
             },
             'paid_now' => match (true) {
                 $paid === null => __('money.wrong_amount'),
-                Money::compare($paid, $bill['total']) > 0 => __('parts.paid_too_much', ['total' => Money::format($bill['total'])]),
+                Money::compare($paid, $total) > 0 => __('parts.paid_too_much', ['total' => Money::format($total)]),
                 default => null,
             },
         ])];
+    }
+
+    /**
+     * Charges come on top, after every discount.
+     *
+     * @return array{list<array{charge_type_id: int, amount: string}>, array<string, string>} readable rows, and messages by field
+     */
+    private function charges(mixed $typed, ?PartSale $existing): array
+    {
+        $own = $existing?->charges->pluck('charge_type_id')->all() ?? [];
+        $charges = $errors = [];
+
+        foreach (is_array($typed) ? array_values(array_filter($typed, is_array(...))) : [] as $index => $row) {
+            $typedId = Typed::text($row['charge_type_id'] ?? null);
+            $id = Choice::active(ChargeType::query(), $typedId, in_array((int) $typedId, $own, true) ? (int) $typedId : null);
+            $amount = Money::parse(Typed::text($row['amount'] ?? null));
+            $problem = match (true) {
+                $id === null => __('parts.choose_charge'),
+                in_array($id, array_column($charges, 'charge_type_id'), true) => __('parts.charge_twice'),
+                $amount === null => __('money.wrong_amount'),
+                default => null,
+            };
+
+            if ($problem === null) {
+                $charges[] = ['charge_type_id' => $id, 'amount' => $amount];
+            } else {
+                $errors["charges.{$index}.amount"] = $problem;
+            }
+        }
+
+        return [$charges, $errors];
     }
 
     /**
@@ -288,23 +332,26 @@ class SellParts
      */
     private function refuseBelowCost(array $clean, bool $accept): void
     {
+        $short = $this->linesBelowCost($clean);
+
+        if ($short !== [] && ! ($accept && Gate::allows('owner'))) {
+            throw new BelowCostException(Money::sum($short), 'parts.below_cost_by',
+                array_map(fn (array $item): array => ['part_id' => $item['part_id'], 'amount' => $item['line_total']], array_intersect_key($clean['items'], $short)));
+        }
+    }
+
+    /**
+     * How much each line is below its own cost. Only for the owner's eyes, because it gives away the cost.
+     *
+     * @param  array<string, mixed>  $clean  from validate() or read()
+     * @return array<int, string> by row, only the rows that are too cheap
+     */
+    public function linesBelowCost(array $clean): array
+    {
         $parts = Part::query()->findMany(array_column($clean['items'], 'part_id'))->keyBy('id');
-        $lines = [];
-        $shortfall = '0.00';
+        $short = array_map(fn (array $item): string => Money::sub(PartReplay::cost($item['qty'], ...$this->replay->stockOn($parts[$item['part_id']], $clean['date'])), $item['line_total']), $clean['items']);
 
-        foreach ($clean['items'] as $index => $item) {
-            $part = $parts[$item['part_id']];
-            $short = Money::sub(PartReplay::cost($item['qty'], ...$this->replay->stockOn($part, $clean['date'])), $item['line_total']);
-
-            if (Money::compare($short, '0') > 0) {
-                $lines[$index] = ['part_id' => $part->id, 'amount' => $item['line_total']];
-                $shortfall = Money::add($shortfall, $short);
-            }
-        }
-
-        if ($lines !== [] && ! ($accept && Gate::allows('owner'))) {
-            throw new BelowCostException($shortfall, 'parts.below_cost_by', $lines);
-        }
+        return array_filter($short, fn (string $amount): bool => Money::compare($amount, '0') > 0);
     }
 
     /**

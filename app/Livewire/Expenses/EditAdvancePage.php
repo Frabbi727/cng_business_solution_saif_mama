@@ -47,6 +47,6 @@ class EditAdvancePage extends Component
 
         return view('livewire.expenses.edit-advance-page', [
             'advance' => $advance, 'staff' => $this->staffOptions($advance->staff_id), 'accounts' => $this->moneyAccounts($advance->paymentLines->pluck('money_account_id')),
-        ])->title($advance->entryTitle());
+        ])->title($advance->entryTitle())->layoutData(['back' => route('expenses.staff.show', $advance->staff)]);
     }
 }

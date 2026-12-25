@@ -1,37 +1,32 @@
+@use('App\Support\Money')
+@use('App\Support\Quantity')
 <div class="flex flex-col gap-4">
-    <x-card class="flex flex-col gap-4">
-        <div>
-            <h2 @class(['text-2xl font-semibold break-words', 'line-through' => ! $part->is_active])>{{ $part->fullName() }}</h2>
-            <p class="text-sm break-words text-mute">{{ $part->category->fullName() }}</p>
-        </div>
-        <dl class="flex flex-wrap gap-x-8 gap-y-3">
-            <div>
-                <dt class="text-sm text-mute">{{ __('parts.in_stock') }}</dt>
-                <dd class="text-xl font-bold tabular-nums">{{ App\Support\Quantity::format($part->qty_on_hand) }} {{ $part->unit->name }}</dd>
-                @if ($part->isLow())<dd class="text-sm font-semibold text-act-pay">{{ __('parts.low') }}</dd>@endif
-            </div>
-            <div><dt class="text-sm text-mute">{{ __('parts.sale_price') }}</dt><dd class="text-xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($part->sale_price) }}</dd></div>
-            <div><dt class="text-sm text-mute">{{ __('parts.min_stock') }}</dt><dd class="text-xl font-bold tabular-nums">{{ App\Support\Quantity::format($part->min_stock) }}</dd></div>
+    <x-item-error />
+    <x-record name="part" :title="$part->fullName()" :off="! $part->is_active" :state="$part->isLow() ? __('parts.low') : null" tone="bad" :tabs="array_filter([
+        'prices' => [__('parts.price_changes'), $prices->total()],
+        'purchases' => $purchases ? [__('parts.purchases'), $purchases->total()] : null,
+        'sales' => [__('parts.sales'), $sales->total()],
+    ])">
+        <x-slot:about>
+            <x-about-line icon="tag">{{ $part->category->fullName() }}</x-about-line>
+            @if ($part->code)<x-code-tag :code="$part->code" :print="route('print.part-labels', $part)" />@endif
+        </x-slot:about>
+        <x-slot:actions>
+            @can('owner')<x-button variant="plain" :href="route('parts.count.new', ['part' => $part->id])"><x-icon name="check" />{{ __('menu.parts_count') }}</x-button>@endcan
+            <x-person-buttons :person="$part" :edit="route('parts.stock.edit', $part)" />
+        </x-slot:actions>
+        <x-slot:figures>
+            <x-figure :label="__('parts.in_stock')" :value="Quantity::format($part->qty_on_hand).' '.$part->unit->name" :tone="$part->isLow() ? 'bad' : ''" />
+            <x-figure :label="__('parts.sale_price')" :value="Money::format($part->sale_price)" />
+            <x-figure :label="__('parts.min_stock')" :value="Quantity::format($part->min_stock)" />
             @can('owner')
-                <div><dt class="text-sm text-mute">{{ __('parts.stock_value') }}</dt><dd class="text-xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($part->stock_value) }}</dd></div>
-                @if ($part->averageCost() !== null)
-                    <div><dt class="text-sm text-mute">{{ __('parts.average_cost') }}</dt><dd class="text-xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($part->averageCost()) }}</dd></div>
-                @endif
+                <x-figure :label="__('parts.stock_value')" :value="Money::format($part->stock_value)" />
+                @if ($part->averageCost() !== null)<x-figure :label="__('parts.average_cost')" :value="Money::format($part->averageCost())" />@endif
             @endcan
-        </dl>
-        @can('owner')<div><x-button variant="plain" :href="route('parts.count', ['part' => $part->id])">{{ __('menu.parts_count') }}</x-button></div>@endcan
-        <x-person-buttons :person="$part" />
-    </x-card>
-    @if ($isEditing)
-        <x-card :title="__('parts.change')" class="max-w-3xl">
-            <form wire:submit="save" class="flex flex-col gap-4">
-                <x-part-fields :$choices />
-                <div class="flex gap-3">
-                    <x-button type="submit">{{ __('common.save') }}</x-button>
-                    <x-button variant="plain" wire:click="stop">{{ __('settings.stop_editing') }}</x-button>
-                </div>
-            </form>
-        </x-card>
-    @endif
+        </x-slot:figures>
+        <x-tab-panel name="prices" first><x-panel :rows="$prices"><x-price-history :$prices /></x-panel></x-tab-panel>
+        @if ($purchases)<x-tab-panel name="purchases"><x-panel :rows="$purchases"><x-purchase-history :$purchases :unit="$part->unit->name" /></x-panel></x-tab-panel>@endif
+        <x-tab-panel name="sales"><x-panel :rows="$sales"><x-sale-history :$sales :unit="$part->unit->name" /></x-panel></x-tab-panel>
+    </x-record>
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

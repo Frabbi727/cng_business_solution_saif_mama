@@ -1,8 +1,9 @@
 @props(['variant' => 'primary', 'href' => null])
 @php
-    $classes = 'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-semibold disabled:opacity-60 data-loading:opacity-60 '.[
+    $classes = 'inline-flex min-h-control items-center justify-center gap-2 rounded-md px-3.5 font-medium disabled:opacity-60 data-loading:opacity-60 '.[
         'primary' => 'bg-brand text-white hover:bg-brand-dark',
-        'plain' => 'border border-line bg-white text-ink hover:bg-brand-pale',
+        'plain' => 'border border-line bg-white text-ink hover:bg-page',
+        'remove' => 'border border-line bg-white text-act-pay hover:border-act-pay hover:bg-act-pay/5',
         'danger' => 'bg-act-pay text-white hover:brightness-90',
     ][$variant];
 @endphp

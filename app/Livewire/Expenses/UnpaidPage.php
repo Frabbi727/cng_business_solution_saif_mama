@@ -77,6 +77,7 @@ class UnpaidPage extends Component
 
         return view('livewire.expenses.unpaid-page', [
             'expenses' => $expenses,
+            'paying' => $this->expenseId === null ? null : Expense::query()->with('category')->find($this->expenseId),
             'dues' => $calculator->dues($expenses->modelKeys()),
             'total' => $calculator->total(),
             'accounts' => $this->moneyAccounts(),

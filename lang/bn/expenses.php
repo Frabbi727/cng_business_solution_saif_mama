@@ -3,7 +3,7 @@
 return [
     'name' => 'খরচের নাম',
     'choose_name' => 'খরচের নাম বেছে নিন',
-    'choose_division' => 'সিএনজি, পার্টস না পুরো দোকান, বেছে নিন।',
+    'choose_division' => 'সিএনজি, মবিল না পুরো দোকান, বেছে নিন।',
     'choose_month' => 'মাস বেছে নিন।',
     'future_month' => 'এই মাস এখনো শুরু হয়নি।',
     'before_month' => 'এই তারিখ খরচের মাসের আগে।',
@@ -62,4 +62,7 @@ return [
     'not_entered' => 'এই মাসের যে খরচ এখনো লেখা হয়নি',
     'check_unpaid_differs' => 'বাকি বিল হিসাবে :books, কিন্তু খরচ অনুযায়ী :wanted।',
     'check_advance_differs' => ':name-এর অগ্রিম হিসাবে :books, কিন্তু দেওয়া ও কাটা অনুযায়ী :wanted।',
+    'change_staff' => 'স্টাফের তথ্য বদলান',
+    'change_fixed' => 'মাসিক খরচ বদলান',
+    'of_month' => 'এই মাসের খরচ',
 ];

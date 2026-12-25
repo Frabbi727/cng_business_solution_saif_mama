@@ -29,6 +29,7 @@ use App\Models\Staff;
 use App\Models\StaffAdvance;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Models\SupplierReturn;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -204,6 +205,23 @@ class ReportService
     }
 
     /**
+     * Every account that had money before the days or was used on them, by code. Above zero is a debit balance.
+     * Corrected entries and what took them back both count, the same as in the journal.
+     *
+     * @return SupportCollection<int, array{code: string, name: string, opening: string, debit: string, credit: string, closing: string}>
+     */
+    public function trialBalance(CarbonImmutable $from, CarbonImmutable $to): SupportCollection
+    {
+        $first = $from->toDateString();
+
+        return DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')->join('accounts', 'accounts.id', '=', 'account_id')
+            ->where('date', '<=', $to->toDateString())->groupBy('accounts.id')
+            ->havingRaw('coalesce(sum(debit - credit) filter (where date < ?), 0) <> 0 or count(*) filter (where date >= ?) > 0', [$first, $first])->orderBy('code')
+            ->selectRaw('code, name, coalesce(sum(debit - credit) filter (where date < ?), 0)::numeric(16, 2)::text as opening, coalesce(sum(debit) filter (where date >= ?), 0)::numeric(16, 2)::text as debit, coalesce(sum(credit) filter (where date >= ?), 0)::numeric(16, 2)::text as credit, sum(debit - credit)::numeric(16, 2)::text as closing', [$first, $first, $first])->get()
+            ->map(fn (object $row): array => [...(array) $row, 'name' => (new Account(['code' => $row->code, 'name' => $row->name]))->label()]);
+    }
+
+    /**
      * Every account that is not empty at the end of a day. Above zero is a debit balance.
      *
      * @return SupportCollection<int, array{code: string, name: string, type: AccountType, balance: string}>
@@ -244,6 +262,7 @@ class ReportService
             Purchase::class => ['supplier'],
             CngUnitCost::class => ['unit'],
             SupplierPayment::class => ['supplier'],
+            SupplierReturn::class => ['supplier'],
             Contract::class => ['customer', 'unit'],
             PartSale::class => ['customer'],
             CustomerPayment::class => ['contract.customer', 'partSale.customer'],
@@ -290,7 +309,7 @@ class ReportService
     private function sourcesOf(SupportCollection $rows): array
     {
         return $rows->groupBy('source_type')
-            ->map(fn (SupportCollection $rows, string $type): array => Relation::getMorphedModel($type)::query()->findMany($rows->pluck('source_id'))->keyBy('id')->all())
+            ->map(fn (SupportCollection $rows, string $type): array => Relation::getMorphedModel($type)::query()->with(Relation::getMorphedModel($type)::entryRelations())->findMany($rows->pluck('source_id'))->keyBy('id')->all())
             ->all();
     }
 }

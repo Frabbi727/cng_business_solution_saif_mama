@@ -11,6 +11,7 @@ use App\Models\Unit;
 use App\Services\ActivityLogger;
 use App\Support\BanglaText;
 use App\Support\Choice;
+use App\Support\Digits;
 use App\Support\Money;
 use App\Support\Quantity;
 use App\Support\Typed;
@@ -28,7 +29,7 @@ class SavePart
     /**
      * Add a product, or change the one with this id.
      *
-     * @param  array<string, mixed>  $data  name, category_id, brand_id, unit_id, grade, size, sale_price, min_stock
+     * @param  array<string, mixed>  $data  name, category_id, brand_id, unit_id, grade, size, sale_price, min_stock, code
      *
      * @throws ValidationException
      */
@@ -42,9 +43,21 @@ class SavePart
 
                 return $this->store($part, $this->validate($data, $id));
             });
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['name' => __('parts.taken')]);
+        } catch (UniqueConstraintViolationException $exception) {
+            throw ValidationException::withMessages(str_contains($exception->getMessage(), 'parts_code_unique') ? ['code' => __('parts.code_taken')] : ['name' => __('parts.taken')]);
         }
+    }
+
+    /**
+     * Change only the selling price. Earlier bills keep theirs.
+     *
+     * @param  string  $price  a checked amount
+     */
+    public function changePrice(int $partId, string $price): Part
+    {
+        Gate::authorize('owner');
+
+        return DB::transaction(fn (): Part => $this->store(Part::query()->lockForUpdate()->findOrFail($partId), ['sale_price' => $price]));
     }
 
     /**
@@ -66,16 +79,18 @@ class SavePart
             'unit_id' => Choice::active(Unit::query(), $data['unit_id'] ?? null, $old?->unit_id),
             'grade' => $text('grade'),
             'size' => $text('size'),
+            'code' => ($code = $text('code')) === null ? null : Digits::western($code),
             'sale_price' => Money::parse($typed('sale_price')),
             'min_stock' => $typed('min_stock') === '' ? '0.000' : Quantity::parseOrZero($typed('min_stock')),
         ];
 
-        Validator::make($clean, ['name' => ['required', 'max:80'], 'grade' => ['nullable', 'max:40'], 'size' => ['nullable', 'max:40']])->validate();
+        Validator::make($clean, ['name' => ['required', 'max:80'], 'grade' => ['nullable', 'max:40'], 'size' => ['nullable', 'max:40'], 'code' => ['nullable', 'max:40']])->validate();
 
         $errors = array_filter([
             'category_id' => $clean['category_id'] === null ? __('parts.choose_category') : null,
             'brand_id' => $clean['brand_id'] === null && $typed('brand_id') !== '' ? __('parts.choose_brand') : null,
             'unit_id' => $clean['unit_id'] === null ? __('parts.choose_unit') : null,
+            'code' => str_contains((string) $clean['code'], '*') ? __('parts.code_has_star') : null,
             'sale_price' => $clean['sale_price'] === null ? __('money.wrong_amount') : null,
             'min_stock' => $clean['min_stock'] === null ? __('parts.wrong_quantity') : null,
         ]);
@@ -103,6 +118,11 @@ class SavePart
         }
 
         $part->save();
+
+        if ($part->code === null) {
+            $part->update(['code' => $part->freeCode()]);
+        }
+
         $after = $part->refresh()->logValues();
         $this->logger->record(
             $isNew ? LogAction::Created : LogAction::Updated, $part, $isNew ? 'log.person.created' : 'log.person.updated', ['name' => $part->fullName()],

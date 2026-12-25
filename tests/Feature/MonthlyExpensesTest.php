@@ -3,6 +3,7 @@
 use App\Actions\Expenses\CorrectExpense;
 use App\Actions\Expenses\PayRecurringExpense;
 use App\Actions\Expenses\SaveRecurringExpense;
+use App\Livewire\Expenses\FixedExpenseFormPage;
 use App\Livewire\Expenses\MonthlyPage;
 use App\Livewire\Home;
 use App\Models\Expense;
@@ -74,7 +75,7 @@ it('falls on the last day of a short month', function () {
 });
 
 it('refuses wrong monthly expenses', function (array $data, string $field) {
-    Livewire::test(MonthlyPage::class)->call('add')->set('fixed', ($this->form)($data))->call('saveFixed')->assertHasErrors("fixed.{$field}");
+    Livewire::test(FixedExpenseFormPage::class)->set('form', ($this->form)($data))->call('save')->assertHasErrors("form.{$field}");
 })->with([[['name' => ''], 'name'], [['amount' => '0'], 'amount'], [['day_of_month' => '32'], 'day_of_month'], [['day_of_month' => '0'], 'day_of_month'], [['starts_on' => ''], 'starts_on'], [['ends_on' => '2026-09'], 'ends_on'], [['expense_category_id' => ''], 'expense_category_id']]);
 
 it('takes the open advance off a monthly salary', function () {
@@ -94,9 +95,10 @@ it('reminds on Home until it is entered', function () {
 });
 
 it('is added, changed and deleted on the page', function () {
-    Livewire::test(MonthlyPage::class)->call('add')->set('fixed', ($this->form)(['name' => 'Internet', 'amount' => '1000']))->call('saveFixed')->confirmNow()->assertHasNoErrors()->assertSee('Internet');
+    Livewire::test(FixedExpenseFormPage::class)->set('form', ($this->form)(['name' => 'Internet', 'amount' => '1000']))->call('save')->confirmNow()->assertHasNoErrors()->assertRedirect(route('expenses.monthly'));
+    Livewire::test(MonthlyPage::class)->assertSee('Internet');
     $net = RecurringExpense::query()->where('name', 'Internet')->sole();
-    Livewire::test(MonthlyPage::class)->call('edit', $net->id)->assertSet('fixed.starts_on', '2026-10')->set('fixed.amount', '1200')->call('saveFixed')->confirmNow()->assertHasNoErrors();
+    Livewire::test(FixedExpenseFormPage::class, ['recurringExpense' => $net])->assertSet('form.starts_on', '2026-10')->set('form.amount', '1200')->call('save')->confirmNow()->assertHasNoErrors();
     expect($net->fresh()->amount)->toBe('1200.00');
     Livewire::test(MonthlyPage::class)->call('askToDelete', $net->id)->confirmNow()->assertHasNoErrors();
     ($this->pay)('2026-12');

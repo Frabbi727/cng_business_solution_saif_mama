@@ -6,31 +6,61 @@
 @theme {
     --font-sans: 'Hind Siliguri', 'Bangla Sangam MN', 'Noto Sans Bengali', ui-sans-serif, system-ui, sans-serif;
 
-    /* CNG green, from the approved mockup */
+    /* A steady, small scale: figures and names carry the page, not size. */
+    --text-xs: 0.8125rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.5rem;
+    --text-3xl: 1.75rem;
+
+    /* The height of everything that is pressed or typed in. Fingers get more, below. */
+    --spacing-control: 2.5rem;
+
+    /* Grey paper, white sheets, ink. Green marks where you are and what to press. */
     --color-brand: #087a55;
-    --color-brand-dark: #07513c;
+    --color-brand-dark: #066245;
     --color-brand-soft: #0d6a50;
-    --color-brand-pale: #e4f5ec;
-    --color-sun: #ffd23f;
-    --color-sun-ink: #1d2b10;
-    --color-page: #f1f6f2;
-    --color-ink: #14281f;
-    --color-mute: #53685e;
-    --color-line: #d5e2da;
-    --color-focus: #d98a00;
+    --color-brand-pale: #ebf5f0;
+    --color-page: #f4f5f5;
+    --color-ink: #1b2321;
+    --color-mute: #515b58;
+    --color-line: #e2e6e4;
+    --color-field: #b4bdb9;
+    --color-focus: #087a55;
+
+    /* Colour means money: red is owed or blocked, amber is worth a look. */
+    --color-sun: #fdf1d3;
+    --color-sun-ink: #6b4400;
     --color-act-buy: #087a55;
     --color-act-sell: #c2410c;
     --color-act-receive: #1d5fbf;
-    --color-act-pay: #a3324f;
+    --color-act-pay: #b4233c;
     --color-act-expense: #7a4bb5;
     --color-act-owner: #8a5a00;
+}
+
+@media (pointer: coarse) {
+    :root {
+        --spacing-control: 2.75rem;
+    }
 }
 
 @custom-variant mini (.menu-mini &);
 
 @layer base {
     body {
-        @apply bg-page text-ink antialiased;
+        @apply bg-page text-base text-ink antialiased;
+    }
+
+    /* A phone zooms in on anything smaller. */
+    @media (pointer: coarse) {
+        input,
+        select,
+        textarea {
+            font-size: 1rem !important;
+        }
     }
 
     [x-cloak] {
@@ -43,17 +73,23 @@
     }
 
     :focus-visible {
-        outline: 3px solid var(--color-focus);
-        outline-offset: 2px;
+        outline: 2px solid var(--color-focus);
+        outline-offset: 1px;
     }
 }
 
 /* The menu is a column on a computer and a drawer on a phone. */
 @layer components {
     .side-menu {
-        @apply fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col overflow-y-auto bg-brand-dark text-brand-pale lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0;
+        @apply fixed inset-y-0 left-0 z-40 flex w-60 -translate-x-full flex-col border-r border-line bg-white text-ink lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0;
         visibility: hidden;
         transition: transform 0.2s, visibility 0.2s;
+    }
+
+    .menu-list {
+        @apply flex flex-1 flex-col gap-0.5 overflow-y-auto p-2.5;
+        scrollbar-width: thin;
+        scrollbar-color: var(--color-line) transparent;
     }
 
     .menu-open .side-menu {
@@ -83,12 +119,35 @@
         }
     }
 
+    .tab-list {
+        @apply flex overflow-x-auto;
+        scrollbar-width: none;
+    }
+
+    .tab {
+        @apply relative flex min-h-11 shrink-0 items-center gap-2 px-4 font-medium text-mute hover:text-ink;
+    }
+
+    .tab[aria-selected='true'],
+    .tab[aria-pressed='true'] {
+        @apply text-brand-dark;
+    }
+
+    .tab[aria-selected='true']::after,
+    .tab[aria-pressed='true']::after {
+        @apply absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand content-[''];
+    }
+
+    .tab-count {
+        @apply rounded-full bg-page px-2 text-sm tabular-nums;
+    }
+
     .menu-link {
-        @apply flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-brand-soft;
+        @apply flex min-h-control w-full items-center gap-3 rounded-md px-3 text-left hover:bg-page;
     }
 
     .menu-link[aria-current='page'] {
-        @apply bg-sun font-semibold text-sun-ink;
+        @apply bg-brand-pale font-semibold text-brand-dark;
     }
 }
 

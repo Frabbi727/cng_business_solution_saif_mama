@@ -5,6 +5,7 @@ use App\Actions\Money\SetMoneyAccountActive;
 use App\Enums\AccountCode;
 use App\Enums\LogAction;
 use App\Enums\MoneyAccountType;
+use App\Livewire\Money\AccountFormPage;
 use App\Livewire\Money\AccountsPage;
 use App\Models\Account;
 use App\Models\ActivityLog;
@@ -28,8 +29,9 @@ it('starts with one cash account', function () {
 });
 
 it('adds an account with its own place in the books', function () {
-    Livewire::test(AccountsPage::class)->set('form.name', 'bKash')->set('form.type', 'mobile')->call('save')->assertHasNoErrors()
-        ->confirmNow()->assertSee('bKash');
+    Livewire::test(AccountFormPage::class)->set('form.name', 'bKash')->set('form.type', 'mobile')->call('save')->assertHasNoErrors()
+        ->confirmNow()->assertRedirect(route('money.accounts'));
+    Livewire::test(AccountsPage::class)->assertSee('bKash');
 
     $account = MoneyAccount::firstWhere('name', 'bKash');
     expect($account->account->code)->toBe('1001')->and($account->account->name)->toBe('bKash')

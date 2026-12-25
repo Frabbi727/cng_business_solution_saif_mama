@@ -55,6 +55,6 @@ class EditExpensePage extends Component
             'payments' => $payments,
             'due' => $calculator->due($expense),
             'linked' => $payments->map(fn (ExpensePayment $payment): string => implode(', ', [$payment->entryTitle(), $payment->date->format('d/m/Y'), Money::format($payment->amount)]))->values()->all(),
-        ])->title($expense->entryTitle());
+        ])->title($expense->entryTitle())->layoutData(['back' => route('expenses.list')]);
     }
 }

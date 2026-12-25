@@ -5,9 +5,11 @@ namespace App\Actions\Lists;
 use App\Enums\BrandUse;
 use App\Enums\ListType;
 use App\Enums\LogAction;
+use App\Enums\ProductKind;
 use App\Models\Brand;
 use App\Models\ListItem;
 use App\Models\PartCategory;
+use App\Models\ShopSetting;
 use App\Services\ActivityLogger;
 use App\Support\BanglaText;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -26,7 +28,7 @@ class SaveListItem
     /**
      * Add an item, or change the one with the given id. An item cannot move to another parent.
      *
-     * @param  array{name: string, parent_id?: int|string|null, used_for?: string|null}  $data
+     * @param  array{name: string, parent_id?: int|string|null, used_for?: string|null, kind?: string|null}  $data
      */
     public function handle(ListType $list, array $data, ?int $id = null): ListItem
     {
@@ -37,8 +39,11 @@ class SaveListItem
 
         Validator::make($data, [
             'name' => ['required', 'string', 'max:80'],
+            'kind' => ['nullable', Rule::enum(ProductKind::class)],
             'used_for' => $list === ListType::Brands ? ['required', Rule::enum(BrandUse::class)] : ['nullable'],
         ])->validate();
+
+        $this->refuseUnsoldKind($list, $data);
 
         try {
             return DB::transaction(fn (): ListItem => $id === null
@@ -66,6 +71,10 @@ class SaveListItem
             $attributes[$list->parentColumn()] = $parent?->id;
         }
 
+        if ($list === ListType::PartCategories && $parent === null) {
+            $attributes['kind'] = $data['kind'] ?? ProductKind::Mobil;
+        }
+
         $item = $list->model()::query()->create($attributes);
 
         $this->logger->record(LogAction::Created, $item, 'log.list.created', $this->describe($list, $item), [], array_filter([
@@ -85,6 +94,10 @@ class SaveListItem
         $item = $list->model()::query()->lockForUpdate()->findOrFail($id);
         $before = $item->attributesToArray();
         $item->name = $data['name'];
+
+        if ($item instanceof PartCategory && $item->parent_id === null && ($data['kind'] ?? null) !== null) {
+            $item->kind = ProductKind::from($data['kind']);
+        }
 
         if ($item instanceof Brand) {
             $item->used_for = BrandUse::from($data['used_for']);
@@ -109,6 +122,18 @@ class SaveListItem
         }
 
         return $item;
+    }
+
+    /**
+     * A spare category would hide its products while the shop sells no spare parts.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function refuseUnsoldKind(ListType $list, array $data): void
+    {
+        if ($list === ListType::PartCategories && ($data['kind'] ?? null) === ProductKind::Spare->value && ! ShopSetting::current()->sells_spare_parts) {
+            throw ValidationException::withMessages(['kind' => __('settings.no_spare_parts')]);
+        }
     }
 
     private function findParent(ListType $list, int|string|null $parentId): ?ListItem

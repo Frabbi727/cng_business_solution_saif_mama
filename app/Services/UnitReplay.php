@@ -29,7 +29,7 @@ class UnitReplay
             return;
         }
 
-        $cost = Money::add($unit->purchase_price, $unit->extra_share);
+        $cost = $unit->boughtFor();
         $status = UnitStatus::InStock;
         $notBefore = $unit->purchase?->date;
         $latest = $notBefore;

@@ -1,5 +1,5 @@
 {{-- The page that corrects or deletes one document. Pair with the App\Livewire\Concerns\EditsDocument trait. The boxes go in the slot. --}}
-@props(['document', 'amount', 'back', 'backLabel', 'preview', 'correctionId', 'deletes', 'refreshed', 'warning' => null, 'linked' => []])
+@props(['document', 'amount', 'back', 'preview', 'correctionId', 'deletes', 'refreshed', 'warning' => null, 'linked' => []])
 <div {{ $attributes->class('flex max-w-3xl flex-col gap-4') }}>
     <x-card :title="$document->entryTitle().': '.App\Support\Money::format($amount)">
         <p class="break-words text-mute">{{ $document->date->format('d/m/Y') }}, {{ $document->entryDetail() }}</p>
@@ -13,22 +13,16 @@
         @endif
     </x-card>
     @unless ($document->isCancelled())
-        <x-card>
-            <x-item-error class="mb-4" />
-            <form wire:submit="previewChange" class="flex flex-col gap-4">
-                {{ $slot }}
-                <x-field name="form.reason" :label="__('money.reason')" :hint="__('money.reason_hint')" maxlength="300" />
-                <div class="flex flex-wrap gap-3">
-                    <x-button type="submit">{{ __('money.see_changes') }}</x-button>
-                    <x-button variant="danger" wire:click="previewDelete">{{ __('money.delete_entry') }}</x-button>
-                </div>
-                @if ($linked)
-                    <div class="text-sm text-mute"><p>{{ __('money.deleted_together') }}</p><ul class="list-disc pl-5">@foreach ($linked as $line)<li>{{ $line }}</li>@endforeach</ul></div>
-                @endif
-                @if ($warning)<p class="text-sm text-mute">{{ $warning }}</p>@endif
-            </form>
-        </x-card>
+        <x-form-page :$back submit="previewChange" :button="__('money.see_changes')">
+            {{ $slot }}
+            <x-field name="form.reason" :label="__('money.reason')" :hint="__('money.reason_hint')" maxlength="300" />
+            @if ($linked)
+                <div class="text-sm text-mute"><p>{{ __('money.deleted_together') }}</p><ul class="list-disc pl-5">@foreach ($linked as $line)<li>{{ $line }}</li>@endforeach</ul></div>
+            @endif
+            @if ($warning)<p class="text-sm text-mute">{{ $warning }}</p>@endif
+            <x-slot:aside><x-button variant="remove" wire:click="previewDelete"><x-icon name="trash" class="size-4.5" />{{ __('money.delete_entry') }}</x-button></x-slot:aside>
+        </x-form-page>
     @endunless
-    <a href="{{ $back }}" class="inline-flex min-h-11 items-center self-start font-medium text-brand-dark underline">{{ $backLabel }}</a>
+    <x-entry-history :entry="$document" />
     <x-correction-preview :$preview :token="$correctionId" :$deletes :$refreshed :linked="$deletes ? $linked : []" :warning="$deletes ? $warning : null" />
 </div>

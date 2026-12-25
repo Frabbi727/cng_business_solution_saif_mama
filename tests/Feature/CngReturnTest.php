@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Cng\AddUnitCost;
 use App\Actions\Cng\ReturnCng;
 use App\Enums\AccountCode;
 use App\Enums\ContractStatus;
@@ -14,7 +13,6 @@ use App\Services\AccountsChecker;
 use App\Services\ContractCalculator;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
@@ -61,7 +59,7 @@ it('asks before the refund leaves an account below zero', function () {
 
 it('can be sold again with the right profit, after more costs', function () {
     changeContract(ReturnCng::class, $this->contract, ['agreed_value' => '250000']);
-    app(AddUnitCost::class)->handle((string) Str::uuid(), $this->contract->cng_unit_id, ['name' => 'Repair', 'amount' => '5000', 'date' => '2026-12-20', 'lines' => [['money_account_id' => $this->cash->id, 'amount' => '']]]);
+    addUnitCost($this->contract->cng_unit_id, ['type' => 'other', 'name' => 'Repair', 'amount' => '5000', 'date' => '2026-12-20', 'lines' => [['money_account_id' => $this->cash->id, 'amount' => '']]]);
     $again = sellCng($this->contract->unit->fresh(), ['sale_price' => '300000', 'down_payment' => '300000']);
 
     expect($again->unit_cost)->toBe('255000.00')->and($this->contract->fresh()->unit_cost)->toBe('450000.00')->and($this->contract->unit->fresh()->status)->toBe(UnitStatus::Sold);

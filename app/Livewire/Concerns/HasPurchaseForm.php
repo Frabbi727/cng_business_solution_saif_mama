@@ -16,27 +16,6 @@ trait HasPurchaseForm
 {
     use BuysFromSupplier;
 
-    /**
-     * An empty row, with the brand and model of the row before it.
-     *
-     * @return array<string, string>
-     */
-    private function emptyUnit(): array
-    {
-        $last = collect($this->form['units'] ?? [])->last();
-        $brandId = is_array($last) ? Typed::text($last['brand_id'] ?? null) : '';
-
-        return [
-            'id' => '', 'brand_id' => $brandId, 'model_id' => is_array($last) ? Typed::text($last['model_id'] ?? null) : '',
-            'color_id' => '', 'chassis_no' => '', 'engine_no' => '', 'price' => '', 'extra_share' => '',
-        ];
-    }
-
-    public function addUnit(): void
-    {
-        $this->form['units'] = [...array_values((array) ($this->form['units'] ?? [])), $this->emptyUnit()];
-    }
-
     public function removeUnit(int $index): void
     {
         $units = (array) ($this->form['units'] ?? []);
@@ -48,16 +27,21 @@ trait HasPurchaseForm
     }
 
     /**
-     * What the goods cost and what stays unpaid, from what is typed so far.
+     * What each CNG costs in all, carrying and decoration together, and what stays unpaid, from what is typed so far.
      *
-     * @return array{goods: string, dena: string}
+     * @return array{costs: list<string>, extra: string, dena: string}
      */
     private function typedTotals(): array
     {
         $amount = fn (mixed $typed): string => Money::parseOrZero(Typed::text($typed)) ?? '0.00';
-        $goods = Money::sum(array_map(fn (mixed $unit): string => $amount(is_array($unit) ? $unit['price'] ?? null : null), (array) ($this->form['units'] ?? [])));
+        $units = array_values(array_filter((array) ($this->form['units'] ?? []), is_array(...)));
+        $sum = fn (array $unit, string ...$fields): string => Money::sum(array_map(fn (string $field): string => $amount($unit[$field] ?? null), $fields));
 
-        return ['goods' => $goods, 'dena' => Money::sub($goods, $amount($this->form['paid_now'] ?? null))];
+        return [
+            'costs' => array_map(fn (array $unit): string => $sum($unit, 'price', 'carrying', 'decoration'), $units),
+            'extra' => Money::sum(array_map(fn (array $unit): string => $sum($unit, 'carrying', 'decoration'), $units)),
+            'dena' => Money::sub(Money::sum(array_map(fn (array $unit): string => $sum($unit, 'price'), $units)), $amount($this->form['paid_now'] ?? null)),
+        ];
     }
 
     /**

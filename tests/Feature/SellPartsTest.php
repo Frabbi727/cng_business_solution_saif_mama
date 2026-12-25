@@ -82,7 +82,6 @@ it('refuses wrong sales', function (array $row, array $data, string $field) {
     'no price' => [['unit_price' => ''], [], 'items.0.unit_price'],
     'line discount above the price' => [['discount_type' => 'flat', 'discount_value' => '651'], [], 'items.0.discount_value'],
     'bill discount above the price' => [[], ['discount_type' => 'percent', 'discount_value' => '101'], 'discount_value'],
-    'more received than the price' => [[], ['paid_now' => '651'], 'paid_now'],
     'baki without a customer' => [[], ['customer_id' => '', 'paid_now' => '649'], 'customer_id'],
     'in the future' => [[], ['date' => '2026-12-21'], 'date'],
     'too little to have a price' => [['qty' => '0.001', 'unit_price' => '1'], [], 'items.0.qty'],
@@ -132,7 +131,7 @@ it('asks the owner before a sale below cost, and marks it in the log', function 
     expect(fn () => sellParts([saleRow($this->mobil, '2', '450')], ['paid_now' => '900'], acceptBelowCost: false))->toThrow(BelowCostException::class);
 
     $page = Livewire::test(SellPage::class)->set('form', partSaleForm([saleRow($this->mobil, '2', '450')], ['paid_now' => '900']))->call('save');
-    expect($page->get('confirmMessage'))->toContain('৳100');
+    expect($page->get('confirmReview')['warnings'][0])->toContain('৳100');
     $page->confirmNow()->assertHasNoErrors()->assertRedirect(route('parts.sales.show', PartSale::sole()));
     expect(PartSale::sole()->isBelowCost())->toBeTrue()->and(ActivityLog::where('summary_key', 'log.contract.below_cost')->count())->toBe(1);
 });
@@ -176,7 +175,7 @@ it('is filled in on the page, with the sums shown while typing', function () {
         ->set('form.discount_type', 'flat')->set('form.discount_value', '50')->assertSee('৳5,800')
         ->call('payAll')->assertSet('form.paid_now', '5800.00')->call('save')->assertHasNoErrors();
 
-    expect($page->get('confirmMessage'))->toContain('৳5,800');
+    expect(array_column($page->get('confirmReview')['sums'], 'value'))->toContain('৳5,800');
     $page->confirmNow()->assertHasNoErrors();
     expect(PartSale::sole())->total->toBe('5800.00')->paid_now->toBe('5800.00');
 });

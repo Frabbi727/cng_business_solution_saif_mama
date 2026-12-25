@@ -54,6 +54,10 @@ return [
         'deleted' => 'মুছে ফেলা হয়েছে: :type :name, :amount',
         'printed' => ':type :name প্রিন্ট করা হলো, :amount',
     ],
+    'held_cart' => [
+        'held' => 'কার্ট তুলে রাখা হয়েছে: :name, :amount',
+        'discarded' => 'তুলে রাখা কার্ট বাদ দেওয়া হয়েছে: :name, :amount',
+    ],
     'part' => [
         'refused_below_cost' => ':name কম দামে, :amount-এ বিক্রির চেষ্টা',
     ],

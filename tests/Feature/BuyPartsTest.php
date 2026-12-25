@@ -32,14 +32,6 @@ beforeEach(function () {
 
 afterEach(fn () => expect(app(AccountsChecker::class)->run())->toBe([]));
 
-/** @return array{string, string} */
-function stockOf(Part $part): array
-{
-    $part->refresh();
-
-    return [$part->qty_on_hand, $part->stock_value];
-}
-
 it('buys 100 at 500 for cash (golden step 6)', function () {
     $purchase = buyParts([partRow($this->mobil, '100', '50,000')], ['paid_now' => '50000']);
 
@@ -105,12 +97,12 @@ it('is filled in on the page by searching for products', function () {
     $supplier = Supplier::factory()->create();
     $page = Livewire::test(BuyPage::class)->set('partSearch', $this->mobil->name)->assertSee($this->mobil->name)->assertDontSee($this->shoe->name)
         ->call('addPart', $this->mobil->id)->assertSet('partSearch', '')->call('addPart', $this->mobil->id)->assertCount('form.items', 1)
-        ->call('addPart', $this->shoe->id)->call('removeItem', 1)->assertCount('form.items', 1)
+        ->call('addPart', $this->shoe->id)->assertCount('form.items', 1)->call('removeItem', 0)->assertCount('form.items', 0)->call('addPart', $this->mobil->id)
         ->set('form.items.0.qty', '১০')->set('form.items.0.total', '5000')->set('form.supplier_id', (string) $supplier->id)->set('form.paid_now', '1000')
         ->call('save')->assertHasNoErrors();
 
-    expect($page->get('confirmMessage'))->toContain('৳5,000')->toContain(__('cng.leaves_dena', ['amount' => '৳4,000']));
-    $page->confirmNow()->assertHasNoErrors()->assertSet('form.items', []);
+    expect(json_encode($page->get('confirmReview'), JSON_UNESCAPED_UNICODE))->toContain('৳5,000')->toContain('৳4,000');
+    $page->confirmNow()->assertHasNoErrors()->assertRedirect(route('parts.stock.show', $this->mobil));
     expect(stockOf($this->mobil))->toBe(['10.000', '5000.00']);
 });
 
@@ -170,4 +162,50 @@ it('is for the owner only', function () {
     $this->get(route('parts.buy'))->assertForbidden();
     $this->get(route('parts.purchases.edit', $purchase))->assertForbidden();
     expect(fn () => buyParts([partRow($this->mobil, '1', '100')], ['supplier_id' => $purchase->supplier_id]))->toThrow(AuthorizationException::class);
+});
+
+it('saves the new selling price with the purchase', function () {
+    $this->mobil->update(['sale_price' => '480']);
+    buyParts([partRow($this->mobil, '10', '4000')], ['sale_price' => '500']);
+    $log = ActivityLog::query()->whereMorphedTo('subject', $this->mobil)->latest('id')->first();
+
+    expect($this->mobil->refresh()->sale_price)->toBe('500.00')
+        ->and(preg_replace('/\.00$/', '', $log->old_values['sale_price']))->toBe('480')
+        ->and(preg_replace('/\.00$/', '', $log->new_values['sale_price']))->toBe('500');
+});
+
+it('keeps a price that was changed meanwhile', function () {
+    $this->mobil->update(['sale_price' => '490']);
+    buyParts([partRow($this->mobil, '10', '4000')]);
+
+    expect($this->mobil->refresh()->sale_price)->toBe('490.00')
+        ->and(ActivityLog::query()->whereMorphedTo('subject', $this->mobil)->count())->toBe(0);
+});
+
+it('saves neither the purchase nor the price when one fails', function () {
+    $this->mobil->update(['sale_price' => '480']);
+
+    expect(fn () => buyParts([partRow($this->mobil, '1', '2000000')], ['paid_now' => '2000000', 'sale_price' => '500'], acceptBelowZero: false))->toThrow(BelowZeroException::class)
+        ->and($this->mobil->refresh()->sale_price)->toBe('480.00')->and(Purchase::count())->toBe(0);
+});
+
+it('refuses a wrong selling price, or one price for two products', function (string $price, int $rows) {
+    $items = array_slice([partRow($this->mobil, '1', '10'), partRow($this->shoe, '1', '10')], 0, $rows);
+
+    try {
+        buyParts($items, ['sale_price' => $price]);
+        $this->fail('It was saved.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('sale_price')->and(Purchase::count())->toBe(0);
+    }
+})->with([['0', 1], ['abc', 1], ['500', 2]]);
+
+it('leaves earlier bills and the new price alone when the purchase is deleted', function () {
+    $this->mobil->update(['sale_price' => '480']);
+    buyParts([partRow($this->mobil, '10', '4000')]);
+    $sale = sellParts([saleRow($this->mobil, '1', '480')], ['paid_now' => '480']);
+    $purchase = buyParts([partRow($this->mobil, '20', '8600')], ['sale_price' => '500']);
+    correctDocument(CorrectPartsPurchase::class, $purchase, null);
+
+    expect($sale->items()->first()->unit_price)->toBe('480.00')->and($this->mobil->refresh()->sale_price)->toBe('500.00');
 });

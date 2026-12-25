@@ -6,13 +6,13 @@ use App\Actions\Parts\SavePart;
 use App\Actions\Parts\SetPartActive;
 use App\Enums\ListType;
 use App\Enums\LogAction;
+use App\Livewire\Parts\PartFormPage;
 use App\Livewire\Parts\PartPage;
 use App\Livewire\Parts\StockPage;
 use App\Models\ActivityLog;
 use App\Models\Brand;
 use App\Models\Part;
 use App\Models\PartCategory;
-use App\Models\Unit;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
@@ -24,17 +24,6 @@ use Livewire\Livewire;
 
 beforeEach(fn () => $this->actingAs(User::factory()->owner()->create()));
 
-/** @param array<string, mixed> $change */
-function partForm(array $change = []): array
-{
-    return [...[
-        'name' => 'Super 4T', 'category_id' => (string) PartCategory::query()->firstOrCreate(['name' => 'Mobil'], ['is_active' => true])->id,
-        'brand_id' => (string) Brand::query()->firstOrCreate(['name' => 'Mobil One'], ['used_for' => 'parts', 'is_active' => true])->id,
-        'unit_id' => (string) Unit::query()->firstOrCreate(['name' => 'Bottle'], ['is_active' => true])->id,
-        'grade' => '20W50', 'size' => '1 L', 'sale_price' => '650', 'min_stock' => '5',
-    ], ...$change];
-}
-
 it('adds a product with clean values and logs names instead of ids', function () {
     $part = app(SavePart::class)->handle(partForm(['name' => '  Super   4T ', 'sale_price' => '৬৫০', 'min_stock' => '১.৫']));
 
@@ -45,7 +34,7 @@ it('adds a product with clean values and logs names instead of ids', function ()
 });
 
 it('refuses missing or wrong details', function (array $change, string $field) {
-    Livewire::test(StockPage::class)->set('form', partForm($change))->call('save')->assertHasErrors("form.{$field}");
+    Livewire::test(PartFormPage::class)->set('form', partForm($change))->call('save')->assertHasErrors("form.{$field}");
     expect(Part::count())->toBe(0);
 })->with([
     'no name' => [['name' => ' '], 'name'],
@@ -102,8 +91,9 @@ it('keeps stock from going below zero in the database', function (string $column
 it('changes a product from its page and logs what changed', function () {
     $part = app(SavePart::class)->handle(partForm());
 
-    Livewire::test(PartPage::class, ['part' => $part])->call('edit')->assertSet('form.min_stock', '5')
-        ->set('form.sale_price', '700')->call('save')->confirmNow()->assertHasNoErrors()->assertSee('৳700');
+    Livewire::test(PartFormPage::class, ['part' => $part])->assertSet('form.min_stock', '5')
+        ->set('form.sale_price', '700')->call('save')->confirmNow()->assertHasNoErrors()->assertRedirect(route('parts.stock.show', $part));
+    Livewire::test(PartPage::class, ['part' => $part->fresh()])->assertSee('৳700');
     expect(ActivityLog::latest('id')->first())->old_values->toBe(['sale_price' => '650.00'])->new_values->toBe(['sale_price' => '700.00']);
 });
 
@@ -132,12 +122,62 @@ it('shows a salesman price and quantity but no cost and no edit', function () {
     $this->actingAs(User::factory()->create());
 
     foreach ([route('parts.stock'), route('parts.stock.show', $part)] as $address) {
-        $this->get($address)->assertOk()->assertSee('৳650')->assertDontSee('3,437')->assertDontSee('3437')->assertDontSee('৳491')->assertDontSee('wire:click="edit"', false);
+        $this->get($address)->assertOk()->assertSee('৳650')->assertDontSee('3,437')->assertDontSee('3437')->assertDontSee('৳491')->assertDontSee(route('parts.stock.edit', $part));
     }
     expect($part->toArray())->not->toHaveKey('stock_value');
-    Livewire::test(PartPage::class, ['part' => $part])->call('edit')->assertForbidden();
-    Livewire::test(StockPage::class)->set('form', partForm())->call('save')->assertForbidden();
+    Livewire::test(PartFormPage::class, ['part' => $part])->assertForbidden();
+    Livewire::test(PartFormPage::class)->assertForbidden();
     expect(fn () => app(SavePart::class)->handle(partForm()))->toThrow(AuthorizationException::class)
         ->and(fn () => app(DeletePart::class)->handle($part->id))->toThrow(AuthorizationException::class)
         ->and(fn () => app(SetPartActive::class)->handle($part->id, false))->toThrow(AuthorizationException::class);
+});
+
+it('takes an optional product code that belongs to one product only', function () {
+    $part = app(SavePart::class)->handle(partForm(['code' => ' ab-৮৯০ ']));
+    app(SavePart::class)->handle(partForm(['size' => '4 L', 'code' => '']));
+    app(SavePart::class)->handle(partForm(['size' => '5 L']));
+
+    expect($part->fresh()->code)->toBe('ab-890')->and(Part::query()->whereNull('code')->count())->toBe(0)
+        ->and(ActivityLog::query()->oldest('id')->first()->new_values)->toMatchArray(['code' => 'ab-890'])
+        ->and(Part::query()->search('AB-890')->sole()->id)->toBe($part->id)
+        ->and(Part::query()->search('AB-৮৯০')->sole()->id)->toBe($part->id);
+
+    Livewire::test(PartFormPage::class)->set('form', partForm(['size' => '20 L', 'code' => 'AB-890']))->call('save')->confirmNow()
+        ->assertHasErrors('form.code')->assertHasNoErrors('form.name');
+    Livewire::test(PartFormPage::class, ['part' => $part])->assertSet('form.code', 'ab-890')
+        ->set('form.code', 'X1')->call('save')->confirmNow()->assertHasNoErrors();
+    Livewire::test(PartPage::class, ['part' => $part->fresh()])->assertSee('X1');
+    expect(ActivityLog::latest('id')->first())->old_values->toBe(['code' => 'ab-890'])->new_values->toBe(['code' => 'X1']);
+});
+
+it('refuses a code that is too long or has a star, which stands for a quantity', function (string $code) {
+    Livewire::test(PartFormPage::class)->set('form', partForm(['code' => $code]))->call('save')->assertHasErrors('form.code');
+})->with([str_repeat('1', 41), '5*890']);
+
+it('gives a product its own code when none is typed', function () {
+    $part = app(SavePart::class)->handle(partForm());
+    $code = sprintf('M-%04d', $part->id);
+
+    expect($part->code)->toBe($code)->and(ActivityLog::latest('id')->first()->new_values)->toMatchArray(['code' => $code]);
+    Livewire::test(PartFormPage::class)->assertDontSee('form.code');
+    Livewire::test(PartFormPage::class, ['part' => $part])->assertSeeHtml('id="form.code"')->set('form.code', '')->call('save')->confirmNow()->assertHasNoErrors();
+    expect($part->fresh()->code)->toBe($code);
+    Livewire::test(PartPage::class, ['part' => $part->fresh()])->assertSee($code)->assertSeeHtml('<svg role="img" aria-label="'.$code.'"');
+    $this->get(route('parts.stock'))->assertSee($code);
+});
+
+it('takes another code when somebody typed the next one by hand', function () {
+    $typed = app(SavePart::class)->handle(partForm(['code' => 'X']));
+    app(SavePart::class)->handle(partForm(['size' => '4 L', 'code' => sprintf('m-%04d', $typed->id + 2)]));
+
+    expect(app(SavePart::class)->handle(partForm(['size' => '5 L']))->code)->toBe(sprintf('M-%04d-2', $typed->id + 2));
+});
+
+it('gives a code to every product that has none', function () {
+    $parts = Part::factory()->count(2)->create(['code' => null]);
+    $kept = Part::factory()->create(['code' => sprintf('M-%04d', $parts[1]->id)]);
+    (require database_path('migrations/2027_01_01_000100_give_every_part_a_code.php'))->up();
+
+    expect($parts[0]->fresh()->code)->toBe(sprintf('M-%04d', $parts[0]->id))->and($parts[1]->fresh()->code)->toBe(sprintf('M-%04d-2', $parts[1]->id))
+        ->and($kept->fresh()->code)->toBe($kept->code);
 });

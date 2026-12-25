@@ -119,6 +119,6 @@ class EditEntryPage extends Component
             'accounts' => MoneyAccount::query()
                 ->where(fn ($query) => $query->where('is_active', true)->orWhereKey(array_filter([$entry->money_account_id, $entry->to_money_account_id])))
                 ->orderBy('id')->pluck('name', 'id')->all(),
-        ])->title(__('money.correct_entry'));
+        ])->title(__('money.correct_entry'))->layoutData(['back' => route('money.entries')]);
     }
 }

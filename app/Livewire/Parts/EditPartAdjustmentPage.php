@@ -46,6 +46,6 @@ class EditPartAdjustmentPage extends Component
     {
         $adjustment = $this->document();
 
-        return view('livewire.parts.edit-part-adjustment-page', [...$this->onePartOptions(), 'adjustment' => $adjustment])->title($adjustment->entryTitle());
+        return view('livewire.parts.edit-part-adjustment-page', [...$this->onePartOptions(), 'adjustment' => $adjustment])->title($adjustment->entryTitle())->layoutData(['back' => route('parts.count')]);
     }
 }

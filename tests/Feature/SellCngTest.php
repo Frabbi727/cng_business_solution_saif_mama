@@ -34,7 +34,7 @@ beforeEach(function () {
     $this->cash = MoneyAccount::query()->orderBy('id')->firstOrFail();
     recordMoney('owner_in', '1000000', ['date' => '2026-12-01']);
     ShopSetting::current()->update(['interest_rate' => '10', 'interest_mode' => InterestMode::PerYear]);
-    $this->unit = buyCng([cngRow(['price' => '440000'])], ['paid_now' => '300000', 'extra_cost' => '10000'])->units->sole();
+    $this->unit = buyCng([cngRow(['price' => '440000', 'carrying' => '10000'])], ['paid_now' => '300000'])->units->sole();
 });
 
 afterEach(fn () => expect(app(AccountsChecker::class)->run())->toBe([]));
@@ -145,7 +145,7 @@ it('asks the owner before a sale below cost', function () {
     expect(fn () => sellCng($this->unit, ['sale_price' => '449999'], acceptBelowCost: false))->toThrow(BelowCostException::class);
 
     $page = Livewire::test(SellPage::class)->set('form', saleForm($this->unit, ['sale_price' => '440000']))->call('save');
-    expect($page->get('confirmMessage'))->toContain(__('cng.below_cost_by', ['amount' => '৳10,000']));
+    expect($page->get('confirmReview')['warnings'])->toBe([__('cng.below_cost_by', ['amount' => '৳10,000'])]);
     $page->confirmNow()->assertHasNoErrors()->assertRedirect(route('cng.contracts.show', Contract::sole()));
     expect(Contract::sole()->isBelowCost())->toBeTrue();
 });
@@ -179,7 +179,7 @@ it('asks when the phone of the new customer is already there', function () {
     $new = ['name' => 'Karim', 'phone' => '01811000002', 'nid' => '9999999999', 'address' => '', 'guarantor_name' => '', 'guarantor_phone' => ''];
     $page = Livewire::test(SellPage::class)->set('form', saleForm($this->unit, ['customer_id' => '', 'new_customer' => $new]))->call('save');
 
-    expect($page->get('confirmMessage'))->toContain('Rahim');
+    expect($page->get('confirmReview')['warnings'][0])->toContain('Rahim');
     $page->confirmNow()->assertHasNoErrors();
     expect(Contract::count())->toBe(1);
 });
@@ -234,7 +234,7 @@ it('finds contracts by number, customer and chassis', function (string $kind) {
 it('sells while the settings have no interest rate yet', function () {
     ShopSetting::current()->update(['interest_rate' => null]);
     $form = ['interest_rate' => '', 'sale_price' => '2000'];
-    $units = buyCng([cngRow(), cngRow(), cngRow()])->units;
+    $units = oldPurchase([cngRow(), cngRow(), cngRow()])->units;
 
     expect(sellCng($units[0], [...$form, 'down_payment' => '2000', 'interest_total' => ''])->interest_total)->toBe('0.00')
         ->and(sellCng($units[1], [...$form, 'down_payment' => '500', 'interest_total' => '100'])->interest_total)->toBe('100.00');

@@ -6,6 +6,7 @@ use App\Actions\Users\SetUserActive;
 use App\Enums\LogAction;
 use App\Enums\UserRole;
 use App\Livewire\Auth\Login;
+use App\Livewire\Settings\UserFormPage;
 use App\Livewire\Settings\UsersPage;
 use App\Models\ActivityLog;
 use App\Models\User;
@@ -27,10 +28,9 @@ function addSession(User $user, string $id): void
 }
 
 it('adds a salesman who can log in', function () {
-    Livewire::test(UsersPage::class)
+    Livewire::test(UserFormPage::class)
         ->set('form.name', 'Karim')->set('form.phone', '+880 1712-345678')->set('form.role', 'salesman')->set('form.password', 'karim-pass')
-        ->call('save')->assertHasNoErrors()->confirmNow()
-        ->assertSee('Karim')->assertSet('form.password', '');
+        ->call('save')->assertHasNoErrors()->confirmNow()->assertRedirect(route('settings.users'));
 
     $karim = User::firstWhere('phone', '01712345678');
     expect($karim->role)->toBe(UserRole::Salesman);
@@ -43,14 +43,14 @@ it('adds a salesman who can log in', function () {
 it('refuses a wrong or repeated mobile number and a short password', function (string $phone, string $password, string $field) {
     User::factory()->create(['phone' => '01712345678']);
 
-    Livewire::test(UsersPage::class)->set('form.name', 'Karim')->set('form.phone', $phone)->set('form.password', $password)
+    Livewire::test(UserFormPage::class)->set('form.name', 'Karim')->set('form.phone', $phone)->set('form.password', $password)
         ->call('save')->assertHasErrors("form.{$field}");
 })->with([['8801712345678', 'long-enough', 'phone'], ['12345', 'long-enough', 'phone'], ['01812345678', 'short', 'password']]);
 
 it('changes a user without touching the password, and logs old and new', function () {
     $karim = User::factory()->salesman()->create(['name' => 'Karim', 'password' => 'karim-pass']);
 
-    Livewire::test(UsersPage::class)->call('edit', $karim->id)->set('form.name', 'Karim Mia')->call('save')->assertHasNoErrors()->confirmNow();
+    Livewire::test(UserFormPage::class, ['user' => $karim])->set('form.name', 'Karim Mia')->call('save')->assertHasNoErrors()->confirmNow();
 
     expect($karim->fresh()->name)->toBe('Karim Mia')->and(Hash::check('karim-pass', $karim->fresh()->password))->toBeTrue()
         ->and(ActivityLog::sole())->old_values->toBe(['name' => 'Karim'])->new_values->toBe(['name' => 'Karim Mia']);
@@ -134,21 +134,21 @@ it('refuses a salesman', function () {
         ->and(fn () => app(ResetUserPassword::class)->handle($this->owner->id, 'long-enough'))->toThrow(AuthorizationException::class);
 });
 
-it('forgets the question when the owner opens another user', function (string $open) {
+it('forgets the question when the owner opens another user', function () {
     $first = User::factory()->create(['name' => 'Karim']);
     $second = User::factory()->create(['name' => 'Rahim']);
 
-    Livewire::test(UsersPage::class)->call('edit', $first->id)->set('form.name', 'Changed')->call('save')
-        ->call($open, $second->id)->assertSet('confirmMessage', null)
+    Livewire::test(UsersPage::class)->call('askToToggle', $first->id)
+        ->call('startReset', $second->id)->assertSet('confirmMessage', null)
         ->confirmNow()->assertNotDispatched('toast');
 
-    expect($first->fresh()->name)->toBe('Karim')->and($second->fresh()->name)->toBe('Rahim');
-})->with(['edit', 'startReset']);
+    expect($first->fresh()->is_active)->toBeTrue()->and($second->fresh()->is_active)->toBeTrue();
+});
 
 it('saves exactly the user details the question showed', function () {
     $karim = User::factory()->create(['name' => 'Karim', 'role' => 'salesman']);
 
-    Livewire::test(UsersPage::class)->call('edit', $karim->id)->set('form.name', 'Karim Mia')->call('save')
+    Livewire::test(UserFormPage::class, ['user' => $karim])->set('form.name', 'Karim Mia')->call('save')
         ->set('form.role', 'super_admin')->confirmNow();
 
     expect($karim->fresh())->name->toBe('Karim Mia')->role->toBe(UserRole::Salesman);

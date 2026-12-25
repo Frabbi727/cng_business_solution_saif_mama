@@ -22,7 +22,7 @@ it('ends the golden scenario with the right cash and profit', function () {
 
     recordMoney('owner_in', '1000000', ['date' => '2026-12-20']);
     expect($cash->balance())->toBe('1000000.00');
-    $unit = buyCng([cngRow(['price' => '440000'])], ['paid_now' => '300000', 'extra_cost' => '10000'])->units->sole();
+    $unit = buyCng([cngRow(['price' => '440000', 'carrying' => '10000'])], ['paid_now' => '300000'])->units->sole();
     expect($cash->balance())->toBe('690000.00')->and($unit->total_cost)->toBe('450000.00');
     $contract = sellCng($unit);
     expect($cash->balance())->toBe('890000.00')->and($contract->installments->first()->amount)->toBe('27500.00');

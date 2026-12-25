@@ -6,11 +6,8 @@
             <x-button variant="plain" :href="route('expenses.unpaid')">{{ __('menu.expenses_unpaid') }}</x-button>
         </x-card>
     @endunless
-    <x-card class="max-w-2xl">
-        <form wire:submit="save" class="flex flex-col gap-4">
-            <x-supplier-payment-fields :$form :$types :$suppliers :$accounts :$balance />
-            <div><x-button type="submit">{{ __('common.save') }}</x-button></div>
-        </form>
-    </x-card>
+    <x-form-page class="max-w-2xl!">
+        <x-supplier-payment-fields :$form :$types :$suppliers :$accounts :$balance />
+    </x-form-page>
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

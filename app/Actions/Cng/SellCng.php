@@ -56,7 +56,7 @@ class SellCng
 
     /**
      * @param  array<string, mixed>  $data  date, cng_unit_id, customer_id or new_customer, sale_price, discount_type, discount_value,
-     *                                      down_payment, lines, months, interest_rate, interest_total, first_due_date, note
+     *                                      down_payment, lines, months, interest_by (rate or taka), interest_rate, interest_total, first_due_date, note
      *
      * @throws BelowCostException when the owner has not agreed yet to sell below cost
      * @throws SamePhoneException when another customer has the phone of the new one
@@ -233,6 +233,14 @@ class SellCng
     }
 
     /**
+     * How a rate becomes taka. A contract keeps the way it was made with. Manual means that a rate cannot be used.
+     */
+    public function rateMode(?Contract $existing = null): InterestMode
+    {
+        return $existing !== null && $existing->interest_mode !== InterestMode::Manual ? $existing->interest_mode : ShopSetting::current()->interest_mode;
+    }
+
+    /**
      * The owner chooses the rate or types the interest. For a salesman it always follows the settings.
      *
      * @param  callable(string): string  $text
@@ -244,18 +252,23 @@ class SellCng
         $isOwner = Gate::allows('owner');
         $rate = ! $isOwner || $text('interest_rate') === '' ? $setting->interest_rate : Money::parseOrZero($text('interest_rate'));
         $rate = $rate !== null && Money::compare($rate, '100') <= 0 ? $rate : null;
-        $mode = $existing !== null && $existing->interest_mode !== InterestMode::Manual ? $existing->interest_mode : $setting->interest_mode;
+        $mode = $this->rateMode($existing);
+        $isTyped = match ($text('interest_by')) {
+            'rate' => false,
+            'taka' => true,
+            default => $text('interest_total') !== '',
+        };
 
         if (! $isKisti) {
             return [['interest_rate' => $rate ?? $setting->interest_rate ?? '0.00', 'interest_mode' => $mode, 'interest_total' => '0.00'], []];
         }
 
-        if ($isOwner && $text('interest_total') !== '') {
+        if ($isOwner && $isTyped) {
             $total = Money::parseOrZero($text('interest_total'));
 
             return [
                 ['interest_rate' => $rate ?? $setting->interest_rate ?? '0.00', 'interest_mode' => InterestMode::Manual, 'interest_total' => $total],
-                ['interest_total' => $total === null ? __('money.wrong_amount') : null],
+                ['interest_total' => $total !== null ? null : ($text('interest_total') === '' ? __('cng.interest_missing') : __('money.wrong_amount'))],
             ];
         }
 

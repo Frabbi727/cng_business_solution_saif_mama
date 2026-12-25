@@ -7,6 +7,7 @@ use App\Enums\AccountCode;
 use App\Enums\LogAction;
 use App\Exceptions\SamePhoneException;
 use App\Ledger\EntryLine;
+use App\Livewire\People\CustomerFormPage;
 use App\Livewire\People\CustomerPage;
 use App\Livewire\People\CustomersPage;
 use App\Models\Account;
@@ -34,7 +35,7 @@ it('keeps name, phone and NID in one clean form', function () {
 });
 
 it('refuses missing or wrong details', function (array $change, string $field) {
-    Livewire::test(CustomersPage::class)->set('form', customerForm($change))->call('save')->assertHasErrors("form.{$field}");
+    Livewire::test(CustomerFormPage::class)->set('form', customerForm($change))->call('save')->assertHasErrors("form.{$field}");
     expect(Customer::count())->toBe(0);
 })->with([
     'no name' => [['name' => ' '], 'name'],
@@ -56,7 +57,7 @@ it('accepts NIDs of 10, 13 and 17 digits', function (string $nid) {
 it('refuses an NID that is already there, and says whose it is', function () {
     app(SaveCustomer::class)->handle(customerForm());
 
-    Livewire::test(CustomersPage::class)->set('form', customerForm(['name' => 'Karim', 'phone' => '01711000002']))->call('save')
+    Livewire::test(CustomerFormPage::class)->set('form', customerForm(['name' => 'Karim', 'phone' => '01711000002']))->call('save')
         ->assertHasErrors('form.nid')->assertSee(__('people.nid_taken', ['name' => 'রহিম মিয়া']));
 });
 
@@ -66,7 +67,7 @@ it('asks about a phone that is already there, then saves', function () {
 
     expect(fn () => app(SaveCustomer::class)->handle($form))->toThrow(SamePhoneException::class);
 
-    Livewire::test(CustomersPage::class)->set('form', $form)->call('save')->assertSee(__('people.confirm_same_phone', ['names' => 'রহিম মিয়া']))->confirmNow();
+    Livewire::test(CustomerFormPage::class)->set('form', $form)->call('save')->assertSee(__('people.confirm_same_phone', ['names' => 'রহিম মিয়া']))->confirmNow();
     expect(Customer::where('phone', '01711000001')->count())->toBe(2);
 });
 
@@ -81,11 +82,11 @@ it('lets a salesman add a customer but not change one', function () {
     $customer = app(SaveCustomer::class)->handle(customerForm());
     $this->actingAs(User::factory()->create());
 
-    Livewire::test(CustomersPage::class)->set('form', customerForm(['name' => 'Karim', 'phone' => '01811000002', 'nid' => '9999999999']))->call('save')->confirmNow()->assertHasNoErrors();
+    Livewire::test(CustomerFormPage::class)->set('form', customerForm(['name' => 'Karim', 'phone' => '01811000002', 'nid' => '9999999999']))->call('save')->confirmNow()->assertHasNoErrors();
     expect(Customer::count())->toBe(2);
 
     $this->get(route('people.customers.show', $customer))->assertOk()->assertDontSee(__('settings.edit'));
-    Livewire::test(CustomerPage::class, ['customer' => $customer])->call('edit')->assertForbidden();
+    Livewire::test(CustomerFormPage::class, ['customer' => $customer])->assertForbidden();
     expect(fn () => app(SaveCustomer::class)->handle(customerForm(), $customer->id))->toThrow(AuthorizationException::class)
         ->and(fn () => app(DeletePerson::class)->handle($customer))->toThrow(AuthorizationException::class)
         ->and(fn () => app(SetPersonActive::class)->handle($customer, false))->toThrow(AuthorizationException::class);
@@ -94,8 +95,9 @@ it('lets a salesman add a customer but not change one', function () {
 it('changes a customer and logs what changed', function () {
     $customer = app(SaveCustomer::class)->handle(customerForm());
 
-    Livewire::test(CustomerPage::class, ['customer' => $customer])->call('edit')->assertSet('form.nid', '1234567890')
-        ->set('form.address', 'Savar')->call('save')->confirmNow()->assertHasNoErrors()->assertSee('Savar');
+    Livewire::test(CustomerFormPage::class, ['customer' => $customer])->assertSet('form.nid', '1234567890')
+        ->set('form.address', 'Savar')->call('save')->confirmNow()->assertHasNoErrors()->assertRedirect(route('people.customers.show', $customer));
+    $this->get(route('people.customers.show', $customer))->assertSee('Savar');
 
     expect(ActivityLog::latest('id')->first())->action->toBe(LogAction::Updated)->old_values->toBe(['address' => 'Mirpur'])->new_values->toBe(['address' => 'Savar']);
 });
@@ -127,3 +129,11 @@ it('keeps the party on the line, also when the entry is reversed', function () {
 it('never posts baki without a customer or dena without a supplier', function (AccountCode $code) {
     expect(fn () => EntryLine::debit(Account::fixed($code), '10'))->toThrow(InvalidArgumentException::class);
 })->with([AccountCode::CustomerBaki, AccountCode::SupplierDena]);
+
+it('shows the owner a customer who paid more than one instalment', function () {
+    $contract = goldenSale();
+    receiveKisti($contract, '1000');
+    $last = receiveKisti($contract, '500');
+
+    $this->get(route('people.customers.show', $contract->customer_id))->assertOk()->assertSee($last->receipt_no);
+});

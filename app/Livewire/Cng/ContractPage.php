@@ -8,13 +8,18 @@ use App\Actions\Cng\RescheduleContract;
 use App\Actions\Cng\ReturnCng;
 use App\Actions\Cng\SettleContract;
 use App\Actions\Cng\WaiveAmount;
-use App\Livewire\Concerns\HasPaymentLines;
-use App\Livewire\Concerns\SavesOnce;
+use App\Enums\ContractStatus;
+use App\Enums\KistiState;
+use App\Livewire\Concerns\CollectsMoney;
 use App\Models\Contract;
 use App\Models\ContractEvent;
 use App\Models\ContractReturn;
+use App\Models\CustomerPayment;
+use App\Models\Operation;
 use App\Services\ContractCalculator;
 use App\Services\DayCloseService;
+use App\Services\KistiHistory;
+use App\Support\KistiSchedule;
 use App\Support\Money;
 use App\Support\Typed;
 use Illuminate\Contracts\View\View;
@@ -25,7 +30,7 @@ use Livewire\Component;
 
 class ContractPage extends Component
 {
-    use HasPaymentLines, SavesOnce;
+    use CollectsMoney;
 
     /** @var array<string, class-string<ContractChange>> */
     private const CHANGES = [
@@ -43,6 +48,14 @@ class ContractPage extends Component
     #[Locked]
     public string $change = '';
 
+    /** The form that receives kisti is open. */
+    #[Locked]
+    public bool $isCollecting = false;
+
+    /** The collection just saved, to offer its receipt. */
+    #[Locked]
+    public ?int $savedId = null;
+
     /** @var array<string, mixed> */
     public array $form = [];
 
@@ -51,9 +64,36 @@ class ContractPage extends Component
         $this->contractId = $contract->id;
     }
 
-    protected function lineFields(): array
+    /**
+     * Open the form that receives everything up to and including this kisti.
+     */
+    public function collect(int $number): void
     {
-        return ['lines'];
+        Gate::authorize('sell');
+        $contract = Contract::query()->where('status', ContractStatus::Active)->findOrFail($this->contractId);
+        $rows = array_values(array_filter(app(ContractCalculator::class)->schedule($contract), fn (array $row): bool => $row['number'] <= $number && $row['state'] !== KistiState::Paid));
+        $this->stop();
+        $this->reset('savedId');
+
+        // Somebody else may just have collected it.
+        if ($rows !== []) {
+            $this->startRequest();
+            $this->isCollecting = true;
+            $this->form = ['date' => today()->toDateString(), 'amounts' => [$contract->id => KistiSchedule::leftOfFirst($rows, count($rows))], 'lines' => $this->firstLine(), 'note' => ''];
+        }
+    }
+
+    public function saveCollection(): void
+    {
+        Gate::authorize('sell');
+        abort_unless($this->isCollecting, 404);
+        $this->reviewCollection(Contract::query()->with('customer')->findOrFail($this->contractId)->customer);
+    }
+
+    protected function collected(Operation $operation): void
+    {
+        $this->stop();
+        $this->savedId = $operation->id;
     }
 
     public function start(string $change): void
@@ -73,7 +113,7 @@ class ContractPage extends Component
     {
         $this->cancelConfirmation();
         $this->resetErrorBag();
-        $this->reset('change', 'form');
+        $this->reset('change', 'form', 'isCollecting');
     }
 
     public function save(ContractCalculator $calculator): void
@@ -132,19 +172,25 @@ class ContractPage extends Component
         return null;
     }
 
-    public function render(ContractCalculator $calculator): View
+    public function render(ContractCalculator $calculator, KistiHistory $history): View
     {
         $isOwner = Gate::allows('owner');
-        $contract = Contract::query()->with(['customer', 'unit.brand', 'unit.cngModel', 'unit.color', 'installments', 'creator', 'canceller'])->findOrFail($this->contractId);
+        $contract = Contract::query()->with(['customer', 'unit.brand', 'unit.cngModel', 'unit.color', 'installments', 'paymentLines.moneyAccount', 'creator', 'canceller'])->findOrFail($this->contractId);
         $position = $calculator->positions(new Collection([$contract]))[$contract->id];
+
+        $events = $contract->events()->when(! $isOwner, fn ($events) => $events->reject(fn (ContractEvent $event): bool => $event->isCancelled()))->reverse()->values();
 
         return view('livewire.cng.contract-page', [
             'contract' => $contract,
             'position' => $position,
-            'events' => $contract->events()->when(! $isOwner, fn ($events) => $events->reject(fn (ContractEvent $event): bool => $event->isCancelled())),
+            'history' => $history->of(new Collection([$contract]))[$contract->id],
+            'totalValue' => Money::sum([$contract->netPrice(), $contract->interest_total, $position['charged']]),
+            'received' => Money::add($contract->down_payment, $position['paid']),
+            'events' => $events,
+            'payments' => Collection::make($events->whereInstanceOf(CustomerPayment::class)->values())->loadMissing('paymentLines.moneyAccount'),
             'profit' => $isOwner ? Money::sub($contract->netPrice(), $contract->unit_cost) : null,
-            'accounts' => $isOwner ? $this->moneyAccounts() : [],
+            'accounts' => $isOwner || $this->isCollecting ? $this->moneyAccounts() : [],
             'outcome' => $isOwner ? $this->outcome($contract, $position) : null,
-        ])->title($contract->contract_no);
+        ])->title($contract->contract_no)->layoutData(['heading' => __('menu.cng_contracts'), 'back' => route('cng.contracts')]);
     }
 }

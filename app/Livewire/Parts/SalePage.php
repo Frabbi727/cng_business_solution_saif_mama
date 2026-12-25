@@ -77,7 +77,7 @@ class SalePage extends Component
 
     public function render(PartSaleCalculator $calculator): View
     {
-        $sale = PartSale::query()->with(['customer', 'items.part.brand', 'items.part.unit', 'creator', 'canceller'])->findOrFail($this->saleId);
+        $sale = PartSale::query()->with(['customer', 'items.part.brand', 'items.part.unit', 'charges', 'creator', 'canceller'])->findOrFail($this->saleId);
         $sums = $calculator->sums([$sale->id])[$sale->id];
         $events = $sale->events();
         // Goods that came back into stock did not cost anything in the end.
@@ -90,6 +90,6 @@ class SalePage extends Component
             'events' => $events->when($cost === null, fn ($events) => $events->reject(fn (BakiEvent $event): bool => $event->isCancelled())),
             'cost' => $cost,
             'profit' => $cost === null ? null : Money::sub(Money::sub($sale->total, $sums['returned']), $cost),
-        ])->title($sale->sale_no);
+        ])->title($sale->sale_no)->layoutData(['heading' => __('menu.parts_sales'), 'back' => route('parts.sales')]);
     }
 }

@@ -3,6 +3,8 @@
 return [
     'save' => 'Save',
     'cancel' => 'Cancel',
+    'leave_form' => 'Cancel',
+    'actions' => 'Actions',
     'confirm' => 'Yes, do it',
     'confirm_title' => 'Please confirm',
     'welcome' => 'Welcome, :name',
@@ -18,4 +20,10 @@ return [
     'choose' => 'Choose',
     'print' => 'Print',
     'back' => 'Back',
+    'view' => 'View',
+    'entry' => 'Entry',
+    'by' => 'By',
+    'no_entries' => 'Nothing here yet.',
+    'save_add_another' => 'Save and add another',
+    'show_all' => 'Show all',
 ];

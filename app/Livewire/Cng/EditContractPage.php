@@ -48,6 +48,7 @@ class EditContractPage extends Component
             'down_payment' => $document->down_payment,
             'lines' => $this->typedLines($document->linesFor(PaymentPurpose::Payment)),
             'months' => (string) ($document->tenure_months ?: 12),
+            'interest_by' => $document->interest_mode === InterestMode::Manual ? 'taka' : 'rate',
             'interest_rate' => $document->interest_rate,
             // Interest that follows the rate is worked out again. Typed interest stays as typed.
             'interest_total' => $document->interest_mode === InterestMode::Manual ? $document->interest_total : '',
@@ -65,6 +66,6 @@ class EditContractPage extends Component
             'contract' => $contract,
             'accounts' => $this->moneyAccounts($contract->paymentLines->pluck('money_account_id')),
             'linked' => $contract->events()->reject(fn (ContractEvent $event): bool => $event->isCancelled())->map(fn (ContractEvent $event): string => $event->inWords())->all(),
-        ])->title($contract->entryTitle());
+        ])->title($contract->entryTitle())->layoutData(['back' => route('cng.contracts.show', $contract)]);
     }
 }

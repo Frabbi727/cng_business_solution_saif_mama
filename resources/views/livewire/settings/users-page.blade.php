@@ -1,49 +1,35 @@
-<div class="grid items-start gap-4 lg:grid-cols-[2fr_3fr]">
-    @if ($resettingId)
-        <x-card :title="__('settings.new_password_for', ['name' => $users->firstWhere('id', $resettingId)?->name])">
-            <form wire:submit="resetPassword" class="flex flex-col gap-4">
-                <x-field name="newPassword" type="password" :label="__('auth.password_label')" :hint="__('settings.password_hint')" autocomplete="new-password" />
-                <div class="flex gap-3">
-                    <x-button type="submit">{{ __('common.save') }}</x-button>
-                    <x-button variant="plain" wire:click="stop">{{ __('settings.stop_editing') }}</x-button>
-                </div>
-            </form>
-        </x-card>
-    @else
-        <x-card :title="$editingId ? __('settings.change_user') : __('settings.add_user')">
-            <form wire:submit="save" class="flex flex-col gap-4">
-                <x-field name="form.name" :label="__('settings.name')" maxlength="80" autocomplete="off" />
-                <x-field name="form.phone" type="tel" :label="__('auth.phone_label')" autocomplete="off" />
-                <x-field name="form.role" :label="__('settings.role')" :options="$roles" :hint="__('settings.role_hint')" />
-                @unless ($editingId)
-                    <x-field name="form.password" type="password" :label="__('auth.password_label')" :hint="__('settings.password_hint')" autocomplete="new-password" />
-                @endunless
-                <div class="flex gap-3">
-                    <x-button type="submit">{{ __('common.save') }}</x-button>
-                    @if ($editingId)
-                        <x-button variant="plain" wire:click="stop">{{ __('settings.stop_editing') }}</x-button>
-                    @endif
-                </div>
-            </form>
-        </x-card>
-    @endif
-    <x-card>
-        @error('user') <p role="alert" class="mb-3 rounded-lg bg-act-pay/10 px-4 py-3 font-medium text-act-pay">{{ $message }}</p> @enderror
-        <ul class="divide-y divide-line">
+<div class="flex flex-col gap-4">
+    @error('user') <p role="alert" class="rounded-lg bg-act-pay/10 px-4 py-3 font-medium text-act-pay">{{ $message }}</p> @enderror
+    <x-panel>
+        <x-slot:toolbar><x-button :href="route('settings.users.new')" class="max-sm:w-full sm:ml-auto"><x-icon name="plus" />{{ __('settings.add_user') }}</x-button></x-slot:toolbar>
+        <x-list-table>
+            <x-slot:head>
+                <th scope="col">{{ __('settings.name') }}</th>
+                <th scope="col" class="max-sm:hidden">{{ __('auth.phone_label') }}</th>
+                <th scope="col" class="max-sm:hidden">{{ __('settings.role') }}</th>
+                <th scope="col"><span class="sr-only">{{ __('common.actions') }}</span></th>
+            </x-slot:head>
             @foreach ($users as $user)
-                <li wire:key="user-{{ $user->id }}" class="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-                    <div class="min-w-40 flex-1">
-                        <p @class(['font-medium break-words', 'text-mute line-through' => ! $user->is_active])>{{ $user->name }}</p>
-                        <p class="text-sm text-mute">{{ $user->phone }} | {{ $user->role->label() }}@unless ($user->is_active) | {{ __('settings.off') }}@endunless</p>
-                    </div>
-                    <div class="flex flex-wrap gap-1">
-                        <x-button variant="plain" class="px-3 text-sm" wire:click="edit({{ $user->id }})" :aria-label="__('settings.edit').' '.$user->name">{{ __('settings.edit') }}</x-button>
-                        <x-button variant="plain" class="px-3 text-sm" wire:click="startReset({{ $user->id }})" :aria-label="__('settings.new_password_for', ['name' => $user->name])">{{ __('auth.password_label') }}</x-button>
-                        <x-button variant="plain" class="px-3 text-sm" wire:click="askToToggle({{ $user->id }})" :aria-label="($user->is_active ? __('settings.switch_off') : __('settings.switch_on')).' '.$user->name">{{ $user->is_active ? __('settings.switch_off') : __('settings.switch_on') }}</x-button>
-                    </div>
-                </li>
+                <tr wire:key="user-{{ $user->id }}">
+                    <td>
+                        <p class="font-medium break-words">{{ $user->name }}@unless ($user->is_active)<x-badge class="ml-2">{{ __('settings.off') }}</x-badge>@endunless</p>
+                        <p class="text-sm text-mute sm:hidden">{{ $user->phone }}, {{ $user->role->label() }}</p>
+                    </td>
+                    <td class="whitespace-nowrap tabular-nums max-sm:hidden">{{ $user->phone }}</td>
+                    <td class="text-mute max-sm:hidden">{{ $user->role->label() }}</td>
+                    <td class="w-px py-1!"><div class="flex justify-end">
+                        <x-icon-button icon="edit" :href="route('settings.users.edit', $user)" :label="__('settings.edit').' '.$user->name" />
+                        <x-icon-button icon="key" wire:click="startReset({{ $user->id }})" :label="__('settings.new_password_for', ['name' => $user->name])" />
+                        <x-icon-button icon="power" wire:click="askToToggle({{ $user->id }})" :label="($user->is_active ? __('settings.switch_off') : __('settings.switch_on')).' '.$user->name" />
+                    </div></td>
+                </tr>
             @endforeach
-        </ul>
-    </x-card>
+        </x-list-table>
+    </x-panel>
+    @if ($resettingId)
+        <x-form-dialog :title="__('settings.new_password_for', ['name' => $users->firstWhere('id', $resettingId)?->name])" submit="resetPassword">
+            <x-field name="newPassword" type="password" :label="__('auth.password_label')" :hint="__('settings.password_hint')" autocomplete="new-password" />
+        </x-form-dialog>
+    @endif
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

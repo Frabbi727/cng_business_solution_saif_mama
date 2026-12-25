@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Brand;
+use App\Models\ChargeType;
 use App\Models\CngColor;
 use App\Models\CngModel;
 use App\Models\CngUnit;
@@ -17,6 +18,7 @@ use App\Models\DayClose;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\ExpensePayment;
+use App\Models\HeldCart;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
@@ -32,6 +34,7 @@ use App\Models\Staff;
 use App\Models\StaffAdvance;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Models\SupplierReturn;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\OperationRunner;
@@ -70,6 +73,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'brand' => Brand::class,
             'cng_color' => CngColor::class,
+            'charge_type' => ChargeType::class,
             'cng_model' => CngModel::class,
             'expense_category' => ExpenseCategory::class,
             'customer' => Customer::class,
@@ -82,6 +86,7 @@ class AppServiceProvider extends ServiceProvider
             'contract_reschedule' => ContractReschedule::class,
             'contract_return' => ContractReturn::class,
             'supplier_payment' => SupplierPayment::class,
+            'supplier_return' => SupplierReturn::class,
             'cng_unit_cost' => CngUnitCost::class,
             'day_close' => DayClose::class,
             'money_account' => MoneyAccount::class,
@@ -96,6 +101,7 @@ class AppServiceProvider extends ServiceProvider
             'part_adjustment' => PartAdjustment::class,
             'part_sale' => PartSale::class,
             'part_sale_waiver' => PartSaleWaiver::class,
+            'held_cart' => HeldCart::class,
             'part_category' => PartCategory::class,
             'unit' => Unit::class,
             'shop_setting' => ShopSetting::class,

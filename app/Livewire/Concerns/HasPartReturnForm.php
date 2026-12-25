@@ -3,9 +3,11 @@
 namespace App\Livewire\Concerns;
 
 use App\Actions\Parts\ReturnParts;
+use App\Models\ActivityLog;
 use App\Models\Part;
 use App\Models\PartReturn;
 use App\Models\PartSale;
+use App\Services\ProductHistory;
 use App\Support\Money;
 use App\Support\Quantity;
 use App\Support\Typed;
@@ -66,6 +68,11 @@ trait HasPartReturnForm
         return [
             ...$this->partOptions(),
             'sale' => $sale,
+            'earlierPrices' => $sale !== null ? [] : Part::query()->findMany($this->pickedIds())->mapWithKeys(fn (Part $part): array => [
+                $part->id => app(ProductHistory::class)->earlierPrices($part)->map(fn (ActivityLog $log): string => __('parts.price_until', [
+                    'amount' => Money::format($log->old_values['sale_price']), 'date' => $log->created_at->format('d/m/Y'),
+                ]))->join(', '),
+            ])->all(),
             'value' => $value,
             'refund' => app(ReturnParts::class)->outcome($sale, $value, $this->existingReturn())['refund'],
             'returned' => $sale === null ? [] : app(ReturnParts::class)->returnedQty($sale, $this->existingReturn()),

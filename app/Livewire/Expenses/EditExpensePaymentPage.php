@@ -49,6 +49,6 @@ class EditExpensePaymentPage extends Component
 
         return view('livewire.expenses.edit-expense-payment-page', [
             'payment' => $payment, 'accounts' => $this->moneyAccounts($payment->paymentLines->pluck('money_account_id')),
-        ])->title($payment->entryTitle());
+        ])->title($payment->entryTitle())->layoutData(['back' => route('expenses.edit', $payment->expense)]);
     }
 }

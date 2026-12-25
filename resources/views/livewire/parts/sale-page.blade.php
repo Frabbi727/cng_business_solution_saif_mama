@@ -1,80 +1,101 @@
-<div class="flex max-w-4xl flex-col gap-4">
+@use('App\Support\Money')
+@use('App\Support\Quantity')
+@php($paid = $sale->linesInWords(App\Enums\PaymentPurpose::Payment))
+<div class="flex flex-col gap-4">
     <x-item-error />
-    <x-card class="flex flex-col gap-4">
-        <div class="flex flex-wrap items-start justify-between gap-4">
-            <div class="min-w-0">
-                <h2 class="text-2xl font-semibold">{{ $sale->sale_no }}</h2>
-                @if ($sale->customer)
-                    <p class="break-words"><a href="{{ route('people.customers.show', $sale->customer) }}" class="font-medium text-brand-dark underline">{{ $sale->customer->name }}</a>, <a href="tel:{{ $sale->customer->phone }}" class="text-brand-dark underline">{{ $sale->customer->phone }}</a></p>
-                @else
-                    <p>{{ __('parts.walk_in') }}</p>
-                @endif
-                <p class="text-sm text-mute">{{ $sale->date->format('d/m/Y') }}, {{ __('money.written_by', ['name' => $sale->creator->name, 'time' => $sale->created_at->format('d/m/Y H:i')]) }}</p>
-            </div>
-            <p class="rounded-xl bg-brand-dark px-5 py-3 text-white">{{ __('people.baki') }}<span class="block text-3xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($sums['due']) }}</span></p>
-        </div>
-        @if ($sale->isCancelled())
-            <div class="rounded-lg bg-act-pay/10 px-4 py-3">
-                <p class="font-semibold text-act-pay">{{ __('money.already_deleted') }}</p>
-                @can('owner')<p>{{ __('money.deleted_by', ['name' => $sale->canceller->name, 'time' => $sale->cancelled_at->format('d/m/Y H:i')]) }} {{ __('filters.reason') }}: {{ $sale->cancel_reason }}</p>@endcan
-            </div>
-        @endif
-        <ul class="divide-y divide-line border-y border-line">
-            @foreach ($sale->items as $item)
-                <li wire:key="item-{{ $item->id }}" class="flex items-start justify-between gap-4 py-3">
-                    <div class="min-w-0">
-                        <a href="{{ route('parts.stock.show', $item->part) }}" class="font-medium break-words text-brand-dark underline">{{ $item->part->fullName() }}</a>
-                        <p class="text-sm text-mute tabular-nums">{{ App\Support\Quantity::format($item->qty) }} {{ $item->part->unit->name }} × {{ App\Support\Money::format($item->unit_price) }}
-                            @unless (App\Support\Money::isZero($item->discount_amount)), {{ __('cng.discount') }} {{ App\Support\Money::format($item->discount_amount) }}@endunless</p>
-                    </div>
-                    <p class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format(App\Support\Money::add($item->line_total, $item->bill_discount_share)) }}</p>
-                </li>
+    <x-record name="sale" :title="$sale->sale_no" :state="$sale->isCancelled() ? __('parts.deleted') : (Money::isZero($sums['due']) ? __('expenses.pay_all') : __('people.baki'))" :tone="$sale->isCancelled() ? 'bad' : (Money::isZero($sums['due']) ? 'good' : 'warn')" :tabs="array_filter([
+        'items' => [__('parts.products'), $sale->items->count()],
+        'events' => $events->isEmpty() ? null : [__('cng.after_sale'), $events->count()],
+        'changes' => Gate::allows('owner') ? __('filters.history') : null,
+    ])">
+        <x-slot:about>
+            @if ($sale->customer)
+                <x-about-line icon="person" :href="route('people.customers.show', $sale->customer)">{{ $sale->customer->name }}</x-about-line>
+                <x-about-line icon="phone" :href="'tel:'.$sale->customer->phone">{{ $sale->customer->phone }}</x-about-line>
+            @else
+                <x-about-line icon="person">{{ __('parts.walk_in') }}</x-about-line>
+            @endif
+            <x-about-line icon="calendar">{{ $sale->date->format('d/m/Y') }}</x-about-line>
+        </x-slot:about>
+        @unless ($sale->isCancelled())
+            <x-slot:actions>
+                @unless (Money::isZero($sums['due']))<x-button :href="route('money.receive', ['customer' => $sale->customer_id])"><x-icon name="money" />{{ __('menu.money_receive') }}</x-button>@endunless
+                <x-button :variant="Money::isZero($sums['due']) ? 'primary' : 'plain'" :href="route('parts.sell')"><x-icon name="plus" />{{ __('parts.new_sale') }}</x-button>
+                <x-button variant="plain" :href="route('print.part-sales', $sale)"><x-icon name="print" />{{ __('common.print') }}</x-button>
+                @can('owner')
+                    <x-more-menu>
+                        @unless (Money::isZero($sums['due']))<x-menu-item icon="minus" wire:click="startMaf">{{ __('enums.adjustment_type.waiver') }}</x-menu-item>@endunless
+                        <x-menu-item icon="undo" :href="route('parts.returns.new', ['sale' => $sale->id])">{{ __('menu.parts_returns') }}</x-menu-item>
+                        <x-menu-item icon="edit" :href="route('parts.sales.edit', $sale)">{{ __('cng.correct_sale') }}</x-menu-item>
+                    </x-more-menu>
+                @endcan
+            </x-slot:actions>
+        @endunless
+        <x-slot:notice>
+            @if ($sale->isCancelled())
+                <div class="mb-2 rounded-lg bg-act-pay/10 px-4 py-3">
+                    <p class="font-semibold text-act-pay">{{ __('money.already_deleted') }}</p>
+                    @can('owner')<p>{{ __('money.deleted_by', ['name' => $sale->canceller->name, 'time' => $sale->cancelled_at->format('d/m/Y H:i')]) }} {{ __('filters.reason') }}: {{ $sale->cancel_reason }}</p>@endcan
+                </div>
+            @endif
+            <p class="text-sm break-words text-mute">{{ __('money.written_by', ['name' => $sale->creator->name, 'time' => $sale->created_at->format('d/m/Y H:i')]) }}
+                @if ($paid)<span class="block text-ink">{{ __('parts.paid_at_sale') }}: {{ $paid }}</span>@endif
+                @if ($sale->note)<span class="block text-ink">{{ __('money.note') }}: {{ $sale->note }}</span>@endif</p>
+        </x-slot:notice>
+        <x-slot:figures>
+            <x-figure :label="__('parts.total')" :value="Money::format($sale->total)" />
+            <x-figure :label="__('parts.received')" :value="Money::format($sums['paid'])" />
+            @foreach ([[__('enums.adjustment_type.waiver'), $sums['waived']], [__('parts.returned'), $sums['returned']], [__('parts.given_back'), $sums['refunded']]] as [$label, $amount])
+                @unless (Money::isZero($amount))<x-figure :$label :value="Money::format($amount)" />@endunless
             @endforeach
-        </ul>
-        <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            @unless (App\Support\Money::isZero($sale->discount_amount))<x-amount :label="__('parts.bill_discount')" :value="$sale->discount_amount" />@endunless
-            <x-amount :label="__('parts.total')" :value="$sale->total" />
-            <x-amount :label="__('parts.received')" :value="$sums['paid']" />
-            @unless (App\Support\Money::isZero($sums['waived']))<x-amount :label="__('enums.adjustment_type.waiver')" :value="$sums['waived']" />@endunless
-            @unless (App\Support\Money::isZero($sums['returned']))<x-amount :label="__('parts.returned')" :value="$sums['returned']" />@endunless
-            @unless (App\Support\Money::isZero($sums['refunded']))<x-amount :label="__('parts.given_back')" :value="$sums['refunded']" />@endunless
-        </dl>
-        @if ($sale->note)<p class="break-words text-mute">{{ __('money.note') }}: {{ $sale->note }}</p>@endif
-    </x-card>
-    @if ($cost !== null && ! $sale->isCancelled())
-        <x-card :title="__('cng.only_owner_sees')">
-            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <x-amount :label="__('parts.cost')" :value="$cost" />
-                <x-amount :label="__('parts.profit')" :value="$profit" @class(['text-act-pay' => str_starts_with($profit, '-')]) />
-            </dl>
-        </x-card>
-    @endif
-    @unless ($sale->isCancelled())
-        <div class="flex flex-wrap gap-3">
-            <x-button variant="plain" :href="route('print.part-sales', $sale)">{{ __('common.print') }}</x-button>
-            @unless (App\Support\Money::isZero($sums['due']))
-                <x-button :href="route('money.receive', ['customer' => $sale->customer_id])">{{ __('menu.money_receive') }}</x-button>
-                @can('owner')<x-button variant="plain" wire:click="startMaf">{{ __('enums.adjustment_type.waiver') }}</x-button>@endcan
-            @endunless
-            @can('owner')
-                <x-button variant="plain" :href="route('parts.returns', ['sale' => $sale->id])">{{ __('menu.parts_returns') }}</x-button>
-                <x-button variant="plain" :href="route('parts.sales.edit', $sale)">{{ __('cng.correct_sale') }}</x-button>
-            @endcan
-        </div>
-    @endunless
-    @can('owner')
-        @if ($isForgiving)
-            <x-card :title="__('enums.adjustment_type.waiver')">
-                <form wire:submit="save" class="flex flex-col gap-4">
-                    <x-contract-change-fields change="waive" :$form :accounts="[]" />
-                    <x-field name="form.reason" :label="__('money.reason')" maxlength="300" />
-                    <div class="flex flex-wrap gap-3"><x-button type="submit">{{ __('common.save') }}</x-button><x-button variant="plain" wire:click="stop">{{ __('common.cancel') }}</x-button></div>
-                </form>
-            </x-card>
-        @endif
-    @endcan
-    @if ($events->isNotEmpty())
-        <x-card :title="__('cng.after_sale')"><x-contract-events :$events /></x-card>
-    @endif
+            <x-figure :label="__('people.baki')" :value="Money::format($sums['due'])" :tone="Money::isZero($sums['due']) ? '' : 'bad'" />
+            @if ($cost !== null && ! $sale->isCancelled())
+                <x-figure :label="__('parts.cost')" :value="Money::format($cost)" :title="__('cng.only_owner_sees')" />
+                <x-figure :label="__('parts.profit')" :value="Money::format($profit)" :tone="str_starts_with($profit, '-') ? 'bad' : 'good'" :title="__('cng.only_owner_sees')" />
+            @endif
+        </x-slot:figures>
+        @can('owner')
+            @if ($isForgiving)
+                <x-card :title="__('enums.adjustment_type.waiver')">
+                    <form wire:submit="save" class="flex flex-col gap-4">
+                        <x-contract-change-fields change="waive" :$form :accounts="[]" />
+                        <x-field name="form.reason" :label="__('money.reason')" maxlength="300" />
+                        <div class="flex flex-wrap gap-3"><x-button type="submit">{{ __('common.save') }}</x-button><x-button variant="plain" wire:click="stop">{{ __('common.cancel') }}</x-button></div>
+                    </form>
+                </x-card>
+            @endif
+        @endcan
+        <x-tab-panel name="items" first>
+            <x-panel>
+                <x-list-table>
+                    <x-slot:head>
+                        <th scope="col">{{ __('settings.name') }}</th>
+                        <th scope="col" class="text-right max-sm:hidden">{{ __('parts.quantity') }}</th>
+                        <th scope="col" class="text-right max-sm:hidden">{{ __('parts.unit_price') }}</th>
+                        <th scope="col" class="text-right max-md:hidden">{{ __('cng.discount') }}</th>
+                        <th scope="col" class="text-right">{{ __('parts.total') }}</th>
+                    </x-slot:head>
+                    @foreach ($sale->items as $item)
+                        <tr wire:key="item-{{ $item->id }}">
+                            <td>
+                                <a href="{{ route('parts.stock.show', $item->part) }}" class="font-medium break-words text-brand-dark hover:underline">{{ $item->part->fullName() }}</a>
+                                <p class="text-sm text-mute tabular-nums sm:hidden">{{ Quantity::format($item->qty) }} {{ $item->part->unit->name }} × {{ Money::format($item->unit_price) }}</p>
+                            </td>
+                            <td class="text-right whitespace-nowrap tabular-nums max-sm:hidden">{{ Quantity::format($item->qty) }} <span class="text-mute">{{ $item->part->unit->name }}</span></td>
+                            <td class="text-right whitespace-nowrap tabular-nums max-sm:hidden">{{ Money::format($item->unit_price) }}</td>
+                            <td class="text-right whitespace-nowrap text-mute tabular-nums max-md:hidden">@unless (Money::isZero($item->discount_amount)){{ Money::format($item->discount_amount) }}@endunless</td>
+                            <td class="text-right font-semibold whitespace-nowrap tabular-nums">{{ Money::format(Money::add($item->line_total, $item->bill_discount_share)) }}</td>
+                        </tr>
+                    @endforeach
+                    @foreach ([...(Money::isZero($sale->discount_amount) ? [] : [[__('parts.bill_discount'), '−'.Money::format($sale->discount_amount)]]), ...$sale->charges->map(fn ($charge) => [$charge->type->name, Money::format($charge->amount)])] as [$label, $amount])
+                        <tr><td class="text-mute">{{ $label }}</td><td class="max-sm:hidden"></td><td class="max-sm:hidden"></td><td class="max-md:hidden"></td><td class="text-right whitespace-nowrap tabular-nums">{{ $amount }}</td></tr>
+                    @endforeach
+                    <x-slot:foot><th scope="row">{{ __('parts.total') }}</th><td class="max-sm:hidden"></td><td class="max-sm:hidden"></td><td class="max-md:hidden"></td><td class="text-right whitespace-nowrap tabular-nums">{{ Money::format($sale->total) }}</td></x-slot:foot>
+                </x-list-table>
+            </x-panel>
+        </x-tab-panel>
+        @if ($events->isNotEmpty())<x-tab-panel name="events"><x-panel><x-contract-events :$events /></x-panel></x-tab-panel>@endif
+        @can('owner')<x-tab-panel name="changes"><x-entry-history :entry="$sale" /></x-tab-panel>@endcan
+    </x-record>
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

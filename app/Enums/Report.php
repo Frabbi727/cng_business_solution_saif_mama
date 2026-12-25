@@ -17,6 +17,8 @@ enum Report: string
     case PartsStock = 'parts-stock';
     case Expenses = 'expenses';
     case CngProfit = 'cng-profit';
+    case KistiCollection = 'kisti-collection';
+    case KistiContracts = 'kisti-contracts';
     case TrialBalance = 'trial-balance';
     case BalanceSheet = 'balance-sheet';
     case Journal = 'journal';
@@ -52,6 +54,6 @@ enum Report: string
      */
     public function isUpToLastDay(): bool
     {
-        return in_array($this, [self::TrialBalance, self::BalanceSheet], true);
+        return $this === self::BalanceSheet;
     }
 }

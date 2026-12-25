@@ -3,6 +3,8 @@
 namespace App\Actions\Settings;
 
 use App\Enums\LogAction;
+use App\Enums\ProductKind;
+use App\Models\Part;
 use App\Models\ShopSetting;
 use App\Services\ActivityLogger;
 use App\Services\LogoProcessor;
@@ -11,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Throwable;
 
 class UpdateShopSettings
@@ -37,6 +40,10 @@ class UpdateShopSettings
                 $before = $settings->attributesToArray();
                 $settings->fill($data);
                 $changed = array_keys($settings->getDirty());
+
+                if (in_array('sells_spare_parts', $changed, true) && ! $settings->sells_spare_parts && Part::query()->ofKind(ProductKind::Spare)->where('qty_on_hand', '>', 0)->exists()) {
+                    throw ValidationException::withMessages(['sells_spare_parts' => __('settings.spare_parts_in_stock')]);
+                }
 
                 if ($changed === []) {
                     return null;

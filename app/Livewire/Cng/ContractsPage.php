@@ -45,6 +45,7 @@ class ContractsPage extends Component
             'contracts' => $page,
             'sums' => $calculator->sums($page->modelKeys()),
             'total' => $total,
+            'overview' => Gate::allows('owner') ? $calculator->overview() : null,
             'statuses' => ['all' => __('filters.all'), 'overdue' => __('home.kisti_to_collect')] + collect(ContractStatus::cases())->mapWithKeys(fn (ContractStatus $status): array => [$status->value => $status->label()])->all(),
         ])->title(__('menu.cng_contracts'));
     }

@@ -1,39 +1,59 @@
 <div class="flex flex-col gap-4">
     @unless ($report->isAboutNow())<x-filter-bar :$preset :error="$dateError" />@endunless
     @if ($table)
-        <x-card>
-            <div class="mb-3 flex flex-wrap items-end justify-between gap-4">
-                <dl class="flex flex-wrap gap-x-8 gap-y-3">
-                    @foreach ($table->totals as $column => $total)
-                        <x-amount :label="$table->columns[$column]['label']" :value="$total" class="text-xl" />
-                    @endforeach
-                </dl>
+        @php([$name, $texts, $group] = [$table->rowName(), $table->textColumns(), $table->groupedBy()])
+        @php($shown = array_filter(array_keys($table->columns), fn (string $column): bool => in_array($column, ['code', $name, ...$texts], true) || $table->isNumber($column)))
+        <x-panel :$rows>
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+                <p class="min-w-0 flex-1 basis-64 text-sm text-mute">{{ $table->hint }}</p>
                 <x-report-links :$report :$from :$to />
             </div>
-            @if ($table->hint)<p class="mb-3 text-sm text-mute">{{ $table->hint }}</p>@endif
             @if ($rows->isEmpty())
-                <x-empty>{{ __('filters.no_rows') }}</x-empty>
+                <x-empty icon="reports">{{ __('filters.no_rows') }}</x-empty>
             @else
-                <ul class="divide-y divide-line">
+                <x-list-table>
+                    <x-slot:head>
+                        @foreach ($shown as $column)
+                            <th scope="col" @class(['text-right' => $table->isNumber($column), 'max-lg:hidden' => in_array($column, $texts, true), 'max-sm:hidden' => $column === 'average'])>{{ $table->columns[$column]['label'] }}</th>
+                        @endforeach
+                    </x-slot:head>
+                    @php($above = null)
                     @foreach ($rows as $row)
-                        @php($name = array_key_first($table->columns))
-                        <li wire:key="row-{{ $rows->firstItem() + $loop->index }}" class="flex flex-col gap-2 py-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
-                            <div class="min-w-0">
-                                @if ($row['url'] ?? null)<a href="{{ $row['url'] }}" class="font-medium break-words text-brand-dark underline">{{ $row[$name] }}</a>@else<p class="font-medium break-words">{{ $row[$name] }}</p>@endif
-                                <p class="text-sm break-words text-mute">{{ $table->details($row) }}</p>
-                            </div>
-                            <dl class="flex flex-wrap gap-x-6 gap-y-1 lg:justify-end lg:text-right">
-                                @foreach ($table->columns as $column => $about)
-                                    @if ($table->isNumber($column) && ($row[$column] ?? null) !== null)
-                                        <div><dt class="text-sm text-mute">{{ $about['label'] }}</dt><dd class="font-semibold whitespace-nowrap tabular-nums">{{ $table->show($column, $row[$column]) }}</dd></div>
-                                    @endif
+                        @php($details = $table->details($row))
+                        @php($repeats = isset($row['entry'], $above['entry']) && $row['entry'] === $above['entry'])
+                        @if ($group && $row[$group] !== ($above[$group] ?? null))
+                            <tr data-group wire:key="group-{{ $row[$group] }}" class="bg-page font-semibold">
+                                @foreach ($shown as $column)
+                                    <td @class(['text-right whitespace-nowrap tabular-nums' => $table->isNumber($column), 'max-lg:hidden' => in_array($column, $texts, true), 'max-sm:hidden' => $column === 'average'])>{{ $column === $name ? $row[$group] : ($table->isNumber($column) ? $table->show($column, $table->groupTotal($row[$group], $column)) : '') }}</td>
                                 @endforeach
-                            </dl>
-                        </li>
+                            </tr>
+                        @endif
+                        <tr wire:key="row-{{ $rows->firstItem() + $loop->index }}" @if ($repeats) data-repeats @endif>
+                            @foreach ($shown as $column)
+                                @if ($column === $name)
+                                    <td class="sm:min-w-36">
+                                        @if ($row['url'] ?? null)<a href="{{ $row['url'] }}" class="font-medium break-words text-brand-dark hover:underline">{{ $row[$name] }}</a>@else<span class="font-medium break-words">{{ $row[$name] }}</span>@endif
+                                        @if ($row['low'] ?? null)<x-badge tone="bad" class="ml-2">{{ $row['low'] }}</x-badge>@endif
+                                        @if ($details !== '')<p @class(['text-sm break-words text-mute', 'lg:hidden' => $texts !== []])>{{ $details }}</p>@endif
+                                    </td>
+                                @elseif ($table->isNumber($column))
+                                    <td @class(['text-right whitespace-nowrap tabular-nums', 'max-sm:hidden' => $column === 'average'])>{{ $table->show($column, $row[$column] ?? null) }}@if ($table->columns[$column]['type'] === 'quantity' && ($row['unit'] ?? null)) <span class="text-mute">{{ $row['unit'] }}</span>@endif</td>
+                                @else
+                                    <td @class(['text-mute tabular-nums', 'max-lg:hidden' => in_array($column, $texts, true), 'max-sm:hidden' => $column === 'average'])>{{ $repeats ? '' : $table->show($column, $row[$column] ?? null) }}</td>
+                                @endif
+                            @endforeach
+                        </tr>
+                        @php($above = $row)
                     @endforeach
-                </ul>
+                    @if ($table->totals)
+                        <x-slot:foot>
+                            @foreach ($shown as $column)
+                                @if ($column === $name)<th scope="row">{{ __('parts.total') }}</th>@else<td @class(['text-right whitespace-nowrap tabular-nums' => $table->isNumber($column), 'max-lg:hidden' => in_array($column, $texts, true), 'max-sm:hidden' => $column === 'average'])>{{ $table->isNumber($column) ? $table->show($column, $table->totals[$column] ?? null) : '' }}</td>@endif
+                            @endforeach
+                        </x-slot:foot>
+                    @endif
+                </x-list-table>
             @endif
-            {{ $rows->links('components.pagination') }}
-        </x-card>
+        </x-panel>
     @endif
 </div>

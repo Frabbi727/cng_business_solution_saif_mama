@@ -1,10 +1,20 @@
 <div>
-    <x-item-error class="mb-4 max-w-4xl" />
-    <x-card class="max-w-4xl">
-        <form wire:submit="save" class="flex flex-col gap-4">
-            <x-parts-purchase-fields :$form :$suppliers :$picked :$found :search="$partSearch" :$accounts :$totals />
-            <div><x-button type="submit">{{ __('common.save') }}</x-button></div>
-        </form>
-    </x-card>
+    @if ($part)
+        <x-form-page class="max-w-6xl!" :button="__('parts.review_purchase')">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <h2 class="min-w-0 text-2xl font-bold break-words">{{ $part->fullName() }}</h2>
+                <x-button variant="plain" wire:click="removeItem(0)"><x-icon name="search" class="size-4.5" />{{ __('parts.change_product') }}</x-button>
+            </div>
+            @error('form.items') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
+            <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div class="flex min-w-0 flex-col gap-5"><x-part-buy-form :$part :$form :$suppliers :$accounts :$totals :$earlier :$about /></div>
+                <div class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-18"><x-part-buy-result :$part :$about /></div>
+            </div>
+            <x-field name="form.note" :label="__('money.note')" maxlength="300" />
+        </x-form-page>
+    @else
+        <x-parts-to-buy :$parts :$counts :$shown :$last :$categories />
+    @endif
+    <x-review-dialog :review="$confirmReview" :token="$confirmToken" />
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

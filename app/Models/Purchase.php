@@ -97,6 +97,12 @@ class Purchase extends Model implements Document
     {
         $this->load(['supplier', 'units' => fn ($query) => $query->where('status', '<>', UnitStatus::Cancelled)->orderBy('id'), 'units.brand', 'units.cngModel', 'units.color', 'items.part.brand', 'items.part.unit']);
 
+        $unitSum = function (string $column): ?string {
+            $sum = Money::sum($this->units->pluck($column)->all());
+
+            return Money::isZero($sum) ? null : $sum;
+        };
+
         return array_filter([
             'date' => $this->date->toDateString(),
             'supplier' => $this->supplier->name,
@@ -104,7 +110,9 @@ class Purchase extends Model implements Document
             'units' => $this->units->map(fn (CngUnit $unit): string => $unit->describe())->join('; ') ?: null,
             'items' => $this->items->map(fn (PurchaseItem $item): string => $item->describe())->join('; ') ?: null,
             'goods_total' => $this->goods_total,
-            'extra_cost' => Money::isZero($this->extra_cost) ? null : $this->extra_cost,
+            'carrying_cost' => $unitSum('carrying_cost'),
+            'decoration_cost' => $unitSum('decoration_cost'),
+            'extra_cost' => $this->division === Division::Cng || Money::isZero($this->extra_cost) ? null : $this->extra_cost,
             'extra_paid_from' => $this->linesInWords(PaymentPurpose::ExtraCost),
             'paid_from' => $this->linesInWords(PaymentPurpose::Payment),
             'note' => $this->note,

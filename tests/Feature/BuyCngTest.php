@@ -1,6 +1,5 @@
 <?php
 
-use App\Actions\Cng\AddUnitCost;
 use App\Actions\Cng\BuyCng;
 use App\Actions\Cng\CorrectPurchase;
 use App\Actions\Cng\CorrectUnitCost;
@@ -11,7 +10,7 @@ use App\Livewire\Cng\BuyPage;
 use App\Livewire\Cng\EditPurchasePage;
 use App\Livewire\Cng\EditUnitCostPage;
 use App\Livewire\Cng\StockPage;
-use App\Livewire\Cng\UnitPage;
+use App\Livewire\Cng\UnitCostPage;
 use App\Models\ActivityLog;
 use App\Models\Brand;
 use App\Models\CngUnit;
@@ -42,7 +41,7 @@ function unitCosts(Purchase $purchase): array
 }
 
 it('buys a CNG part paid, with transport (golden step 2)', function () {
-    $purchase = buyCng([cngRow(['price' => '4,40,000'])], ['paid_now' => '3,00,000', 'extra_cost' => '10000']);
+    $purchase = buyCng([cngRow(['price' => '4,40,000', 'carrying' => '10,000'])], ['paid_now' => '3,00,000']);
     $unit = $purchase->units->sole();
 
     expect($purchase->purchase_no)->toBe('P-00001')
@@ -51,19 +50,6 @@ it('buys a CNG part paid, with transport (golden step 2)', function () {
         ->and($this->cash->balance())->toBe('690000.00')
         ->and(balanceOf(AccountCode::CngStock))->toBe('450000.00');
 });
-
-it('shares the extra cost, and the last CNG takes the rounding', function () {
-    expect(unitCosts(buyCng([cngRow(), cngRow(), cngRow()], ['extra_cost' => '100'])))->toBe(['1033.33', '1033.33', '1033.34']);
-});
-
-it('keeps a typed share and splits the rest', function () {
-    expect(unitCosts(buyCng([cngRow(['extra_share' => '60']), cngRow(), cngRow()], ['extra_cost' => '100'])))->toBe(['1060.00', '1020.00', '1020.00']);
-});
-
-it('refuses shares that do not add up', function (array $shares) {
-    $rows = array_map(fn (string $share): array => cngRow(['extra_share' => $share]), $shares);
-    expect(fn () => buyCng($rows, ['extra_cost' => '100']))->toThrow(ValidationException::class);
-})->with([[['60', '30']], [['110', '']]]);
 
 it('pays from cash and bank together', function () {
     $bank = addMoneyAccount('City Bank', 'bank');
@@ -93,9 +79,17 @@ it('knows the same chassis and engine in any spelling', function (string $field)
     buyCng([cngRow([$field => 'AB-12 34'])]);
 
     expect(fn () => buyCng([cngRow([$field => 'ab1234'])]))->toThrow(ValidationException::class)
-        ->and(fn () => buyCng([cngRow([$field => 'X 1']), cngRow([$field => 'x-১'])]))->toThrow(ValidationException::class)
         ->and(Purchase::count())->toBe(1);
 })->with(['chassis_no', 'engine_no']);
+
+it('refuses the same number twice when an old purchase is corrected', function () {
+    $rows = [cngRow(), cngRow()];
+    $purchase = oldPurchase($rows);
+    $ids = $purchase->units()->orderBy('id')->pluck('id');
+    $form = purchaseForm([[...$rows[0], 'id' => $ids[0], 'chassis_no' => 'X 1'], [...$rows[1], 'id' => $ids[1], 'chassis_no' => 'x-১']], ['supplier_id' => $purchase->supplier_id]);
+
+    expect(fn () => correctDocument(CorrectPurchase::class, $purchase, $form))->toThrow(ValidationException::class, __('cng.chassis_taken'));
+});
 
 it('refuses missing details', function (array $row, array $data, string $field) {
     Livewire::test(BuyPage::class)->set('form', purchaseForm([cngRow($row)], $data))->call('save')->assertHasErrors("form.{$field}");
@@ -147,21 +141,21 @@ it('frees the chassis of a deleted purchase', function () {
 it('gives the same books after a correction as entering it right at first', function () {
     $right = Supplier::factory()->create();
     $bank = addMoneyAccount('City Bank', 'bank');
-    $rows = [cngRow(['chassis_no' => 'A1']), cngRow(['chassis_no' => 'A2'])];
-    $clean = ['supplier_id' => $right->id, 'date' => '2026-12-05', 'extra_cost' => '51', 'paid_now' => '700', 'paid_lines' => [['money_account_id' => $this->cash->id, 'amount' => '500'], ['money_account_id' => $bank->id, 'amount' => '200']]];
+    $rows = [cngRow(['chassis_no' => 'A1', 'carrying' => '25.50']), cngRow(['chassis_no' => 'A2', 'carrying' => '20', 'decoration' => '5.50'])];
+    $clean = ['supplier_id' => $right->id, 'date' => '2026-12-05', 'paid_now' => '700', 'paid_lines' => [['money_account_id' => $this->cash->id, 'amount' => '500'], ['money_account_id' => $bank->id, 'amount' => '200']]];
 
-    $purchase = buyCng([cngRow(['price' => '900', 'chassis_no' => 'B9']), cngRow(['chassis_no' => 'B8'])], ['paid_now' => '100']);
+    $purchase = oldPurchase([cngRow(['price' => '900', 'chassis_no' => 'B9']), cngRow(['chassis_no' => 'B8'])], ['paid_now' => '100']);
     $ids = $purchase->units()->orderBy('id')->pluck('id');
     correctDocument(CorrectPurchase::class, $purchase, purchaseForm([[...$rows[0], 'id' => $ids[0]], [...$rows[1], 'id' => $ids[1]]], $clean));
     [$books, $costs] = [bookBalances(), unitCosts($purchase)];
     correctDocument(CorrectPurchase::class, $purchase, null);
 
-    $again = buyCng($rows, $clean);
+    $again = oldPurchase($rows, $clean);
     expect($books)->toBe(bookBalances())->and($costs)->toBe(unitCosts($again))->and($costs)->toBe(['1025.50', '1025.50']);
 });
 
-it('can swap the chassis numbers of two CNGs, add one and remove one', function () {
-    $purchase = buyCng([cngRow(['chassis_no' => 'A1']), cngRow(['chassis_no' => 'A2']), cngRow(['chassis_no' => 'A3'])], ['extra_cost' => '100']);
+it('can swap the chassis numbers of two CNGs and remove one', function () {
+    $purchase = oldPurchase([cngRow(['chassis_no' => 'A1']), cngRow(['chassis_no' => 'A2', 'decoration' => '50']), cngRow(['chassis_no' => 'A3', 'carrying' => '50'])]);
     [$one, $two, $three] = $purchase->units()->orderBy('id')->get()->all();
     $page = Livewire::test(EditPurchasePage::class, ['purchase' => $purchase])
         ->set('form.units.0.chassis_no', 'A2')->set('form.units.1.chassis_no', 'A1')->call('removeUnit', 2)
@@ -174,7 +168,7 @@ it('can swap the chassis numbers of two CNGs, add one and remove one', function 
 
 it('adds a cost to a CNG in stock, corrects it and deletes it', function () {
     $unit = buyCng([cngRow()])->units->sole();
-    $page = Livewire::test(UnitPage::class, ['cngUnit' => $unit])->set('form.name', 'Registration')->set('form.amount', '200')->call('save')->confirmNow()->assertHasNoErrors();
+    $page = Livewire::test(UnitCostPage::class, ['cngUnit' => $unit])->set('form.costs.0.type', 'other')->set('form.costs.0.name', 'Registration')->set('form.costs.0.amount', '200')->call('save')->confirmNow()->assertHasNoErrors();
     $cost = CngUnitCost::sole();
 
     expect($unit->fresh()->total_cost)->toBe('1200.00')->and($this->cash->balance())->toBe('999800.00')->and(balanceOf(AccountCode::CngStock))->toBe('1200.00');
@@ -191,17 +185,17 @@ it('adds a cost to a CNG in stock, corrects it and deletes it', function () {
 it('refuses a cost before the purchase, and a purchase after its cost', function () {
     $purchase = buyCng([cngRow()], ['date' => '2026-12-05']);
     $unit = $purchase->units->sole();
-    $cost = ['name' => 'Repair', 'amount' => '100', 'date' => '2026-12-04', 'lines' => [['money_account_id' => $this->cash->id, 'amount' => '']]];
+    $cost = ['type' => 'other', 'name' => 'Repair', 'amount' => '100', 'date' => '2026-12-04', 'lines' => [['money_account_id' => $this->cash->id, 'amount' => '']]];
 
-    expect(fn () => app(AddUnitCost::class)->handle((string) Str::uuid(), $unit->id, $cost))->toThrow(ValidationException::class);
-    app(AddUnitCost::class)->handle((string) Str::uuid(), $unit->id, [...$cost, 'date' => '2026-12-06']);
+    expect(fn () => addUnitCost($unit->id, $cost))->toThrow(ValidationException::class);
+    addUnitCost($unit->id, [...$cost, 'date' => '2026-12-06']);
 
     $form = purchaseForm([[...cngRow(), 'id' => $unit->id]], ['supplier_id' => $purchase->supplier_id, 'date' => '2026-12-07']);
     expect(fn () => correctDocument(CorrectPurchase::class, $purchase, $form))->toThrow(ValidationException::class);
 });
 
 it('shows a salesman the stock but no cost', function () {
-    $purchase = buyCng([cngRow(['price' => '437219', 'chassis_no' => 'CH77'])], ['extra_cost' => '1111']);
+    $purchase = buyCng([cngRow(['price' => '437219', 'chassis_no' => 'CH77', 'carrying' => '1000', 'decoration' => '111'])]);
     $unit = $purchase->units->sole();
     Livewire::test(StockPage::class)->assertSee('CH77')->assertSee('৳4,38,330');
     $this->actingAs(User::factory()->create());
@@ -213,12 +207,12 @@ it('shows a salesman the stock but no cost', function () {
 
     $this->get(route('cng.buy'))->assertForbidden();
     $this->get(route('cng.purchases.edit', $purchase))->assertForbidden();
-    Livewire::test(UnitPage::class, ['cngUnit' => $unit])->call('save')->assertForbidden();
+    Livewire::test(UnitCostPage::class, ['cngUnit' => $unit])->assertForbidden();
     expect(fn () => buyCng([cngRow()]))->toThrow(AuthorizationException::class);
 });
 
 it('finds a CNG by chassis, engine and brand', function (string $search) {
-    buyCng([cngRow(['chassis_no' => 'MD-2A 11', 'engine_no' => 'ENG 55']), cngRow(['chassis_no' => 'ZZ9', 'engine_no' => 'QQ8'])]);
+    oldPurchase([cngRow(['chassis_no' => 'MD-2A 11', 'engine_no' => 'ENG 55']), cngRow(['chassis_no' => 'ZZ9', 'engine_no' => 'QQ8'])]);
 
     Livewire::test(StockPage::class)->set('search', $search)->assertSee('MD-2A 11')->assertDontSee('ZZ9');
 })->with(['md2a', 'eng-55', '2A 11']);

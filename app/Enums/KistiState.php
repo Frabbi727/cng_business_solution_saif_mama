@@ -13,4 +13,17 @@ enum KistiState: string
     {
         return __('enums.kisti_state.'.$this->value);
     }
+
+    /**
+     * The colour of its badge.
+     */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::Paid => 'good',
+            self::Part => 'warn',
+            self::Due => 'quiet',
+            self::Overdue => 'bad',
+        };
+    }
 }

@@ -51,6 +51,6 @@ class EditSupplierPaymentPage extends Component
 
         return view('livewire.money.edit-supplier-payment-page', [
             ...$this->supplierPaymentOptions(), 'payment' => $payment, 'accounts' => $this->moneyAccounts($payment->paymentLines->pluck('money_account_id')),
-        ])->title($payment->entryTitle());
+        ])->title($payment->entryTitle())->layoutData(['back' => route('people.suppliers.show', $payment->supplier_id)]);
     }
 }

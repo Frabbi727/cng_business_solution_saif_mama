@@ -12,4 +12,16 @@ enum UnitStatus: string
     {
         return __('enums.unit_status.'.$this->value);
     }
+
+    /**
+     * The colour of its badge.
+     */
+    public function tone(): string
+    {
+        return match ($this) {
+            self::InStock => 'good',
+            self::Sold => 'quiet',
+            self::Cancelled => 'bad',
+        };
+    }
 }

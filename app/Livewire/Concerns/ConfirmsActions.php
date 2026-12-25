@@ -15,6 +15,10 @@ trait ConfirmsActions
     #[Locked]
     public ?string $confirmMessage = null;
 
+    /** @var array{title: string, warnings: list<string>, facts: list<array{label: string, value: string}>, items: list<array{name: string, detail: string, discount: ?string, total: string}>, sums: list<array{label: string, value: string, tone: string, detail?: ?string, part?: ?string}>, bar?: array<string, string>, confirm: string}|null */
+    #[Locked]
+    public ?array $confirmReview = null;
+
     #[Locked]
     public ?string $confirmAction = null;
 
@@ -31,10 +35,24 @@ trait ConfirmsActions
      */
     protected function askToConfirm(string $message, string $action, array $arguments = []): void
     {
+        $this->confirmReview = null;
         $this->confirmMessage = $message;
         $this->confirmAction = $action;
         $this->confirmArguments = $arguments;
         $this->confirmToken = Str::random(16);
+    }
+
+    /**
+     * Ask with the whole transaction on the screen instead of one sentence.
+     *
+     * @param  array{title: string, warnings: list<string>, facts: list<array{label: string, value: string}>, items: list<array{name: string, detail: string, discount: ?string, total: string}>, sums: list<array{label: string, value: string, tone: string, detail?: ?string, part?: ?string}>, bar?: array<string, string>, confirm: string}  $review
+     * @param  list<mixed>  $arguments
+     */
+    protected function askToReview(array $review, string $action, array $arguments = []): void
+    {
+        $this->askToConfirm('', $action, $arguments);
+        $this->confirmMessage = null;
+        $this->confirmReview = $review;
     }
 
     public function confirmed(string $token): void
@@ -55,7 +73,16 @@ trait ConfirmsActions
 
     public function cancelConfirmation(): void
     {
-        $this->reset('confirmMessage', 'confirmAction', 'confirmArguments', 'confirmToken');
+        $this->reset('confirmMessage', 'confirmReview', 'confirmAction', 'confirmArguments', 'confirmToken');
+    }
+
+    /**
+     * Leave the form, and say on the next page that it is saved.
+     */
+    protected function savedAndOpen(string $route, mixed $parameters = []): void
+    {
+        session()->flash('toast', __('settings.saved'));
+        $this->redirectRoute($route, $parameters, navigate: true);
     }
 
     protected function notify(string $message): void

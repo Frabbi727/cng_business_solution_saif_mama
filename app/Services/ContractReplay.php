@@ -145,8 +145,7 @@ class ContractReplay
     private function charge(ContractAdjustment $fee): void
     {
         $this->due = Money::add($this->due, $fee->amount);
-        $rows = collect([...$this->rows, ['number' => 0, 'due_date' => $fee->due_date->toDateString(), 'amount' => $fee->amount]])->sortBy('due_date')->values();
-        $this->rows = $rows->map(fn (array $row, int $index): array => [...$row, 'number' => $index + 1])->all();
+        $this->rows = KistiSchedule::withExtra($this->rows, $fee->due_date->toDateString(), $fee->amount);
     }
 
     private function reschedule(ContractReschedule $reschedule): void

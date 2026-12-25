@@ -20,7 +20,7 @@ class CorrectUnitCost extends DocumentCorrection
      */
     protected function validate(Model&Document $document, array $data): array
     {
-        return app(AddUnitCost::class)->validate($data, $document->unit, $document);
+        return app(AddUnitCosts::class)->validate($data, $document->unit, $document);
     }
 
     /**
@@ -28,7 +28,7 @@ class CorrectUnitCost extends DocumentCorrection
      */
     protected function change(Model&Document $document, array $clean): void
     {
-        app(AddUnitCost::class)->write($document, $clean);
+        app(AddUnitCosts::class)->write($document, $clean);
     }
 
     /**

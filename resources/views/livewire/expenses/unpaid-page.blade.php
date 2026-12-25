@@ -1,29 +1,35 @@
 <div class="flex flex-col gap-4">
     <x-item-error />
-    <x-card>
-        <dl class="mb-2"><x-amount :label="__('expenses.total_unpaid')" :value="$total" class="text-2xl" /></dl>
+    <x-panel :rows="$expenses">
+        <dl class="flex items-baseline gap-2 border-b border-line px-4 py-3"><dt class="text-sm text-mute">{{ __('expenses.total_unpaid') }}</dt><dd class="font-semibold tabular-nums">{{ App\Support\Money::format($total) }}</dd></dl>
         @if ($expenses->isEmpty())
-            <x-empty>{{ __('filters.no_rows') }}</x-empty>
+            <x-empty icon="expenses">{{ __('filters.no_rows') }}</x-empty>
         @else
-            <ul class="divide-y divide-line">
+            <x-list-table>
+                <x-slot:head>
+                    <th scope="col">{{ __('expenses.name') }}</th>
+                    <th scope="col" class="max-sm:hidden">{{ __('money.date') }}</th>
+                    <th scope="col" class="text-right">{{ __('expenses.unpaid') }}</th>
+                    <th scope="col"><span class="sr-only">{{ __('common.actions') }}</span></th>
+                </x-slot:head>
                 @foreach ($expenses as $expense)
-                    <li wire:key="unpaid-{{ $expense->id }}" class="flex flex-col gap-3 py-3">
-                        <div class="flex items-center justify-between gap-4">
-                            <div class="min-w-0"><a href="{{ route('expenses.edit', $expense) }}" class="font-medium break-words text-brand-dark underline">{{ $expense->entryTitle() }}</a><p class="text-sm break-words text-mute">{{ $expense->entryDetail() }}</p></div>
-                            <div class="flex items-center gap-3"><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($dues[$expense->id]) }}</span>
-                                @if ($expenseId !== $expense->id)<x-button wire:click="start({{ $expense->id }})">{{ __('expenses.pay') }}</x-button>@endif</div>
-                        </div>
-                        @if ($expenseId === $expense->id)
-                            <form wire:submit="save" class="flex max-w-3xl flex-col gap-4 rounded-xl border border-line p-4">
-                                <x-payment-out-fields :$form :$accounts />
-                                <div class="flex gap-3"><x-button type="submit">{{ __('expenses.pay') }}</x-button><x-button variant="plain" wire:click="stop">{{ __('common.cancel') }}</x-button></div>
-                            </form>
-                        @endif
-                    </li>
+                    <tr wire:key="unpaid-{{ $expense->id }}">
+                        <td>
+                            <a href="{{ route('expenses.edit', $expense) }}" class="font-medium break-words text-brand-dark hover:underline">{{ $expense->entryTitle() }}</a>
+                            <p class="text-sm break-words text-mute">{{ $expense->entryDetail() }}</p>
+                        </td>
+                        <td class="whitespace-nowrap tabular-nums max-sm:hidden">{{ $expense->date->format('d/m/Y') }}</td>
+                        <td class="text-right font-semibold whitespace-nowrap text-act-pay tabular-nums">{{ App\Support\Money::format($dues[$expense->id]) }}</td>
+                        <td class="w-px"><x-button wire:click="start({{ $expense->id }})" :aria-label="__('expenses.pay').' '.$expense->entryTitle()">{{ __('expenses.pay') }}</x-button></td>
+                    </tr>
                 @endforeach
-            </ul>
+            </x-list-table>
         @endif
-        {{ $expenses->links('components.pagination') }}
-    </x-card>
+    </x-panel>
+    @if ($paying)
+        <x-form-dialog :title="$paying->entryTitle().', '.$paying->period->format('m/Y')" close="stop" :button="__('expenses.pay')">
+            <div class="flex flex-col gap-4"><x-payment-out-fields :$form :$accounts /></div>
+        </x-form-dialog>
+    @endif
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

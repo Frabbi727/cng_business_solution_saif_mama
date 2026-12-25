@@ -120,4 +120,29 @@ class ContractCalculator
             ]];
         })->all();
     }
+
+    /**
+     * All kisti contracts together, without deleted and returned ones. The value less what was received and waived is what is due.
+     *
+     * @return array{active: int, completed: int, value: string, received: string, waived: string, due: string, overdue: string, ahead: string}
+     */
+    public function overview(): array
+    {
+        $contracts = DB::table('contracts')->whereIn('status', [ContractStatus::Active->value, ContractStatus::Closed->value])->where('tenure_months', '>', 0)
+            ->get(['id', 'status', 'down_payment', 'principal', 'interest_total']);
+        $sums = collect($this->sums($contracts->pluck('id')->all()));
+        $down = Money::sum($contracts->pluck('down_payment'));
+        $open = collect($this->positions(Contract::query()->findMany($contracts->where('status', ContractStatus::Active->value)->pluck('id'))));
+
+        return [
+            'active' => $open->count(),
+            'completed' => $contracts->count() - $open->count(),
+            'value' => Money::sum([$down, ...$contracts->pluck('principal'), ...$contracts->pluck('interest_total'), ...$sums->pluck('charged')]),
+            'received' => Money::sum([$down, ...$sums->pluck('paid')]),
+            'waived' => Money::sum($sums->pluck('waived')),
+            'due' => Money::sum($sums->pluck('due')),
+            'overdue' => Money::sum($open->pluck('overdue')),
+            'ahead' => Money::sum($open->pluck('schedule')->collapse()->filter(fn (array $row): bool => KistiHistory::isAhead($row['due_date'], today()->toImmutable()))->pluck('covered')),
+        ];
+    }
 }

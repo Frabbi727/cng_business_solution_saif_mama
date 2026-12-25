@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Storage;
 /**
  * The shop's details and money rules. The table holds exactly one row.
  */
-#[Fillable(['name', 'address', 'phone', 'second_phone', 'email', 'bill_footer', 'logo_path', 'show_logo', 'interest_rate', 'interest_mode', 'parts_credit_allowed'])]
+#[Fillable(['name', 'address', 'phone', 'second_phone', 'email', 'bill_footer', 'logo_path', 'show_logo', 'interest_rate', 'interest_mode', 'parts_credit_allowed', 'sells_spare_parts'])]
 class ShopSetting extends Model
 {
     public $incrementing = false;
@@ -25,6 +25,7 @@ class ShopSetting extends Model
             'interest_rate' => 'decimal:2',
             'interest_mode' => InterestMode::class,
             'parts_credit_allowed' => 'boolean',
+            'sells_spare_parts' => 'boolean',
         ];
     }
 

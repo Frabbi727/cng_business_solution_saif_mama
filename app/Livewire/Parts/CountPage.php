@@ -7,7 +7,6 @@ use App\Enums\PartAdjustmentReason;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Livewire\Concerns\PicksOnePart;
 use App\Livewire\Concerns\SavesOnce;
-use App\Livewire\Concerns\WithFilters;
 use App\Models\Part;
 use App\Models\PartAdjustment;
 use App\Services\DayCloseService;
@@ -17,7 +16,7 @@ use Livewire\Component;
 
 class CountPage extends Component
 {
-    use OwnerOnly, PicksOnePart, SavesOnce, WithFilters;
+    use OwnerOnly, PicksOnePart, SavesOnce;
 
     /** @var array<string, mixed> */
     public array $form = [];
@@ -61,16 +60,12 @@ class CountPage extends Component
         $adjustment = $this->saveOnce(fn (): PartAdjustment => app(AdjustStock::class)->handle($requestId, $form), 'store', [$requestId, $form]);
 
         if ($adjustment !== null) {
-            $this->empty();
-            $this->notify(__('settings.saved'));
+            $this->savedAndOpen('parts.count');
         }
     }
 
     public function render(): View
     {
-        $adjustments = PartAdjustment::query()->standing()->with(['part.brand', 'part.unit']);
-        $this->filterDates($adjustments, 'date');
-
-        return view('livewire.parts.count-page', [...$this->onePartOptions(), 'adjustments' => $this->page($adjustments, 'date')])->title(__('menu.parts_count'));
+        return view('livewire.parts.count-page', $this->onePartOptions())->title(__('parts.new_count'))->layoutData(['back' => route('parts.count')]);
     }
 }

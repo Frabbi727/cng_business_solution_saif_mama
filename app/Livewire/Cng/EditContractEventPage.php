@@ -107,6 +107,6 @@ class EditContractEventPage extends Component
             'event' => $event,
             'change' => $this->change($event),
             'accounts' => $this->moneyAccounts($used?->pluck('money_account_id') ?? []),
-        ])->title($event->entryTitle());
+        ])->title($event->entryTitle())->layoutData(['back' => route('cng.contracts.show', $event->contract)]);
     }
 }
