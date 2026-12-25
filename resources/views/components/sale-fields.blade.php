@@ -54,7 +54,7 @@
     <x-field name="form.note" :label="__('money.note')" maxlength="300" />
 </div>
 @if ($terms['principal'] !== null && ! str_starts_with($terms['principal'], '-'))
-    <dl class="grid grid-cols-2 gap-4 rounded-xl bg-brand-dark p-4 text-white sm:grid-cols-4">
+    <dl class="grid grid-cols-2 gap-4 rounded-xl bg-brand-pale p-4 text-brand-dark sm:grid-cols-4">
         @unless (App\Support\Money::isZero($terms['discount_amount']))<x-amount :label="__('cng.discount')" :value="$terms['discount_amount']" />@endunless
         <x-amount :label="__('cng.principal')" :value="$terms['principal']" />
         @if ($isKisti && $total !== null)

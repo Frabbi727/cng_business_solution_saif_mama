@@ -5,13 +5,7 @@
         <x-field name="itemType" :label="__('filters.item')" :options="$itemTypes" wire:model.live="itemType" />
         <x-field name="search" type="search" :label="__('filters.search')" wire:model.live.debounce.300ms="search" />
     </x-filter-bar>
-    <x-card>
-        @if ($logs->isEmpty())
-            <x-empty>{{ __('filters.no_rows') }}</x-empty>
-        @else
-            <p class="mb-2 text-sm text-mute">{{ __('filters.open_hint') }}</p>
-            <x-activity-rows :$logs />
-        @endif
-        {{ $logs->links('components.pagination') }}
-    </x-card>
+    <x-panel :rows="$logs">
+        @if ($logs->isEmpty())<x-empty icon="activity">{{ __('filters.no_rows') }}</x-empty>@else<x-activity-rows :$logs />@endif
+    </x-panel>
 </div>

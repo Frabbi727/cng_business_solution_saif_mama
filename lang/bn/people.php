@@ -63,4 +63,5 @@ return [
     'advance_added' => 'যোগ হলো',
     'advance_taken' => 'ব্যবহার বা ফেরত',
     'check_customer_advance_differs' => 'কাস্টমার :name-এর অগ্রিম হিসাবে :books, কিন্তু গ্রহণ, ব্যবহার ও ফেরত অনুযায়ী :wanted।',
+    'dues_and_payments' => 'বাকি ও পরিশোধ',
 ];

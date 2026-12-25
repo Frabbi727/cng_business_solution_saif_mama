@@ -182,4 +182,6 @@ return [
     'choose_charge' => 'Choose a charge from the list.',
     'charge_twice' => 'This charge is already on the bill.',
     'remove_charge' => 'Remove :name',
+    'new_return' => 'New return',
+    'new_count' => 'New count or damage',
 ];

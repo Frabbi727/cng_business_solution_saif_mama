@@ -6,7 +6,6 @@ use App\Actions\Parts\ReturnParts;
 use App\Livewire\Concerns\HasPartReturnForm;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Livewire\Concerns\SavesOnce;
-use App\Livewire\Concerns\WithFilters;
 use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleItem;
@@ -19,7 +18,7 @@ use Livewire\Component;
 
 class ReturnPage extends Component
 {
-    use HasPartReturnForm, OwnerOnly, SavesOnce, WithFilters;
+    use HasPartReturnForm, OwnerOnly, SavesOnce;
 
     public string $saleSearch = '';
 
@@ -107,22 +106,17 @@ class ReturnPage extends Component
         $return = $this->saveOnce(fn (): PartReturn => app(ReturnParts::class)->handle($requestId, $form, $acceptBelowZero), 'store', [$requestId, $form, true]);
 
         if ($return !== null) {
-            $this->stop();
-            $this->notify(__('settings.saved'));
+            $this->savedAndOpen('parts.returns');
         }
     }
 
     public function render(): View
     {
-        $returns = PartReturn::query()->standing()->with(['partSale.customer', 'items.part.brand', 'items.part.unit']);
-        $this->filterDates($returns, 'date');
-
         return view('livewire.parts.return-page', [
             ...($this->isStarted ? $this->partReturnOptions() : []),
             'sales' => $this->isStarted || trim($this->saleSearch) === '' ? new Collection
                 : PartSale::query()->standing()->search($this->saleSearch)->with('customer')->orderByDesc('date')->orderByDesc('id')->limit(8)->get(),
             'accounts' => $this->moneyAccounts(),
-            'returns' => $this->page($returns, 'date'),
-        ])->title(__('menu.parts_returns'));
+        ])->title(__('parts.new_return'))->layoutData(['back' => route('parts.returns')]);
     }
 }

@@ -5,7 +5,7 @@ use App\Enums\ListType;
 use App\Enums\ProductKind;
 use App\Livewire\Parts\CountPage;
 use App\Livewire\Parts\SellPage;
-use App\Livewire\Settings\ListsPage;
+use App\Livewire\Settings\ListItemFormPage;
 use App\Livewire\Settings\MoneyRulesPage;
 use App\Models\ActivityLog;
 use App\Models\Part;
@@ -105,15 +105,15 @@ it('does not switch spare parts off while some are in stock', function () {
 });
 
 it('asks for the kind of a main category only while spare parts are sold', function () {
-    $page = Livewire::test(ListsPage::class, ['tab' => 'part_categories'])->set('tab', ListType::PartCategories->value)->call('openForm')->assertDontSeeHtml('id="form.kind"');
+    $page = Livewire::test(ListItemFormPage::class, ['list' => ListType::PartCategories])->assertDontSeeHtml('id="form.kind"');
     $page->set('form.name', 'Oil')->call('save')->confirmNow()->assertHasNoErrors();
     expect(PartCategory::sole()->kind())->toBe(ProductKind::Mobil);
     expect(fn () => app(SaveListItem::class)->handle(ListType::PartCategories, ['name' => 'Tyres', 'kind' => 'spare']))->toThrow(ValidationException::class);
 
     sellSpareParts();
-    Livewire::test(ListsPage::class)->set('tab', ListType::PartCategories->value)->call('openForm')->assertSeeHtml('id="form.kind"')
-        ->set('form.name', 'Tyres')->set('form.kind', 'spare')->call('save')->confirmNow()->assertHasNoErrors()
-        ->call('openForm')->set('form.parent_id', (string) PartCategory::firstWhere('name', 'Tyres')->id)->assertDontSeeHtml('id="form.kind"')
+    Livewire::test(ListItemFormPage::class, ['list' => ListType::PartCategories])->assertSeeHtml('id="form.kind"')
+        ->set('form.name', 'Tyres')->set('form.kind', 'spare')->call('saveAndAddAnother')->confirmNow()->assertHasNoErrors()
+        ->set('form.parent_id', (string) PartCategory::firstWhere('name', 'Tyres')->id)->assertDontSeeHtml('id="form.kind"')
         ->set('form.name', 'Front')->call('save')->confirmNow()->assertHasNoErrors();
     expect(PartCategory::firstWhere('name', 'Front'))->kind->toBeNull()->kind()->toBe(ProductKind::Spare);
 });

@@ -1,15 +1,9 @@
 <div>
     <x-saved-earlier :id="$savedEarlierId" />
-    <x-card class="max-w-2xl">
-        @if (count($accounts) < 2)
-            <x-empty>{{ __('money.need_two_accounts') }}</x-empty>
-            <x-button class="mt-4" :href="route('money.accounts')">{{ __('money.add_account') }}</x-button>
-        @else
-            <form wire:submit="save" class="flex flex-col gap-4">
-                <x-money-entry-fields transfer :$accounts />
-                <x-button type="submit" class="self-start">{{ __('common.save') }}</x-button>
-            </form>
-        @endif
-    </x-card>
+    @if (count($accounts) < 2)
+        <x-panel class="max-w-2xl"><x-empty icon="money">{{ __('money.need_two_accounts') }}<x-slot:action><x-button :href="route('money.accounts.new')"><x-icon name="plus" />{{ __('money.add_account') }}</x-button></x-slot:action></x-empty></x-panel>
+    @else
+        <x-form-page class="max-w-2xl!"><x-money-entry-fields transfer :$accounts /></x-form-page>
+    @endif
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

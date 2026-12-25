@@ -11,7 +11,7 @@ use App\Livewire\Cng\BuyPage;
 use App\Livewire\Cng\EditPurchasePage;
 use App\Livewire\Cng\EditUnitCostPage;
 use App\Livewire\Cng\StockPage;
-use App\Livewire\Cng\UnitPage;
+use App\Livewire\Cng\UnitCostPage;
 use App\Models\ActivityLog;
 use App\Models\Brand;
 use App\Models\CngUnit;
@@ -174,7 +174,7 @@ it('can swap the chassis numbers of two CNGs, add one and remove one', function 
 
 it('adds a cost to a CNG in stock, corrects it and deletes it', function () {
     $unit = buyCng([cngRow()])->units->sole();
-    $page = Livewire::test(UnitPage::class, ['cngUnit' => $unit])->set('form.name', 'Registration')->set('form.amount', '200')->call('save')->confirmNow()->assertHasNoErrors();
+    $page = Livewire::test(UnitCostPage::class, ['cngUnit' => $unit])->set('form.name', 'Registration')->set('form.amount', '200')->call('save')->confirmNow()->assertHasNoErrors();
     $cost = CngUnitCost::sole();
 
     expect($unit->fresh()->total_cost)->toBe('1200.00')->and($this->cash->balance())->toBe('999800.00')->and(balanceOf(AccountCode::CngStock))->toBe('1200.00');
@@ -213,7 +213,7 @@ it('shows a salesman the stock but no cost', function () {
 
     $this->get(route('cng.buy'))->assertForbidden();
     $this->get(route('cng.purchases.edit', $purchase))->assertForbidden();
-    Livewire::test(UnitPage::class, ['cngUnit' => $unit])->call('save')->assertForbidden();
+    Livewire::test(UnitCostPage::class, ['cngUnit' => $unit])->assertForbidden();
     expect(fn () => buyCng([cngRow()]))->toThrow(AuthorizationException::class);
 });
 

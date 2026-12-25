@@ -6,20 +6,13 @@ use App\Actions\People\DeletePerson;
 use App\Actions\People\SetPersonActive;
 use App\Models\Person;
 use Illuminate\Support\Facades\Gate;
-use Livewire\Attributes\Locked;
 
 /**
  * Change, switch off and delete on the page of one customer or supplier.
  */
 trait EditsPerson
 {
-    use ConfirmsActions, MapsFormErrors;
-
-    #[Locked]
-    public bool $isEditing = false;
-
-    /** @var array<string, ?string> */
-    public array $form = [];
+    use ConfirmsActions;
 
     abstract protected function person(): Person;
 
@@ -27,25 +20,6 @@ trait EditsPerson
      * The route of the list this person is on.
      */
     abstract protected function listRoute(): string;
-
-    /**
-     * @return list<string>
-     */
-    abstract protected function fields(): array;
-
-    public function edit(): void
-    {
-        Gate::authorize('owner');
-        $this->form = $this->person()->only($this->fields());
-        $this->isEditing = true;
-    }
-
-    public function stop(): void
-    {
-        $this->cancelConfirmation();
-        $this->resetErrorBag();
-        $this->reset('isEditing', 'form');
-    }
 
     public function askToToggle(): void
     {

@@ -39,7 +39,6 @@ return [
     'used_for' => 'কিসের জন্য',
     'add_item' => 'নতুন যোগ করুন',
     'change_item' => 'বদলান',
-    'stop_editing' => 'বদলাব না',
     'search' => 'খুঁজুন',
     'list_empty' => 'এখনো কিছু যোগ করা হয়নি।',
     'nothing_found' => 'কিছু পাওয়া যায়নি।',

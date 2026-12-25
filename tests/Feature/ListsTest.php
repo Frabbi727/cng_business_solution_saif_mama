@@ -5,6 +5,7 @@ use App\Actions\Lists\SaveListItem;
 use App\Actions\Lists\ToggleListItem;
 use App\Enums\ListType;
 use App\Enums\LogAction;
+use App\Livewire\Settings\ListItemFormPage;
 use App\Livewire\Settings\ListsPage;
 use App\Models\ActivityLog;
 use App\Models\Brand;
@@ -113,12 +114,13 @@ it('does not delete an item in use, but can switch it off', function () {
 });
 
 it('works through the page, asking before each change', function () {
-    $page = Livewire::test(ListsPage::class)->set('tab', 'units')->set('form.name', 'Bottle')->call('save');
+    $form = Livewire::test(ListItemFormPage::class, ['list' => ListType::Units])->set('form.name', 'Bottle')->call('save');
     expect(Unit::count())->toBe(0);
-    $page->confirmNow()->assertSet('form.name', '')->assertSee('Bottle');
+    $form->confirmNow()->assertRedirect(route('settings.lists', ['tab' => 'units']));
+    $page = Livewire::test(ListsPage::class)->set('tab', 'units')->assertSee('Bottle');
 
     $id = Unit::sole()->id;
-    $page->call('edit', $id)->assertSet('form.name', 'Bottle')->set('form.name', 'Big bottle')->call('save')->confirmNow();
+    Livewire::test(ListItemFormPage::class, ['list' => ListType::Units, 'item' => $id])->assertSet('form.name', 'Bottle')->set('form.name', 'Big bottle')->call('save')->confirmNow();
     expect(Unit::sole()->name)->toBe('Big bottle');
 
     $page->call('askToToggle', $id)->confirmNow();
@@ -131,7 +133,7 @@ it('works through the page, asking before each change', function () {
 it('shows a clear message on the page for a duplicate', function () {
     saveItem(ListType::Units, ['name' => 'Bottle']);
 
-    Livewire::test(ListsPage::class)->set('tab', 'units')->set('form.name', 'BOTTLE')->call('save')->confirmNow()->assertHasErrors('form.name');
+    Livewire::test(ListItemFormPage::class, ['list' => ListType::Units])->set('form.name', 'BOTTLE')->call('save')->confirmNow()->assertHasErrors('form.name');
 });
 
 it('finds items by name and shows 25 at a time', function () {
@@ -166,21 +168,18 @@ it('starts with common units and expense categories, and never brings back delet
     expect(Unit::where('name', 'পিস')->exists())->toBeFalse();
 });
 
-it('forgets the question when the owner moves to another tab or item', function (Closure $move) {
+it('forgets the question when the owner moves to another tab', function () {
     $unit = saveItem(ListType::Units, ['name' => 'Piece']);
     $brand = saveItem(ListType::Brands, ['name' => 'Bajaj', 'used_for' => 'cng']);
 
     $page = Livewire::test(ListsPage::class)->set('tab', 'units')->call('askToDelete', $unit->id);
-    $move($page, $unit->id)->assertSet('confirmMessage', null)->confirmNow();
+    $page->set('tab', 'brands')->assertSet('confirmMessage', null)->confirmNow();
 
     expect($unit->fresh())->not->toBeNull()->and($brand->fresh())->not->toBeNull();
-})->with([
-    'tab' => [fn ($page, $id) => $page->set('tab', 'brands')],
-    'edit' => [fn ($page, $id) => $page->call('edit', $id)],
-]);
+});
 
 it('saves exactly what the question showed', function () {
-    Livewire::test(ListsPage::class)->set('tab', 'units')->set('form.name', 'Bottle')->call('save')->set('form.name', 'Something else')->confirmNow();
+    Livewire::test(ListItemFormPage::class, ['list' => ListType::Units])->set('form.name', 'Bottle')->call('save')->set('form.name', 'Something else')->confirmNow();
 
     expect(Unit::pluck('name')->all())->toBe(['Bottle']);
 });
@@ -194,11 +193,11 @@ it('switches to the state that was agreed, even when someone else did it first',
     expect($unit->fresh()->is_active)->toBeFalse();
 });
 
-it('logs only what the item really has', function (string $tab, array $expected) {
-    Livewire::test(ListsPage::class)->set('tab', $tab)->set('form.name', 'New one')->call('save')->confirmNow();
+it('logs only what the item really has', function (ListType $list, array $expected) {
+    Livewire::test(ListItemFormPage::class, ['list' => $list])->set('form.name', 'New one')->call('save')->confirmNow();
 
     expect(ActivityLog::sole()->new_values)->toEqual($expected);
-})->with([['units', ['name' => 'New one']], ['brands', ['name' => 'New one', 'used_for' => 'both']]]);
+})->with([[ListType::Units, ['name' => 'New one']], [ListType::Brands, ['name' => 'New one', 'used_for' => 'both']]]);
 
 it('finds Bangla names whichever way the keyboard writes the letters', function (string $typed) {
     saveItem(ListType::ExpenseCategories, ['name' => 'দোকান ভাড়া']);

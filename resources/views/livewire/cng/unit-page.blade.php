@@ -1,49 +1,62 @@
-<div class="flex max-w-3xl flex-col gap-4">
-    <x-card :title="$unit->name()">
-        <dl class="grid gap-3 sm:grid-cols-3">
-            <div><dt class="text-sm text-mute">{{ __('cng.chassis_no') }}</dt><dd class="font-medium break-words">{{ $unit->chassis_no }}</dd></div>
-            <div><dt class="text-sm text-mute">{{ __('cng.engine_no') }}</dt><dd class="font-medium break-words">{{ $unit->engine_no }}</dd></div>
-            <div><dt class="text-sm text-mute">{{ __('cng.status') }}</dt><dd class="font-medium">{{ $unit->status->label() }}</dd></div>
-        </dl>
-        @foreach ($unit->contracts as $contract)
-            <p wire:key="sale-{{ $contract->id }}" class="mt-3"><a href="{{ route('cng.contracts.show', $contract) }}" class="text-brand-dark hover:underline">{{ $contract->contract_no }}, {{ $contract->customer->name }}</a> <span class="text-sm text-mute">{{ $contract->status->label() }}</span></p>
-        @endforeach
-        @if ($unit->status === App\Enums\UnitStatus::InStock)<div class="mt-4"><x-button :href="route('cng.sell', ['unit' => $unit->id])">{{ __('menu.cng_sell') }}</x-button></div>@endif
-    </x-card>
+@use('App\Support\Money')
+@php($inStock = $unit->status === App\Enums\UnitStatus::InStock)
+<x-record name="unit" :title="$unit->name()" :state="$unit->status->label()" :tone="$unit->status->tone()">
+    <x-slot:about>
+        <span>{{ __('cng.chassis_no') }}: <span class="text-ink">{{ $unit->chassis_no }}</span></span>
+        <span>{{ __('cng.engine_no') }}: <span class="text-ink">{{ $unit->engine_no }}</span></span>
+    </x-slot:about>
+    <x-slot:actions>
+        @if ($inStock)
+            <x-button :href="route('cng.sell', ['unit' => $unit->id])"><x-icon name="cart" />{{ __('menu.cng_sell') }}</x-button>
+            @if ($isOwner)<x-button variant="plain" :href="route('cng.stock.cost', $unit)"><x-icon name="plus" />{{ __('cng.add_cost') }}</x-button>@endif
+        @endif
+    </x-slot:actions>
+    @if ($unit->contracts->isNotEmpty())
+        <x-panel :title="__('menu.cng_contracts')">
+            <x-list-table>
+                <x-slot:head>
+                    <th scope="col">{{ __('reports.column.contract') }}</th>
+                    <th scope="col">{{ __('people.customer') }}</th>
+                    <th scope="col">{{ __('cng.status') }}</th>
+                </x-slot:head>
+                @foreach ($unit->contracts as $contract)
+                    <tr wire:key="sale-{{ $contract->id }}">
+                        <td><a href="{{ route('cng.contracts.show', $contract) }}" class="font-medium text-brand-dark hover:underline">{{ $contract->contract_no }}</a></td>
+                        <td class="break-words">{{ $contract->customer->name }}</td>
+                        <td><x-badge :tone="$contract->status->tone()">{{ $contract->status->label() }}</x-badge></td>
+                    </tr>
+                @endforeach
+            </x-list-table>
+        </x-panel>
+    @endif
     @if ($isOwner)
-        <x-card :title="__('cng.cost_of_this')">
-            <ul class="divide-y divide-line">
-                <li class="flex items-center justify-between gap-4 py-3">
-                    <span class="min-w-0 break-words">
-                        {{ __('cng.price') }}
-                        @if ($unit->purchase)
-                            <a href="{{ route('cng.purchases.edit', $unit->purchase) }}" class="block text-sm text-brand-dark hover:underline">{{ $unit->purchase->entryTitle() }}, {{ $unit->purchase->supplier->name }}, {{ $unit->purchase->date->format('d/m/Y') }}</a>
-                        @endif
-                    </span>
-                    <span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($unit->purchase_price) }}</span>
-                </li>
-                @unless (App\Support\Money::isZero($unit->extra_share))
-                    <li class="flex items-center justify-between gap-4 py-3"><span>{{ __('cng.extra_cost') }}</span><span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($unit->extra_share) }}</span></li>
+        <x-panel :title="__('cng.cost_of_this')">
+            <x-list-table>
+                <x-slot:head>
+                    <th scope="col">{{ __('cng.cost_name') }}</th>
+                    <th scope="col" class="max-sm:hidden">{{ __('money.date') }}</th>
+                    <th scope="col" class="text-right">{{ __('money.amount') }}</th>
+                    <th scope="col"><span class="sr-only">{{ __('common.actions') }}</span></th>
+                </x-slot:head>
+                <tr>
+                    <td><p class="font-medium">{{ __('cng.price') }}</p>@if ($unit->purchase)<p class="text-sm break-words text-mute">{{ $unit->purchase->supplier->name }}</p>@endif</td>
+                    <td class="whitespace-nowrap text-mute tabular-nums max-sm:hidden">{{ $unit->purchase?->date->format('d/m/Y') }}</td>
+                    <td class="text-right whitespace-nowrap tabular-nums">{{ Money::format($unit->purchase_price) }}</td>
+                    <x-row-actions>@if ($unit->purchase)<x-icon-button icon="edit" :href="route('cng.purchases.edit', $unit->purchase)" :label="__('settings.edit').' '.$unit->purchase->entryTitle()" />@endif</x-row-actions>
+                </tr>
+                @unless (Money::isZero($unit->extra_share))
+                    <tr><td class="font-medium">{{ __('cng.extra_cost') }}</td><td class="max-sm:hidden"></td><td class="text-right whitespace-nowrap tabular-nums">{{ Money::format($unit->extra_share) }}</td><td></td></tr>
                 @endunless
                 @foreach ($unit->costs as $cost)
-                    <li wire:key="cost-{{ $cost->id }}" @class(['flex items-center justify-between gap-4 py-3', 'text-mute line-through' => $cost->isCancelled()])>
-                        <span class="min-w-0 break-words"><a href="{{ route('cng.costs.edit', $cost) }}" class="text-brand-dark hover:underline">{{ $cost->name }}</a> <span class="block text-sm text-mute">{{ $cost->date->format('d/m/Y') }}</span></span>
-                        <span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($cost->amount) }}</span>
-                    </li>
+                    <tr wire:key="cost-{{ $cost->id }}" @class(['text-mute line-through' => $cost->isCancelled()])>
+                        <td class="font-medium break-words">{{ $cost->name }}</td>
+                        <td class="whitespace-nowrap text-mute tabular-nums max-sm:hidden">{{ $cost->date->format('d/m/Y') }}</td>
+                        <td class="text-right whitespace-nowrap tabular-nums">{{ Money::format($cost->amount) }}</td>
+                        <x-row-actions><x-icon-button :icon="$cost->isCancelled() ? 'eye' : 'edit'" :href="route('cng.costs.edit', $cost)" :label="__('settings.edit').' '.$cost->name" /></x-row-actions>
+                    </tr>
                 @endforeach
-                <li class="flex items-center justify-between gap-4 py-3 text-lg font-bold"><span>{{ __('cng.total_cost') }}</span><span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($unit->total_cost) }}</span></li>
-            </ul>
-        </x-card>
-        <x-item-error />
-        @if ($unit->status === App\Enums\UnitStatus::InStock)
-            <x-card :title="__('cng.add_cost')">
-                <form wire:submit="save" class="flex flex-col gap-4">
-                    <x-unit-cost-fields :$form :$accounts />
-                    <div><x-button type="submit">{{ __('common.save') }}</x-button></div>
-                </form>
-            </x-card>
-        @endif
-        <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
+                <x-slot:foot><th scope="row">{{ __('cng.total_cost') }}</th><td class="max-sm:hidden"></td><td class="text-right whitespace-nowrap tabular-nums">{{ Money::format($unit->total_cost) }}</td><td></td></x-slot:foot>
+            </x-list-table>
+        </x-panel>
     @endif
-    <a href="{{ route('cng.stock') }}" class="inline-flex min-h-control items-center self-start font-medium text-brand-dark hover:underline">{{ __('cng.back_to_stock') }}</a>
-</div>
+</x-record>

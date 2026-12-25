@@ -182,4 +182,6 @@ return [
     'choose_charge' => 'তালিকা থেকে চার্জ বেছে নিন।',
     'charge_twice' => 'এই চার্জ বিলে আগেই আছে।',
     'remove_charge' => ':name বাদ দিন',
+    'new_return' => 'নতুন ফেরত',
+    'new_count' => 'নতুন গণনা বা নষ্ট',
 ];

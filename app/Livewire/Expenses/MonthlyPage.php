@@ -4,7 +4,6 @@ namespace App\Livewire\Expenses;
 
 use App\Actions\Expenses\PayRecurringExpense;
 use App\Actions\Expenses\SaveRecurringExpense;
-use App\Enums\Division;
 use App\Livewire\Concerns\HasExpenseForm;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Livewire\Concerns\SavesOnce;
@@ -36,13 +35,6 @@ class MonthlyPage extends Component
     /** @var array<string, mixed> */
     public array $form = [];
 
-    /** The monthly expense being changed, 0 for a new one. */
-    #[Locked]
-    public ?int $changingId = null;
-
-    /** @var array<string, mixed> */
-    public array $fixed = [];
-
     public function mount(): void
     {
         $this->month = (Month::parse($this->month) ?? Month::current())->format('Y-m');
@@ -72,7 +64,7 @@ class MonthlyPage extends Component
     {
         $this->cancelConfirmation();
         $this->resetErrorBag();
-        $this->reset('enteringId', 'form', 'changingId', 'fixed');
+        $this->reset('enteringId', 'form');
     }
 
     public function save(): void
@@ -102,45 +94,6 @@ class MonthlyPage extends Component
         }
     }
 
-    public function add(): void
-    {
-        $this->stop();
-        $this->changingId = 0;
-        $this->fixed = [
-            'name' => '', 'expense_category_id' => '', 'division' => Division::Common->value, 'amount' => '', 'staff_id' => '', 'day_of_month' => '1',
-            'starts_on' => Month::current()->format('Y-m'), 'ends_on' => '',
-        ];
-    }
-
-    public function edit(int $id): void
-    {
-        $this->stop();
-        $recurring = RecurringExpense::query()->findOrFail($id);
-        $this->changingId = $id;
-        $this->fixed = [
-            'name' => $recurring->name, 'expense_category_id' => (string) $recurring->expense_category_id, 'division' => $recurring->division->value, 'amount' => $recurring->amount,
-            'staff_id' => (string) $recurring->staff_id, 'day_of_month' => (string) $recurring->day_of_month,
-            'starts_on' => $recurring->starts_on->format('Y-m'), 'ends_on' => (string) $recurring->ends_on?->format('Y-m'),
-        ];
-    }
-
-    public function saveFixed(): void
-    {
-        abort_if($this->changingId === null, 404);
-        $data = $this->withFormErrors(fn (): array => app(SaveRecurringExpense::class)->validate($this->fixed, $this->changingId ?: null), 'fixed');
-        $this->askToConfirm(__($this->changingId === 0 ? 'expenses.confirm_add_fixed' : 'people.confirm_change', ['name' => $data['name'], 'amount' => Money::format($data['amount'])]), 'storeFixed', [$this->changingId, $this->fixed]);
-    }
-
-    /**
-     * @param  array<string, mixed>  $fixed
-     */
-    protected function storeFixed(int $id, array $fixed): void
-    {
-        $this->withFormErrors(fn (): RecurringExpense => app(SaveRecurringExpense::class)->handle($fixed, $id ?: null), 'fixed');
-        $this->stop();
-        $this->notify(__('settings.saved'));
-    }
-
     public function askToDelete(int $id): void
     {
         $this->stop();
@@ -156,7 +109,6 @@ class MonthlyPage extends Component
     public function render(ExpenseCalculator $calculator): View
     {
         $month = Month::parse($this->month) ?? Month::current();
-        $changing = $this->changingId ? RecurringExpense::query()->find($this->changingId) : null;
         $entered = Expense::query()->standing()->whereNotNull('recurring_expense_id')->where('period', $month->toDateString())->get()->keyBy('recurring_expense_id');
 
         return view('livewire.expenses.monthly-page', [
@@ -167,8 +119,6 @@ class MonthlyPage extends Component
             'entered' => $entered,
             'entering' => $this->enteringId === null ? null : RecurringExpense::query()->find($this->enteringId),
             'dues' => $calculator->dues($entered->pluck('id')->all()),
-            'changing' => $changing,
-            'fixedMonths' => Month::options(12, 24, [$changing?->starts_on, $changing?->ends_on]),
             'accounts' => $this->moneyAccounts(),
         ])->title(__('menu.expenses_monthly'));
     }

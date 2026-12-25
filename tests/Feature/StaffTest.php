@@ -6,6 +6,7 @@ use App\Enums\AccountCode;
 use App\Livewire\Expenses\AdvancePage;
 use App\Livewire\Expenses\EditAdvancePage;
 use App\Livewire\Expenses\NewPage;
+use App\Livewire\Expenses\StaffFormPage;
 use App\Livewire\Expenses\StaffMemberPage;
 use App\Livewire\Expenses\StaffPage;
 use App\Models\JournalLine;
@@ -66,7 +67,8 @@ it('keeps the advance open enough after a correction', function () {
 });
 
 it('adds staff, gives an advance and shows it on the page', function () {
-    Livewire::test(StaffPage::class)->set('form.name', 'Kamal')->set('form.phone', '01711000001')->call('save')->confirmNow()->assertHasNoErrors()->assertSee('Kamal');
+    Livewire::test(StaffFormPage::class)->set('form.name', 'Kamal')->set('form.phone', '01711000001')->call('save')->confirmNow()->assertHasNoErrors();
+    Livewire::test(StaffPage::class)->assertSee('Kamal');
     $page = Livewire::test(AdvancePage::class, ['staff' => (string) $this->staff->id])->set('form.amount', '500')->call('save');
     expect($page->get('confirmMessage'))->toContain('৳500')->toContain('Jamal');
     $page->confirmNow()->assertHasNoErrors()->assertRedirect(route('expenses.staff.show', $this->staff));

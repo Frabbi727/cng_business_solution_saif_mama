@@ -1,20 +1,35 @@
-{{-- Contracts with their baki. Needs customer and unit loaded. --}}
-@props(['contracts', 'sums'])
+{{-- CNG contracts as a table, without the block around it. Hide the customer on the customer's own page. --}}
+@props(['contracts', 'sums', 'withCustomer' => true])
 @if ($contracts->isEmpty())
-    <x-empty>{{ __('filters.no_rows') }}</x-empty>
+    <x-empty icon="cng">{{ __('common.no_entries') }}</x-empty>
 @else
-    <ul class="divide-y divide-line">
+    <x-list-table>
+        <x-slot:head>
+            <th scope="col">{{ __('reports.column.contract') }}</th>
+            <th scope="col" class="max-sm:hidden">{{ __('money.date') }}</th>
+            @if ($withCustomer)<th scope="col">{{ __('people.customer') }}</th>@endif
+            <th scope="col" class="max-lg:hidden">{{ __('menu.cng') }}</th>
+            <th scope="col" class="max-sm:hidden">{{ __('cng.status') }}</th>
+            <th scope="col" class="text-right">{{ __('people.baki') }}</th>
+            <th scope="col" class="max-sm:hidden"><span class="sr-only">{{ __('common.actions') }}</span></th>
+        </x-slot:head>
         @foreach ($contracts as $contract)
-            <li wire:key="contract-{{ $contract->id }}" class="flex items-center justify-between gap-4 py-3">
-                <div class="min-w-0">
-                    <a href="{{ route('cng.contracts.show', $contract) }}" @class(['font-medium break-words text-brand-dark hover:underline', 'line-through' => $contract->isCancelled()])>{{ $contract->contract_no }}, {{ $contract->customer->name }}</a>
-                    <p class="text-sm break-words text-mute">{{ $contract->date->format('d/m/Y') }}, {{ $contract->unit->name() }}, {{ $contract->unit->chassis_no }}</p>
-                </div>
-                <div class="text-right">
-                    <p class="whitespace-nowrap"><span class="text-sm text-mute">{{ __('people.baki') }}</span> <span class="font-semibold tabular-nums">{{ App\Support\Money::format($sums[$contract->id]['due']) }}</span></p>
-                    <p class="text-sm text-mute">{{ $contract->status->label() }}</p>
-                </div>
-            </li>
+            @php($owes = ! App\Support\Money::isZero($sums[$contract->id]['due']))
+            <tr wire:key="contract-{{ $contract->id }}">
+                <td>
+                    <a href="{{ route('cng.contracts.show', $contract) }}" @class(['font-medium whitespace-nowrap text-brand-dark hover:underline', 'line-through' => $contract->isCancelled()])>{{ $contract->contract_no }}</a>
+                    <p class="text-sm text-mute sm:hidden">{{ $contract->date->format('d/m/Y') }}</p>
+                </td>
+                <td class="whitespace-nowrap text-mute tabular-nums max-sm:hidden">{{ $contract->date->format('d/m/Y') }}</td>
+                @if ($withCustomer)<td class="break-words">{{ $contract->customer->name }}</td>@endif
+                <td class="break-words max-lg:hidden">{{ $contract->unit->name() }}<span class="block text-sm text-mute">{{ $contract->unit->chassis_no }}</span></td>
+                <td class="max-sm:hidden"><x-badge :tone="$contract->status->tone()">{{ $contract->status->label() }}</x-badge></td>
+                <td @class(['text-right whitespace-nowrap tabular-nums', 'font-semibold text-act-pay' => $owes, 'text-mute' => ! $owes])>{{ App\Support\Money::format($sums[$contract->id]['due']) }}</td>
+                <td class="w-px py-1! max-sm:hidden"><div class="flex justify-end">
+                    <x-icon-button icon="eye" :href="route('cng.contracts.show', $contract)" :label="__('common.view').' '.$contract->contract_no" />
+                    @unless ($contract->isCancelled())<x-icon-button icon="print" :href="route('print.contracts', $contract)" :label="__('common.print').' '.$contract->contract_no" />@endunless
+                </div></td>
+            </tr>
         @endforeach
-    </ul>
+    </x-list-table>
 @endif

@@ -91,6 +91,6 @@ class NewSupplierReturnPage extends Component
 
     public function render(): View
     {
-        return view('livewire.parts.new-supplier-return-page', [...$this->supplierReturnOptions(), 'accounts' => $this->moneyAccounts()])->title(__('parts.new_supplier_return'));
+        return view('livewire.parts.new-supplier-return-page', [...$this->supplierReturnOptions(), 'accounts' => $this->moneyAccounts()])->title(__('parts.new_supplier_return'))->layoutData(['back' => route('parts.supplier-returns')]);
     }
 }

@@ -1,79 +1,85 @@
 @use('App\Support\Money')
 <div class="flex flex-col gap-4">
-    @error('item') <p role="alert" class="rounded-lg bg-act-pay/10 px-4 py-3 font-medium text-act-pay">{{ $message }}</p> @enderror
-    <x-card>
-        <form wire:submit="close" class="flex flex-col gap-4">
-            <x-field name="form.date" type="date" :label="__('money.which_day')" max="{{ today()->toDateString() }}" wire:model.live="form.date" class="sm:max-w-xs" />
-            @if ($problem)
-                <p role="status" class="rounded-lg bg-brand-pale px-4 py-3 font-medium">{{ $problem }}</p>
-            @else
-                <ul class="grid gap-4 lg:grid-cols-2">
-                    @foreach ($accounts as $row)
-                        <li wire:key="count-{{ $row['account']->id }}" class="flex flex-col gap-3 rounded-xl border border-line p-4">
-                            <h2 class="text-lg font-semibold break-words">{{ $row['account']->name }}</h2>
-                            <dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 tabular-nums">
-                                <dt class="text-mute">{{ __('money.statement_opening') }}</dt><dd class="text-right">{{ Money::format($row['opening']) }}</dd>
-                                <dt class="text-mute">{{ __('money.statement_in') }}</dt><dd class="text-right">{{ Money::format($row['in']) }}</dd>
-                                <dt class="text-mute">{{ __('money.statement_out') }}</dt><dd class="text-right">{{ Money::format($row['out']) }}</dd>
-                                <dt class="border-t border-line pt-1 font-semibold">{{ __('money.should_have') }}</dt><dd class="border-t border-line pt-1 text-right font-semibold">{{ Money::format($row['closing']) }}</dd>
-                            </dl>
-                            <x-money-field name="form.counts.{{ $row['account']->id }}" :label="$row['mustCount'] ? __('money.counted') : __('money.counted_optional')" />
-                        </li>
-                    @endforeach
-                </ul>
-                <x-button type="submit" class="self-start">{{ __('money.close_day') }}</x-button>
-            @endif
-        </form>
-    </x-card>
-    <x-card :title="__('money.what_happened_that_day')">
-        @if ($movements->isEmpty())
-            <x-empty>{{ __('money.nothing_that_day') }}</x-empty>
-        @else
-            <ul class="divide-y divide-line">
-                @foreach ($movements as $line)
-                    @php($isIn = Money::compare($line->debit, '0') > 0)
-                    <li wire:key="movement-{{ $line->id }}" class="grid grid-cols-[1fr_auto] items-center gap-4 py-2.5">
-                        <div class="min-w-0">
-                            <p class="font-medium">{{ $line->entry->source->entryTitle() }}</p>
-                            <p class="text-sm break-words text-mute">{{ collect([$line->account->name, $line->entry->source->entryDetail()])->filter()->unique()->join(', ') }}</p>
-                        </div>
-                        <p class="text-right font-semibold tabular-nums {{ $isIn ? 'text-brand-dark' : 'text-act-pay' }}">{{ $isIn ? '+' : '−' }}{{ Money::format($isIn ? $line->debit : $line->credit) }}</p>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </x-card>
-    <h2 class="mt-2 text-xl font-semibold">{{ __('money.earlier_closes') }}</h2>
-    <x-filter-bar :$preset :error="$dateError" />
-    <x-card>
-        @if ($closes->isEmpty())
-            <x-empty>{{ __('filters.no_rows') }}</x-empty>
-        @else
-            <ul class="divide-y divide-line">
-                @foreach ($closes as $close)
-                    <li wire:key="close-{{ $close->id }}" class="flex flex-col gap-2 py-4">
-                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                            <h3 @class(['font-semibold', 'text-mute line-through' => $close->reopened_at])>{{ $close->date->format('d/m/Y') }}</h3>
-                            @if ($close->reopened_at)
-                                <span class="rounded-md bg-act-sell px-2 py-1 text-sm font-semibold text-white">{{ __('money.reopened') }}</span>
-                            @elseif ($close->corrected_at)
-                                <span class="rounded-md bg-act-receive px-2 py-1 text-sm font-semibold text-white">{{ __('money.corrected_later') }}</span>
-                            @endif
-                            <span class="text-sm text-mute">{{ $close->closer->name }}, {{ $close->closed_at->format('d/m/Y H:i') }}</span>
-                            @if ($close->id === $latestId)
-                                <x-button variant="plain" class="ml-auto px-3 text-sm" wire:click="askToReopen({{ $close->id }})">{{ __('money.reopen_day') }}</x-button>
-                            @endif
-                        </div>
-                        <ul class="flex flex-col gap-1">
-                            @foreach ($close->counts as $count)
-                                <li class="tabular-nums">{{ __('money.count_line', ['name' => $count->moneyAccount->name, 'expected' => Money::format($count->expected), 'counted' => Money::format($count->counted), 'difference' => $count::inWords($count->difference)]) }}</li>
-                            @endforeach
-                        </ul>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-        {{ $closes->links('components.pagination') }}
-    </x-card>
+    <x-item-error />
+    <x-tabs name="day-close" :tabs="['close' => __('money.close_day'), 'earlier' => __('money.earlier_closes')]">
+        <x-tab-panel name="close" first>
+            <form wire:submit="close" class="rounded-lg border border-line bg-white">
+                <div class="border-b border-line p-4"><x-field name="form.date" type="date" :label="__('money.which_day')" max="{{ today()->toDateString() }}" wire:model.live="form.date" class="sm:max-w-xs" /></div>
+                @if ($problem)
+                    <p role="status" class="px-4 py-6 font-medium">{{ $problem }}</p>
+                @else
+                    <x-list-table>
+                        <x-slot:head>
+                            <th scope="col">{{ __('money.account') }}</th>
+                            <th scope="col" class="text-right max-lg:hidden">{{ __('money.statement_opening') }}</th>
+                            <th scope="col" class="text-right max-lg:hidden">{{ __('money.statement_in') }}</th>
+                            <th scope="col" class="text-right max-lg:hidden">{{ __('money.statement_out') }}</th>
+                            <th scope="col" class="text-right max-sm:hidden">{{ __('money.should_have') }}</th>
+                            <th scope="col">{{ __('money.counted') }}</th>
+                        </x-slot:head>
+                        @foreach ($accounts as $row)
+                            <tr wire:key="count-{{ $row['account']->id }}">
+                                <td><p class="font-medium break-words">{{ $row['account']->name }}</p>@unless ($row['mustCount'])<p class="text-sm text-mute">{{ __('money.counted_optional') }}</p>@endunless<p class="text-sm text-mute tabular-nums sm:hidden">{{ __('money.should_have') }} {{ Money::format($row['closing']) }}</p></td>
+                                @foreach (['opening', 'in', 'out'] as $part)<td class="text-right whitespace-nowrap text-mute tabular-nums max-lg:hidden">{{ Money::format($row[$part]) }}</td>@endforeach
+                                <td class="text-right font-semibold whitespace-nowrap tabular-nums max-sm:hidden">{{ Money::format($row['closing']) }}</td>
+                                <td class="w-56 max-sm:w-40 [&_label]:sr-only"><x-money-field name="form.counts.{{ $row['account']->id }}" :label="$row['mustCount'] ? __('money.counted') : __('money.counted_optional')" /></td>
+                            </tr>
+                        @endforeach
+                    </x-list-table>
+                    <div class="flex justify-end rounded-b-lg border-t border-line bg-page/60 px-4 py-3"><x-button type="submit" class="max-sm:w-full"><x-icon name="check" class="size-4.5" />{{ __('money.close_day') }}</x-button></div>
+                @endif
+            </form>
+            <x-panel :title="__('money.what_happened_that_day')">
+                @if ($movements->isEmpty())
+                    <x-empty icon="money">{{ __('money.nothing_that_day') }}</x-empty>
+                @else
+                    <x-list-table>
+                        <x-slot:head>
+                            <th scope="col">{{ __('common.entry') }}</th>
+                            <th scope="col" class="max-sm:hidden">{{ __('money.account') }}</th>
+                            <th scope="col" class="text-right">{{ __('money.statement_in') }}</th>
+                            <th scope="col" class="text-right">{{ __('money.statement_out') }}</th>
+                        </x-slot:head>
+                        @foreach ($movements as $line)
+                            <tr wire:key="movement-{{ $line->id }}">
+                                <td><p class="font-medium break-words">{{ $line->entry->source->entryTitle() }}</p><p class="text-sm break-words text-mute">{{ $line->entry->source->entryDetail() }}</p></td>
+                                <td class="break-words text-mute max-sm:hidden">{{ $line->account->name }}</td>
+                                <td class="text-right whitespace-nowrap text-brand-dark tabular-nums">@unless (Money::isZero($line->debit)){{ Money::format($line->debit) }}@endunless</td>
+                                <td class="text-right whitespace-nowrap text-act-pay tabular-nums">@unless (Money::isZero($line->credit)){{ Money::format($line->credit) }}@endunless</td>
+                            </tr>
+                        @endforeach
+                    </x-list-table>
+                @endif
+            </x-panel>
+        </x-tab-panel>
+        <x-tab-panel name="earlier">
+            <x-filter-bar :$preset :error="$dateError" />
+            <x-panel :rows="$closes">
+                @if ($closes->isEmpty())
+                    <x-empty icon="calendar">{{ __('filters.no_rows') }}</x-empty>
+                @else
+                    <x-list-table>
+                        <x-slot:head>
+                            <th scope="col">{{ __('money.date') }}</th>
+                            <th scope="col">{{ __('money.counted') }}</th>
+                            <th scope="col" class="max-md:hidden">{{ __('common.by') }}</th>
+                            <th scope="col"><span class="sr-only">{{ __('common.actions') }}</span></th>
+                        </x-slot:head>
+                        @foreach ($closes as $close)
+                            <tr wire:key="close-{{ $close->id }}">
+                                <td class="whitespace-nowrap">
+                                    <p @class(['font-medium tabular-nums', 'text-mute line-through' => $close->reopened_at])>{{ $close->date->format('d/m/Y') }}</p>
+                                    @if ($close->reopened_at)<x-badge tone="warn">{{ __('money.reopened') }}</x-badge>@elseif ($close->corrected_at)<x-badge>{{ __('money.corrected_later') }}</x-badge>@endif
+                                </td>
+                                <td>@foreach ($close->counts as $count)<p class="tabular-nums">{{ __('money.count_line', ['name' => $count->moneyAccount->name, 'expected' => Money::format($count->expected), 'counted' => Money::format($count->counted), 'difference' => $count::inWords($count->difference)]) }}</p>@endforeach</td>
+                                <td class="text-mute max-md:hidden">{{ $close->closer->name }}<span class="block text-sm tabular-nums">{{ $close->closed_at->format('d/m/Y H:i') }}</span></td>
+                                <x-row-actions>@if ($close->id === $latestId)<x-icon-button icon="undo" wire:click="askToReopen({{ $close->id }})" :label="__('money.reopen_day')" />@endif</x-row-actions>
+                            </tr>
+                        @endforeach
+                    </x-list-table>
+                @endif
+            </x-panel>
+        </x-tab-panel>
+    </x-tabs>
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

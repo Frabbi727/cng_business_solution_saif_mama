@@ -5,23 +5,25 @@
     $rows = collect($logs instanceof Illuminate\Contracts\Pagination\Paginator ? $logs->items() : $logs);
     $rows = Illuminate\Database\Eloquent\Collection::make($rows);
     [$effects, $later, $links] = [$history->effects($rows), $history->later($rows), $linked ? $history->links($rows) : []];
-    $colours = ['created' => 'bg-act-buy', 'updated' => 'bg-act-receive', 'deleted' => 'bg-act-pay', 'login_failed' => 'bg-act-sell', 'access_refused' => 'bg-act-sell'];
+    $tones = ['created' => 'good', 'updated' => 'warn', 'deleted' => 'bad', 'login_failed' => 'bad', 'access_refused' => 'bad'];
+    $columns = 'sm:grid-cols-[8.5rem_8rem_8rem_1fr_1rem]';
 @endphp
+<div aria-hidden="true" title="{{ __('filters.open_hint') }}" class="hidden gap-x-4 border-b border-line bg-page px-4 py-2 text-sm font-medium text-mute sm:grid {{ $columns }}"><span>{{ __('money.date') }}</span><span>{{ __('filters.user') }}</span><span>{{ __('filters.action') }}</span><span>{{ __('common.entry') }}</span></div>
 <ul class="divide-y divide-line">
     @foreach ($rows as $log)
         @php([$changes, $hasOld, $hasNew] = [$log->changes(), $log->old_values !== [], $log->new_values !== []])
         <li wire:key="log-{{ $log->id }}">
             <details class="group">
-                <summary class="grid min-h-14 list-none grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 py-2.5 hover:bg-page sm:grid-cols-[8.5rem_8rem_8rem_1fr_auto] [&::-webkit-details-marker]:hidden">
+                <summary class="grid min-h-14 list-none grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-page {{ $columns }} [&::-webkit-details-marker]:hidden">
                     <time datetime="{{ $log->created_at->toIso8601String() }}" class="text-sm text-mute">{{ $log->created_at->format('d/m/Y H:i') }}</time>
                     <span class="order-last col-span-2 truncate text-sm sm:order-none sm:col-span-1 sm:text-base">{{ $log->user?->name ?? __('filters.nobody') }}</span>
-                    <span><span class="rounded-md px-2 py-1 text-sm font-semibold text-white {{ $colours[$log->action->value] ?? 'bg-mute' }}">{{ $log->action->label() }}</span></span>
+                    <span><x-badge :tone="$tones[$log->action->value] ?? 'quiet'">{{ $log->action->label() }}</x-badge></span>
                     <span class="col-span-2 font-medium break-words sm:col-span-1">{{ $log->summary() }}
                         @isset ($later[$log->id])<span @class(['block text-sm', 'text-act-pay' => $later[$log->id] === App\Enums\LogAction::Deleted, 'text-mute' => $later[$log->id] !== App\Enums\LogAction::Deleted])>{{ $later[$log->id] === App\Enums\LogAction::Deleted ? __('filters.later_deleted') : __('filters.later_updated') }}</span>@endisset
                     </span>
                     <x-icon name="chevron" class="hidden size-4 transition-transform group-open:rotate-90 sm:block" />
                 </summary>
-                <div class="mb-3 flex flex-col gap-4 rounded-lg bg-page p-4">
+                <div class="flex flex-col gap-4 border-t border-line bg-page p-4">
                     @if ($log->reason && $log->reason !== ($log->new_values['note'] ?? null))
                         <p class="break-words"><span class="text-mute">{{ __('filters.reason') }}:</span> {{ $log->reason }}</p>
                     @endif

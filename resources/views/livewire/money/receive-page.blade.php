@@ -55,7 +55,7 @@
                         @can('owner')<x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />@else @error('form.date') <p role="alert" class="font-medium text-act-pay">{{ $message }}</p> @enderror @endcan
                         <x-field name="form.note" :label="__('money.note')" maxlength="300" />
                     </div>
-                    <dl class="rounded-xl bg-brand-dark p-4 text-white"><x-amount :label="__('people.total_received')" :value="$total" class="text-2xl" /></dl>
+                    <dl class="rounded-xl bg-brand-pale p-4 text-brand-dark"><x-amount :label="__('people.total_received')" :value="$total" class="text-2xl" /></dl>
                     <div><x-button type="submit">{{ __('common.save') }}</x-button></div>
                 </form>
             @endif

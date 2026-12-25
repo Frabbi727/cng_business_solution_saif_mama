@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Money\AccountFormPage;
 use App\Livewire\Money\AccountsPage;
 use App\Livewire\Money\DayClosePage;
 use App\Livewire\Money\EditEntryPage;
@@ -16,6 +17,8 @@ Route::livewire('/money/receive', ReceivePage::class)->name('money.receive');
 
 Route::middleware('can:owner')->prefix('money')->name('money.')->group(function () {
     Route::livewire('/accounts', AccountsPage::class)->name('accounts');
+    Route::livewire('/accounts/new', AccountFormPage::class)->name('accounts.new');
+    Route::livewire('/accounts/{moneyAccount}/edit', AccountFormPage::class)->whereNumber('moneyAccount')->name('accounts.edit');
     Route::livewire('/accounts/{moneyAccount}', StatementPage::class)->whereNumber('moneyAccount')->name('accounts.statement');
     Route::livewire('/entries', EntriesPage::class)->name('entries');
     Route::livewire('/pay', PayPage::class)->name('pay');

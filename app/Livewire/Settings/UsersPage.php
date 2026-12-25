@@ -3,13 +3,9 @@
 namespace App\Livewire\Settings;
 
 use App\Actions\Users\ResetUserPassword;
-use App\Actions\Users\SaveUser;
 use App\Actions\Users\SetUserActive;
-use App\Enums\UserRole;
 use App\Livewire\Concerns\ConfirmsActions;
-use App\Livewire\Concerns\MapsFormErrors;
 use App\Livewire\Concerns\OwnerOnly;
-use App\Livewire\Concerns\UsesFormDialog;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
@@ -17,29 +13,12 @@ use Livewire\Component;
 
 class UsersPage extends Component
 {
-    use ConfirmsActions, MapsFormErrors, OwnerOnly, UsesFormDialog;
-
-    private const EMPTY_FORM = ['name' => '', 'phone' => '', 'role' => 'salesman', 'password' => ''];
-
-    #[Locked]
-    public ?int $editingId = null;
+    use ConfirmsActions, OwnerOnly;
 
     #[Locked]
     public ?int $resettingId = null;
 
-    /** @var array{name: string, phone: string, role: string, password: string} */
-    public array $form = self::EMPTY_FORM;
-
     public string $newPassword = '';
-
-    public function edit(int $id): void
-    {
-        $user = User::query()->findOrFail($id);
-        $this->closeForm();
-        $this->openForm();
-        $this->editingId = $id;
-        $this->form = ['name' => $user->name, 'phone' => $user->phone, 'role' => $user->role->value, 'password' => ''];
-    }
 
     public function startReset(int $id): void
     {
@@ -51,27 +30,7 @@ class UsersPage extends Component
     {
         $this->cancelConfirmation();
         $this->resetErrorBag();
-        $this->reset('isFormOpen', 'editingId', 'resettingId', 'form', 'newPassword');
-    }
-
-    public function save(): void
-    {
-        $data = $this->withFormErrors(fn (): array => app(SaveUser::class)->validate($this->form, $this->editingId));
-
-        $this->askToConfirm(__($this->editingId === null ? 'settings.confirm_add_user' : 'settings.confirm_change_user', [
-            'name' => $data['name'],
-            'role' => UserRole::from($data['role'])->label(),
-        ]), 'store', [$this->form, $this->editingId]);
-    }
-
-    /**
-     * @param  array{name: string, phone: string, role: string, password: string}  $form
-     */
-    protected function store(array $form, ?int $id): void
-    {
-        $this->withFormErrors(fn (): User => app(SaveUser::class)->handle($form, $id));
-        $this->closeForm();
-        $this->notify(__('settings.saved'));
+        $this->reset('resettingId', 'newPassword');
     }
 
     public function askToToggle(int $id): void
@@ -108,7 +67,6 @@ class UsersPage extends Component
     {
         return view('livewire.settings.users-page', [
             'users' => User::query()->orderByDesc('is_active')->orderBy('name')->orderBy('id')->get(),
-            'roles' => collect(UserRole::cases())->mapWithKeys(fn (UserRole $role): array => [$role->value => $role->label()])->all(),
         ])->title(__('menu.settings_users'));
     }
 }

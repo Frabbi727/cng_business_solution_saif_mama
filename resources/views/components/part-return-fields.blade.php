@@ -18,7 +18,7 @@
 @else
     @error('form.items') <p role="alert" class="font-medium text-act-pay">{{ $message }}</p> @enderror
 @endif
-<dl class="grid grid-cols-2 gap-4 rounded-xl bg-brand-dark p-4 text-white">
+<dl class="grid grid-cols-2 gap-4 rounded-xl bg-brand-pale p-4 text-brand-dark">
     <x-amount :label="__('parts.return_value')" :$value class="text-xl" />
     <x-amount :label="__('parts.give_back')" :value="$refund" class="text-xl" />
 </dl>

@@ -2,13 +2,13 @@
     @unless ($report->isAboutNow())<x-filter-bar :$preset :error="$dateError" />@endunless
     @if ($table)
         @php($name = $table->rowName())
-        <section class="overflow-hidden rounded-lg border border-line bg-white">
+        <x-panel :$rows>
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
                 <p class="min-w-0 flex-1 basis-64 text-sm text-mute">{{ $table->hint }}</p>
                 <x-report-links :$report :$from :$to />
             </div>
             @if ($rows->isEmpty())
-                <x-empty class="p-4">{{ __('filters.no_rows') }}</x-empty>
+                <x-empty icon="reports">{{ __('filters.no_rows') }}</x-empty>
             @else
                 <x-list-table>
                     <x-slot:head>
@@ -40,8 +40,7 @@
                         </x-slot:foot>
                     @endif
                 </x-list-table>
-                <div class="border-t border-line px-4 pb-4">{{ $rows->links('components.pagination') }}</div>
             @endif
-        </section>
+        </x-panel>
     @endif
 </div>

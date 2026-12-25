@@ -145,6 +145,6 @@ class ContractPage extends Component
             'profit' => $isOwner ? Money::sub($contract->netPrice(), $contract->unit_cost) : null,
             'accounts' => $isOwner ? $this->moneyAccounts() : [],
             'outcome' => $isOwner ? $this->outcome($contract, $position) : null,
-        ])->title($contract->contract_no);
+        ])->title($contract->contract_no)->layoutData(['heading' => __('menu.cng_contracts'), 'back' => route('cng.contracts')]);
     }
 }

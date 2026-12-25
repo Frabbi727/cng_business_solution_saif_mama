@@ -39,7 +39,6 @@ return [
     'used_for' => 'Used for',
     'add_item' => 'Add new',
     'change_item' => 'Change',
-    'stop_editing' => 'Do not change',
     'search' => 'Search',
     'list_empty' => 'Nothing is added yet.',
     'nothing_found' => 'Nothing found.',

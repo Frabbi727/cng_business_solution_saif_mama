@@ -5,6 +5,7 @@ use App\Actions\Parts\ReturnParts;
 use App\Enums\AccountCode;
 use App\Exceptions\BelowZeroException;
 use App\Livewire\Parts\ReturnPage;
+use App\Livewire\Parts\ReturnsPage;
 use App\Livewire\Parts\SalePage;
 use App\Models\Customer;
 use App\Models\MoneyAccount;
@@ -98,7 +99,8 @@ it('takes back goods sold before the app at the average cost, all of it refunded
     $return = PartReturn::sole();
     expect($return)->part_sale_id->toBeNull()->refund->toBe('1300.00')->and($return->items->sole()->cost)->toBe('1000.00')
         ->and($this->mobil->fresh())->qty_on_hand->toBe('92.000')->stock_value->toBe('46000.00');
-    $page->assertSee('৳1,300');
+    $page->assertRedirect(route('parts.returns'));
+    Livewire::test(ReturnsPage::class)->assertSee('৳1,300');
 });
 
 it('uses the last average cost when nothing is left in stock', function () {

@@ -107,6 +107,6 @@ class CustomerAdvancePage extends Component
     public function render(LedgerService $ledger): View
     {
         return view('livewire.people.customer-advance-page', ['held' => $ledger->customerAdvance($this->customer), 'accounts' => $this->moneyAccounts()])
-            ->title($this->type === CustomerAdvanceType::Received ? __('people.receive_advance') : __('people.return_advance'));
+            ->title($this->type === CustomerAdvanceType::Received ? __('people.receive_advance') : __('people.return_advance'))->layoutData(['back' => route('people.customers.show', $this->customer)]);
     }
 }

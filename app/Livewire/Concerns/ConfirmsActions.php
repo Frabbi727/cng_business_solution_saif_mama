@@ -76,6 +76,15 @@ trait ConfirmsActions
         $this->reset('confirmMessage', 'confirmReview', 'confirmAction', 'confirmArguments', 'confirmToken');
     }
 
+    /**
+     * Leave the form, and say on the next page that it is saved.
+     */
+    protected function savedAndOpen(string $route, mixed $parameters = []): void
+    {
+        session()->flash('toast', __('settings.saved'));
+        $this->redirectRoute($route, $parameters, navigate: true);
+    }
+
     protected function notify(string $message): void
     {
         $this->dispatch('toast', message: $message);

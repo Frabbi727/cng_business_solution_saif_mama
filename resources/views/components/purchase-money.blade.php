@@ -11,7 +11,7 @@
     </div>
 </div>
 <x-field name="form.note" :label="__('money.note')" maxlength="300" />
-<dl class="grid grid-cols-2 gap-4 rounded-xl bg-brand-dark p-4 text-white">
+<dl class="grid grid-cols-2 gap-4 rounded-xl bg-brand-pale p-4 text-brand-dark">
     <div><dt>{{ __('cng.goods_total') }}</dt><dd class="text-2xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($totals['goods']) }}</dd></div>
     <div><dt>{{ str_starts_with($totals['dena'], '-') ? __('people.advance') : __('people.dena') }}</dt><dd class="text-2xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format(ltrim($totals['dena'], '-')) }}</dd></div>
 </dl>

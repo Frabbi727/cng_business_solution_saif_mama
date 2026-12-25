@@ -63,4 +63,5 @@ return [
     'advance_added' => 'Added',
     'advance_taken' => 'Used or given back',
     'check_customer_advance_differs' => 'The advance of customer :name is :books in the books but :wanted by what was received, used and given back.',
+    'dues_and_payments' => 'Dues and payments',
 ];

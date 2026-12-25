@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\People\SaveSupplier;
+use App\Livewire\People\SupplierFormPage;
 use App\Livewire\People\SupplierPage;
 use App\Livewire\People\SuppliersPage;
 use App\Models\Supplier;
@@ -12,14 +13,16 @@ use Livewire\Livewire;
 beforeEach(fn () => $this->actingAs(User::factory()->owner()->create()));
 
 it('adds and changes a supplier', function () {
-    Livewire::test(SuppliersPage::class)->set('form', ['name' => 'Bajaj House', 'phone' => '', 'address' => ''])->call('save')->confirmNow()->assertHasNoErrors()->assertSee('Bajaj House');
+    Livewire::test(SupplierFormPage::class)->set('form', ['name' => 'Bajaj House', 'phone' => '', 'address' => ''])->call('save')->confirmNow()->assertHasNoErrors()->assertRedirect(route('people.suppliers.show', Supplier::sole()));
+    Livewire::test(SuppliersPage::class)->assertSee('Bajaj House');
 
-    Livewire::test(SupplierPage::class, ['supplier' => Supplier::sole()])->call('edit')->set('form.phone', '01711000009')->call('save')->confirmNow()->assertSee('01711000009');
+    Livewire::test(SupplierFormPage::class, ['supplier' => Supplier::sole()])->set('form.phone', '01711000009')->call('save')->confirmNow()->assertHasNoErrors();
+    Livewire::test(SupplierPage::class, ['supplier' => Supplier::sole()])->assertSee('01711000009');
     expect(Supplier::sole()->phone)->toBe('01711000009');
 });
 
 it('needs a name and refuses a wrong phone', function () {
-    Livewire::test(SuppliersPage::class)->set('form', ['name' => '', 'phone' => '12', 'address' => ''])->call('save')->assertHasErrors(['form.name', 'form.phone']);
+    Livewire::test(SupplierFormPage::class)->set('form', ['name' => '', 'phone' => '12', 'address' => ''])->call('save')->assertHasErrors(['form.name', 'form.phone']);
 });
 
 it('shows dena and advance apart', function () {

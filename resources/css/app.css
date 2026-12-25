@@ -112,6 +112,29 @@
         }
     }
 
+    .tab-list {
+        @apply flex overflow-x-auto;
+        scrollbar-width: none;
+    }
+
+    .tab {
+        @apply relative flex min-h-11 shrink-0 items-center gap-2 px-4 font-medium text-mute hover:text-ink;
+    }
+
+    .tab[aria-selected='true'],
+    .tab[aria-pressed='true'] {
+        @apply text-brand-dark;
+    }
+
+    .tab[aria-selected='true']::after,
+    .tab[aria-pressed='true']::after {
+        @apply absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-brand content-[''];
+    }
+
+    .tab-count {
+        @apply rounded-full bg-page px-2 text-sm tabular-nums;
+    }
+
     .menu-link {
         @apply flex min-h-control w-full items-center gap-3 rounded-md px-3 text-left hover:bg-page;
     }

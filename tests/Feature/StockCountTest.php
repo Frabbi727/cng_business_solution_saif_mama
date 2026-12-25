@@ -4,6 +4,7 @@ use App\Actions\Parts\BuyParts;
 use App\Enums\AccountCode;
 use App\Enums\Division;
 use App\Livewire\Parts\CountPage;
+use App\Livewire\Parts\CountsPage;
 use App\Models\JournalLine;
 use App\Models\Part;
 use App\Models\PartAdjustment;
@@ -57,7 +58,8 @@ it('refuses wrong counts and damage', function (string $reason, string $qty, str
 it('is entered on the page and listed there', function () {
     $page = Livewire::test(CountPage::class)->set('partSearch', 'mobil')->call('addPart', $this->mobil->id)->set('form.qty', '97')->call('save')->assertHasNoErrors();
     expect($page->get('confirmMessage'))->toContain('100')->toContain('97');
-    $page->confirmNow()->assertHasNoErrors()->assertSee('৳1,500')->assertSee('Mobil 4T');
+    $page->confirmNow()->assertHasNoErrors()->assertRedirect(route('parts.count'));
+    Livewire::test(CountsPage::class)->assertSee('৳1,500')->assertSee('Mobil 4T');
     Livewire::test(CountPage::class, ['part' => (string) $this->mobil->id])->assertSet('form.part_id', (string) $this->mobil->id);
 });
 

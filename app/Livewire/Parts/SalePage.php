@@ -90,6 +90,6 @@ class SalePage extends Component
             'events' => $events->when($cost === null, fn ($events) => $events->reject(fn (BakiEvent $event): bool => $event->isCancelled())),
             'cost' => $cost,
             'profit' => $cost === null ? null : Money::sub(Money::sub($sale->total, $sums['returned']), $cost),
-        ])->title($sale->sale_no);
+        ])->title($sale->sale_no)->layoutData(['heading' => __('menu.parts_sales'), 'back' => route('parts.sales')]);
     }
 }

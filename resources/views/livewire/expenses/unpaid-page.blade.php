@@ -1,9 +1,9 @@
 <div class="flex flex-col gap-4">
     <x-item-error />
-    <section class="overflow-hidden rounded-lg border border-line bg-white">
+    <x-panel :rows="$expenses">
         <dl class="flex items-baseline gap-2 border-b border-line px-4 py-3"><dt class="text-sm text-mute">{{ __('expenses.total_unpaid') }}</dt><dd class="font-semibold tabular-nums">{{ App\Support\Money::format($total) }}</dd></dl>
         @if ($expenses->isEmpty())
-            <x-empty class="p-4">{{ __('filters.no_rows') }}</x-empty>
+            <x-empty icon="expenses">{{ __('filters.no_rows') }}</x-empty>
         @else
             <x-list-table>
                 <x-slot:head>
@@ -24,9 +24,8 @@
                     </tr>
                 @endforeach
             </x-list-table>
-            <div class="border-t border-line px-4 pb-4">{{ $expenses->links('components.pagination') }}</div>
         @endif
-    </section>
+    </x-panel>
     @if ($paying)
         <x-form-dialog :title="$paying->entryTitle().', '.$paying->period->format('m/Y')" close="stop" :button="__('expenses.pay')">
             <div class="flex flex-col gap-4"><x-payment-out-fields :$form :$accounts /></div>

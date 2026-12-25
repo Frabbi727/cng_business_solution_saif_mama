@@ -23,6 +23,6 @@ class StatementPage extends Component
         return view('livewire.money.statement-page', [
             'statement' => $statement,
             'rows' => $statement === null ? null : $this->page($statement['rows'], 'date'),
-        ])->title(__('money.statement_of', ['name' => $this->moneyAccount->name]));
+        ])->title(__('money.statement_of', ['name' => $this->moneyAccount->name]))->layoutData(['back' => route('money.accounts')]);
     }
 }

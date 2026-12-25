@@ -2,8 +2,6 @@
 
 namespace App\Livewire\People;
 
-use App\Livewire\Concerns\SavesCustomerForm;
-use App\Livewire\Concerns\UsesFormDialog;
 use App\Models\Customer;
 use App\Services\LedgerService;
 use Illuminate\Contracts\View\View;
@@ -13,27 +11,14 @@ use Livewire\WithPagination;
 
 class CustomersPage extends Component
 {
-    use SavesCustomerForm, UsesFormDialog, WithPagination;
+    use WithPagination;
 
     #[Url]
     public string $search = '';
 
-    /** @var array<string, ?string> */
-    public array $form = self::EMPTY_CUSTOMER;
-
     public function updatedSearch(): void
     {
         $this->resetPage();
-    }
-
-    public function save(): void
-    {
-        $this->askToSaveCustomer($this->form);
-    }
-
-    protected function customerSaved(Customer $customer): void
-    {
-        $this->closeForm();
     }
 
     public function render(LedgerService $ledger): View

@@ -330,7 +330,7 @@ class ReportService
     private function sourcesOf(SupportCollection $rows): array
     {
         return $rows->groupBy('source_type')
-            ->map(fn (SupportCollection $rows, string $type): array => Relation::getMorphedModel($type)::query()->findMany($rows->pluck('source_id'))->keyBy('id')->all())
+            ->map(fn (SupportCollection $rows, string $type): array => Relation::getMorphedModel($type)::query()->with(Relation::getMorphedModel($type)::entryRelations())->findMany($rows->pluck('source_id'))->keyBy('id')->all())
             ->all();
     }
 }
