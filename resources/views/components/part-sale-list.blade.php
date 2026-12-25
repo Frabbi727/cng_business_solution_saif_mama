@@ -9,6 +9,7 @@
             <th scope="col" class="max-sm:hidden">{{ __('money.date') }}</th>
             @if ($withCustomer)<th scope="col">{{ __('people.customer') }}</th>@endif
             <th scope="col" class="text-right">{{ __('parts.total') }}</th>
+            <th scope="col" class="text-right max-md:hidden">{{ __('people.paid') }}</th>
             <th scope="col" class="text-right max-sm:hidden">{{ __('people.baki') }}</th>
             <th scope="col" class="max-sm:hidden"><span class="sr-only">{{ __('common.actions') }}</span></th>
         </x-slot:head>
@@ -25,6 +26,7 @@
                     <span class="font-semibold">{{ App\Support\Money::format($sale->total) }}</span>
                     @if ($owes)<p class="text-sm text-act-pay sm:hidden">{{ __('people.baki') }} {{ App\Support\Money::format($sums[$sale->id]['due']) }}</p>@endif
                 </td>
+                <td class="text-right whitespace-nowrap tabular-nums max-md:hidden">{{ App\Support\Money::format(App\Support\Money::sub($sums[$sale->id]['paid'], $sums[$sale->id]['refunded'])) }}</td>
                 <td @class(['text-right whitespace-nowrap tabular-nums max-sm:hidden', 'font-semibold text-act-pay' => $owes, 'text-mute' => ! $owes])>{{ App\Support\Money::format($sums[$sale->id]['due']) }}</td>
                 <td class="w-px py-1! max-sm:hidden"><div class="flex justify-end">
                     <x-icon-button icon="eye" :href="route('parts.sales.show', $sale)" :label="__('common.view').' '.$sale->sale_no" />

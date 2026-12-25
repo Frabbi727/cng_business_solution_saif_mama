@@ -17,9 +17,7 @@
         @unless (Money::isZero($sale->discount_amount))<x-bill-line :label="__('parts.bill_discount')" :value="$sale->discount_amount" />@endunless
         @foreach ($sale->charges as $charge)<x-bill-line :label="$charge->type->name" :value="$charge->amount" />@endforeach
         <x-bill-line :label="__('parts.total')" :value="$sale->total" strong />
-        @unless (Money::isZero($sale->advance_used))<x-bill-line :label="__('parts.from_advance')" :value="$sale->advance_used" />@endunless
-        <x-bill-line :label="__('parts.received')" :value="Money::sub($sums['paid'], $sale->advance_used)" />
-        @unless (Money::isZero($sale->advance_kept))<x-bill-line :label="__('parts.kept_as_advance')" :value="$sale->advance_kept" />@endunless
+        <x-bill-line :label="__('parts.received')" :value="$sums['paid']" />
         @unless (Money::isZero($sums['waived']))<x-bill-line :label="__('enums.adjustment_type.waiver')" :value="$sums['waived']" />@endunless
         @unless (Money::isZero($sums['returned']))<x-bill-line :label="__('parts.returned')" :value="$sums['returned']" />@endunless
         @unless (Money::isZero($sums['refunded']))<x-bill-line :label="__('parts.given_back')" :value="$sums['refunded']" />@endunless

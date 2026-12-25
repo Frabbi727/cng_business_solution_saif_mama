@@ -18,13 +18,13 @@
                 </div>
                 <p x-show="recovered" x-cloak role="status" class="flex items-center gap-2 border-y border-amber-200 bg-amber-50 px-4 py-1 text-sm text-amber-800"><span class="flex-1">{{ __('parts.cart_is_back') }}</span><button type="button" wire:click="askToEmpty" class="min-h-8 font-medium underline pointer-coarse:min-h-control">{{ __('parts.discard_cart') }}</button></p>
                 <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4" x-bind:class="recovered && 'pt-3'">
-                    <x-sale-cart :$form :$picked :$bill :$customer :$customers :$discountTypes :$belowCost :$customerDue is-new>
+                    <x-sale-cart :$form :$picked :$bill :$customer :$customers :$discountTypes :$belowCost :$customerDue :$customerDues is-new>
                         @can('owner')<input id="form.date" type="date" wire:model.live="form.date" max="{{ today()->toDateString() }}" aria-label="{{ __('money.date') }}" @error('form.date') aria-invalid="true" @enderror class="min-h-control rounded-md max-sm:w-full sm:w-36 border border-field bg-white px-2.5">@endcan
                     </x-sale-cart>
                 </div>
             </section>
             <section class="border-line bg-white p-4 lg:col-start-1 lg:rounded-lg lg:border max-lg:border-t" aria-label="{{ __('parts.received_now') }}">
-                <x-sale-payment :$extra :$customerAdvance :$form :$bill :$chargeTypes :$customer :$accounts :$discountTypes :$due :$change :$over :$quickCash :$notes is-new>
+                <x-sale-payment :$form :$bill :$chargeTypes :$customer :$accounts :$discountTypes :$due :$change :$over :$quickCash :$notes :$customerDue is-new>
                     <div class="sticky bottom-0 -mx-4 -mb-4 rounded-b-lg bg-white px-4 pt-1 pb-4">
                         <x-button type="submit" class="min-h-12 w-full rounded-lg text-lg" :disabled="$count === 0"><x-icon name="check" />{{ __('parts.review_sale') }}</x-button>
                     </div>

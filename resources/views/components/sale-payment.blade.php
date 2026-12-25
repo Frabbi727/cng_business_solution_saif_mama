@@ -1,15 +1,14 @@
 {{-- The discount, sums and payment of a parts sale. Pair with the App\Livewire\Concerns\HasPartSaleForm trait, and with TakesSalePayment for a new sale. --}}
 @use('App\Support\Money')
-@props(['form', 'bill', 'accounts', 'discountTypes', 'chargeTypes', 'due', 'customer' => null, 'isNew' => false, 'change' => '0.00', 'over' => '0.00', 'extra' => '0.00', 'customerAdvance' => '0.00', 'quickCash' => [], 'notes' => []])
+@props(['form', 'bill', 'accounts', 'discountTypes', 'chargeTypes', 'due', 'customer' => null, 'isNew' => false, 'change' => '0.00', 'over' => '0.00', 'quickCash' => [], 'notes' => [], 'customerDue' => null])
 @php
     $payments = array_values(array_filter((array) ($form['lines'] ?? []), 'is_array'));
     $charges = array_values(array_filter((array) ($form['charges'] ?? []), 'is_array'));
     $unused = $chargeTypes->where('is_active', true)->except(array_column($charges, 'charge_type_id'));
     $isSplit = count($payments) > 1;
+    $owesBefore = $customerDue !== null && Money::compare($customerDue, '0') > 0;
     $discountType = $form['discount_type'] ?? '';
-    $usesAdvance = ($form['advance_used'] ?? '') !== '';
-    $hasBuyer = $customer || is_array($form['new_customer'] ?? null);
-    $needsCustomer = $isNew && $due !== null && Money::compare($due, '0') > 0 && ! $hasBuyer;
+    $needsCustomer = $isNew && $due !== null && Money::compare($due, '0') > 0 && ! $customer && ! is_array($form['new_customer'] ?? null);
 @endphp
 <div {{ $attributes->class('flex flex-col gap-2.5') }}>
     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
@@ -53,27 +52,17 @@
         <p class="flex justify-between gap-4 text-sm text-mute tabular-nums"><span>{{ __('cng.discount') }}</span><span>−{{ Money::format($bill['discount_amount']) }}</span></p>
     @endunless
     <p class="flex items-baseline justify-between gap-4"><span class="font-semibold">{{ __('parts.total') }}</span><span class="text-3xl font-bold whitespace-nowrap tabular-nums">{{ Money::format($bill['total']) }}</span></p>
-    @if ($isNew && ($usesAdvance || ! Money::isZero($customerAdvance)))
-        <div class="flex flex-col gap-1">
-            <div class="flex items-center justify-between gap-2">
-                <p class="text-sm text-mute">{{ __('people.advance_held') }} <span class="font-semibold whitespace-nowrap text-ink tabular-nums">{{ Money::format($customerAdvance) }}</span></p>
-                @if ($usesAdvance)
-                    <div class="flex items-center gap-2">
-                        <input id="form.advance_used" type="text" inputmode="decimal" autocomplete="off" placeholder="৳" wire:model.live.debounce.500ms="form.advance_used" aria-label="{{ __('parts.from_advance') }}" @error('form.advance_used') aria-invalid="true" @enderror
-                            class="min-h-control w-28 rounded-md border border-field bg-white px-3 text-right font-semibold tabular-nums">
-                        <x-icon-button icon="close" :label="__('parts.remove_advance')" wire:click="removeAdvance" />
-                    </div>
-                @else
-                    <button type="button" wire:click="useAdvance" class="min-h-control rounded-md bg-brand-pale px-3 text-sm font-medium text-brand-dark hover:bg-line">{{ __('parts.use_advance') }}</button>
-                @endif
-            </div>
+    @if ($owesBefore)
+        <div class="flex items-center justify-between gap-3 text-act-pay">
+            <span class="font-medium">{{ __('parts.previous_due') }}</span>
+            <span class="flex items-center gap-3">
+                <a href="{{ route('money.receive', ['customer' => $customer->id]) }}" class="inline-flex min-h-8 items-center rounded-md border border-line bg-page px-2.5 text-sm font-medium text-ink hover:border-mute pointer-coarse:min-h-control">{{ __('menu.money_receive') }}</a>
+                <span class="text-xl font-bold whitespace-nowrap tabular-nums">{{ Money::format($customerDue) }}</span>
+            </span>
         </div>
     @endif
-    @if ($isNew) @error('form.advance_used') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror @endif
     @if (! $isNew)
         <div class="grid gap-4 sm:grid-cols-2">
-            @if ($usesAdvance || ! Money::isZero($customerAdvance))<x-money-field name="form.advance_used" :label="__('parts.from_advance')" wire:model.live.debounce.500ms="form.advance_used" />@endif
-            @if ($hasBuyer)<x-money-field name="form.advance_kept" :label="__('parts.kept_as_advance')" wire:model.live.debounce.500ms="form.advance_kept" />@endif
             <x-money-field name="form.paid_now" :label="__('parts.received_now')" :hint="__('parts.received_now_hint')" wire:model.live.debounce.500ms="form.paid_now" />
             <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes />
         </div>
@@ -124,7 +113,6 @@
             @error('form.lines.0.money_account_id') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
         @endif
         @error('form.paid_now') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
-        @error('form.advance_kept') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
         @error('form.lines') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
     @endif
     <div x-data="{ open: @js(! $isNew) }">
@@ -137,19 +125,15 @@
         @error('form.note')<span wire:key="open-notes" x-init="open = true" hidden></span>@enderror
     </div>
     <div aria-live="polite" class="flex flex-col gap-2">
-        @if ($isNew && $hasBuyer && ! $usesAdvance && ! Money::isZero($extra))
-            <label class="flex min-h-control cursor-pointer items-center gap-3 rounded-lg border border-line px-4 py-2 font-medium">
-                <input type="checkbox" wire:model.live="form.keep_change" class="size-5 accent-brand">
-                <span class="flex-1">{{ __('parts.keep_as_advance') }}</span>
-                @if (($form['keep_change'] ?? false) === true)<span class="text-xl font-bold whitespace-nowrap text-brand-dark tabular-nums">{{ Money::format($extra) }}</span>@endif
-            </label>
-        @endif
         @if (! Money::isZero($over))
             <p class="rounded-lg border border-act-pay/30 bg-act-pay/5 px-4 py-2 font-medium text-act-pay">{{ __('parts.split_over', ['amount' => Money::format($over)]) }}</p>
         @elseif (! Money::isZero($change))
             <p class="flex items-center justify-between gap-4 rounded-lg border border-brand/30 bg-brand-pale px-4 py-2 text-brand-dark"><span class="font-medium">{{ __('parts.give_back_change') }}</span><span class="text-2xl font-bold whitespace-nowrap tabular-nums">{{ Money::format($change) }}</span></p>
         @elseif ($due !== null && Money::compare($due, '0') > 0)
             <p class="flex items-center justify-between gap-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-amber-800"><span class="font-medium">{{ __('parts.due') }}</span><span class="text-2xl font-bold whitespace-nowrap tabular-nums">{{ Money::format($due) }}</span></p>
+        @endif
+        @if ($owesBefore && $due !== null)
+            <p class="flex items-center justify-between gap-4 px-4 font-medium text-act-pay"><span>{{ __('parts.due_after') }}</span><span class="text-lg font-bold whitespace-nowrap tabular-nums">{{ Money::format(Money::add($customerDue, $due)) }}</span></p>
         @endif
         @if ($needsCustomer)<p class="rounded-md border border-act-pay/30 bg-act-pay/5 px-3 py-1.5 text-sm text-act-pay">{{ __('parts.baki_needs_customer') }}</p>@endif
     </div>

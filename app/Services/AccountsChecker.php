@@ -60,7 +60,6 @@ class AccountsChecker
             ...($only === null ? $this->entriesWithoutDocument() : []),
             ...$this->differingBaki($only),
             ...$this->differingAdvances($only),
-            ...$this->differingCustomerAdvances($only),
             ...($only === null ? $this->differingSums() : []),
             ...$this->differingCloses($only),
             ...($only === null ? $this->differingReplays() : []),
@@ -160,31 +159,6 @@ class AccountsChecker
 
             if (Money::compare($books[$staff->id], $wanted) !== 0) {
                 $problems[] = $this->problem('expenses.check_advance_differs', ['name' => $staff->name, 'books' => Money::format($books[$staff->id]), 'wanted' => Money::format($wanted)]);
-            }
-        }
-
-        return $problems;
-    }
-
-    /**
-     * Customers whose advance in the books is not what they left, got back and used.
-     *
-     * @return list<array{key: string, data: array<string, string>}>
-     */
-    private function differingCustomerAdvances(?Operation $only): array
-    {
-        $account = Account::fixed(AccountCode::CustomerAdvance)->id;
-        $ids = $only === null ? Customer::query()->pluck('id')->all() : DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')
-            ->where('operation_id', $only->id)->where('account_id', $account)->distinct()->pluck('customer_id')->all();
-        $sum = fn (string $table, string $change) => DB::table($table)->whereNull('cancelled_at')->whereIn('customer_id', $ids)->groupBy('customer_id')->selectRaw("customer_id, sum({$change})::text as total")->pluck('total', 'customer_id');
-        [$books, $left, $sales] = [$this->ledger->customerAdvances($ids), $sum('customer_advances', "case type when 'received' then amount else -amount end"), $sum('part_sales', 'advance_kept - advance_used')];
-        $problems = [];
-
-        foreach (Customer::query()->findMany($ids) as $customer) {
-            $wanted = Money::add($left[$customer->id] ?? '0', $sales[$customer->id] ?? '0');
-
-            if (Money::compare($books[$customer->id], $wanted) !== 0) {
-                $problems[] = $this->problem('people.check_customer_advance_differs', ['name' => $customer->name, 'books' => Money::format($books[$customer->id]), 'wanted' => Money::format($wanted)]);
             }
         }
 

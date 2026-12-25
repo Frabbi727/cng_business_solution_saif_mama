@@ -166,6 +166,6 @@ it('shows the head of a customer with tabs for each kind of record', function ()
     $customer = Customer::factory()->create();
 
     $this->get(route('people.customers.show', $customer))->assertOk()->assertSee('role="tablist"', false)
-        ->assertSeeInOrder(['id="tab-history"', 'id="tab-bills"', 'id="tab-contracts"', 'id="tab-advance"'], false)
+        ->assertSeeInOrder(['id="tab-history"', 'id="tab-bills"', 'id="tab-contracts"'], false)->assertDontSee('id="tab-advance"', false)
         ->assertSee('href="'.route('people.customers.edit', $customer).'"', false);
 });

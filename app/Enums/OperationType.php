@@ -13,7 +13,6 @@ enum OperationType: string
     case SupplierPayment = 'supplier_payment';
     case CngSale = 'cng_sale';
     case CustomerPayment = 'customer_payment';
-    case CustomerAdvance = 'customer_advance';
     case ContractChange = 'contract_change';
     case PartSale = 'part_sale';
     case PartSaleWaiver = 'part_sale_waiver';

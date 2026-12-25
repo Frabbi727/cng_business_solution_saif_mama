@@ -44,8 +44,8 @@
         </x-slot:notice>
         <x-slot:figures>
             <x-figure :label="__('parts.total')" :value="Money::format($sale->total)" />
-            <x-figure :label="__('parts.received')" :value="Money::format(Money::sub($sums['paid'], $sale->advance_used))" />
-            @foreach ([[__('parts.from_advance'), $sale->advance_used], [__('parts.kept_as_advance'), $sale->advance_kept], [__('enums.adjustment_type.waiver'), $sums['waived']], [__('parts.returned'), $sums['returned']], [__('parts.given_back'), $sums['refunded']]] as [$label, $amount])
+            <x-figure :label="__('parts.received')" :value="Money::format($sums['paid'])" />
+            @foreach ([[__('enums.adjustment_type.waiver'), $sums['waived']], [__('parts.returned'), $sums['returned']], [__('parts.given_back'), $sums['refunded']]] as [$label, $amount])
                 @unless (Money::isZero($amount))<x-figure :$label :value="Money::format($amount)" />@endunless
             @endforeach
             <x-figure :label="__('people.baki')" :value="Money::format($sums['due'])" :tone="Money::isZero($sums['due']) ? '' : 'bad'" />

@@ -125,7 +125,6 @@ return [
         'period' => 'month',
         'staff' => 'staff',
         'advance_used' => 'advance taken off',
-        'advance_kept' => 'kept as advance',
         'day_of_month' => 'day of the month',
         'starts_on' => 'first month',
         'ends_on' => 'last month',

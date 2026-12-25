@@ -3,6 +3,7 @@
 namespace App\Livewire\People;
 
 use App\Models\Customer;
+use App\Services\CustomerCalculator;
 use App\Services\LedgerService;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Url;
@@ -21,12 +22,13 @@ class CustomersPage extends Component
         $this->resetPage();
     }
 
-    public function render(LedgerService $ledger): View
+    public function render(LedgerService $ledger, CustomerCalculator $calculator): View
     {
         $customers = Customer::query()->search($this->search)->orderByDesc('is_active')->orderBy('name')->orderBy('id')->paginate(25);
 
         return view('livewire.people.customers-page', [
             'customers' => $customers,
+            'totals' => $calculator->totals($customers->modelKeys()),
             'balances' => $ledger->customerBalances($customers->modelKeys()),
         ])->title(__('menu.people_customers'));
     }

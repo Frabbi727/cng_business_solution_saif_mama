@@ -125,7 +125,6 @@ return [
         'period' => 'মাস',
         'staff' => 'স্টাফ',
         'advance_used' => 'অগ্রিম কাটা',
-        'advance_kept' => 'অগ্রিম রাখা',
         'day_of_month' => 'মাসের তারিখ',
         'starts_on' => 'প্রথম মাস',
         'ends_on' => 'শেষ মাস',

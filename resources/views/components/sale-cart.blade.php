@@ -1,7 +1,7 @@
 {{-- The customer and the products of a parts sale. Its payment is in sale-payment. Pair with the App\Livewire\Concerns\HasPartSaleForm trait, and with TakesSalePayment for a new sale. --}}
 @use('App\Support\Money')
 @use('App\Support\Quantity')
-@props(['form', 'picked', 'bill', 'customer', 'customers', 'discountTypes', 'isNew' => false, 'belowCost' => [], 'customerDue' => null])
+@props(['form', 'picked', 'bill', 'customer', 'customers', 'discountTypes', 'isNew' => false, 'belowCost' => [], 'customerDue' => null, 'customerDues' => []])
 @php
     $items = array_values(array_filter((array) ($form['items'] ?? []), 'is_array'));
     $isToday = ($form['date'] ?? null) === today()->toDateString();
@@ -30,7 +30,7 @@
                 {{ $slot }}
             </div>
             <div x-show="open" x-cloak class="mt-2">
-                <x-customer-picker :$form :$customer :$customers :can-add-customer="$isNew" bare />
+                <x-customer-picker :$form :$customer :$customers :can-add-customer="$isNew" :dues="$customerDues" bare />
             </div>
             {{-- Opens the box when something in it needs attention. --}}
             @if ($isAdding || $errors->has('form.customer_id'))<span wire:key="open-customer" x-init="open = true" hidden></span>@endif

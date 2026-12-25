@@ -34,24 +34,6 @@ trait TakesSalePayment
         }
     }
 
-    /**
-     * Take as much off the bill as the customer left before.
-     */
-    public function useAdvance(): void
-    {
-        $total = app(SellParts::class)->read($this->form)[0]['total'];
-        $held = $this->advanceOfCustomer();
-        $this->form['advance_used'] = Money::compare($held, $total) > 0 ? $total : $held;
-        $this->form['keep_change'] = false;
-        $this->resetErrorBag(['form.advance_used', 'form.advance_kept', 'form.paid_now']);
-    }
-
-    public function removeAdvance(): void
-    {
-        $this->form['advance_used'] = '';
-        $this->resetErrorBag(['form.advance_used', 'form.advance_kept', 'form.paid_now']);
-    }
-
     public function changeQty(int $index, int $by): void
     {
         $items = $this->typedItems();
@@ -91,7 +73,7 @@ trait TakesSalePayment
 
         if (isset($lines[$index])) {
             $others = $this->sumOf(array_diff_key($lines, [$index => true]));
-            $rest = Money::sub($this->toCollect(app(SellParts::class)->read($this->form)[0]), $others);
+            $rest = Money::sub(app(SellParts::class)->read($this->form)[0]['total'], $others);
             $lines[$index]['amount'] = str_starts_with($rest, '-') ? '0.00' : $rest;
             $this->form['lines'] = $lines;
             $this->resetErrorBag(['form.paid_now', 'form.lines']);
@@ -114,7 +96,6 @@ trait TakesSalePayment
     /**
      * The sale as it is saved: money received above the total is change, so only the total counts as paid.
      * Over several accounts the parts are what was paid, and there is no change.
-     * What is more than the total can also stay with the shop as an advance.
      *
      * @param  array<string, mixed>  $form
      * @return array<string, mixed>
@@ -122,17 +103,14 @@ trait TakesSalePayment
     private function payable(array $form): array
     {
         $lines = $this->typedPayments($form);
-        $isSplit = count($lines) > 1;
-        $form = [...$form, 'advance_kept' => '', ...($isSplit ? ['paid_now' => $this->sumOf($lines)] : [])];
-        [$bill] = app(SellParts::class)->read($form);
-        $toCollect = $this->toCollect($bill);
-        $keeps = ($form['keep_change'] ?? false) === true;
 
-        if ($bill['paid_now'] === null || Money::compare($bill['paid_now'], $toCollect) <= 0 || ($isSplit && ! $keeps)) {
-            return $form;
+        if (count($lines) > 1) {
+            return [...$form, 'paid_now' => $this->sumOf($lines)];
         }
 
-        return [...$form, 'paid_now' => $toCollect, 'advance_kept' => $keeps ? Money::sub($bill['paid_now'], $toCollect) : ''];
+        [$bill] = app(SellParts::class)->read($form);
+
+        return $bill['paid_now'] !== null && Money::compare($bill['paid_now'], $bill['total']) > 0 ? [...$form, 'paid_now' => $bill['total']] : $form;
     }
 
     /**
@@ -175,21 +153,22 @@ trait TakesSalePayment
     {
         $options = $this->partSaleOptions(form: $this->payable($this->form));
         $received = $this->received($this->form);
-        $more = $received === null ? '0.00' : Money::sub($received, $this->toCollect($options['bill']));
+        $more = $received === null ? '0.00' : Money::sub($received, $options['bill']['total']);
         $isMore = Money::compare($more, '0') > 0;
         $isSplit = count($this->typedPayments()) > 1;
-        $keeps = ($this->form['keep_change'] ?? false) === true;
+
+        $ledger = app(LedgerService::class);
 
         return [
             ...$options,
-            'extra' => $isMore ? $more : '0.00',
             'due' => $received === null ? null : ($isMore ? '0.00' : Money::negate($more)),
-            'change' => $isMore && ! $isSplit && ! $keeps ? $more : '0.00',
-            'quickCash' => $this->quickCash($this->toCollect($options['bill'])),
+            'change' => $isMore && ! $isSplit ? $more : '0.00',
+            'quickCash' => $this->quickCash($options['bill']['total']),
             'notes' => self::NOTES,
-            'over' => $isMore && $isSplit && ! $keeps ? $more : '0.00',
+            'over' => $isMore && $isSplit ? $more : '0.00',
             'belowCost' => Gate::allows('owner') ? app(SellParts::class)->linesBelowCost($options['bill']) : [],
-            'customerDue' => $options['customer'] instanceof Customer ? app(LedgerService::class)->customerBalance($options['customer']) : null,
+            'customerDue' => $options['customer'] instanceof Customer ? $ledger->customerBalance($options['customer']) : null,
+            'customerDues' => $ledger->customerBalances($options['customers']->pluck('id')->all()),
         ];
     }
 
@@ -207,8 +186,8 @@ trait TakesSalePayment
         $customer = Customer::query()->find($sale['customer_id']);
         $accounts = MoneyAccount::query()->findMany(array_column($sale['lines'], 'money_account_id'))->pluck('name', 'id');
         $chargeNames = ChargeType::query()->pluck('name', 'id');
-        $due = Money::sub(Money::sub($sale['total'], $sale['advance_used']), $sale['paid_now']);
-        $change = count($sale['lines']) > 1 ? '0.00' : Money::sub($this->received($form) ?? '0.00', Money::add($sale['paid_now'], $sale['advance_kept']));
+        $due = Money::sub($sale['total'], $sale['paid_now']);
+        $change = count($sale['lines']) > 1 ? '0.00' : Money::sub($this->received($form) ?? '0.00', $sale['paid_now']);
         $dueAfter = $customer === null ? $due : Money::add(app(LedgerService::class)->customerBalance($customer), $due);
         $sum = fn (string $label, string $amount, string $tone = ''): array => ['label' => $label, 'value' => ($tone === 'less' ? '−' : '').Money::format($amount), 'tone' => $tone];
 
@@ -235,9 +214,7 @@ trait TakesSalePayment
                 ...(Money::isZero($sale['discount_amount']) ? [] : [$sum(__('parts.bill_discount'), $sale['discount_amount'], 'less')]),
                 ...array_map(fn (array $charge): array => $sum($chargeNames[$charge['charge_type_id']], $charge['amount']), $sale['charges']),
                 $sum(__('parts.total'), $sale['total'], 'total'),
-                ...(Money::isZero($sale['advance_used']) ? [] : [$sum(__('parts.from_advance'), $sale['advance_used'], 'less')]),
                 ...($received === [] ? [$sum(__('parts.received'), '0')] : $received),
-                ...(Money::isZero($sale['advance_kept']) ? [] : [$sum(__('parts.kept_as_advance'), $sale['advance_kept'], 'change')]),
                 ...(Money::isZero($change) ? [] : [$sum(__('parts.give_back_change'), $change, 'change')]),
                 ...(Money::isZero($due) ? [] : [$sum(__('parts.due'), $due, 'due')]),
                 ...($customer === null || Money::compare($dueAfter, '0') <= 0 ? [] : [$sum(__('parts.due_after'), $dueAfter)]),

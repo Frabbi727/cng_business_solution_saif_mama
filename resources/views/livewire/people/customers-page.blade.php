@@ -10,7 +10,9 @@
             <x-slot:head>
                 <th scope="col">{{ __('settings.name') }}</th>
                 <th scope="col" class="max-sm:hidden">{{ __('people.phone') }}</th>
-                <th scope="col" class="max-lg:hidden">{{ __('people.address') }}</th>
+                <th scope="col" class="max-xl:hidden">{{ __('people.address') }}</th>
+                <th scope="col" class="text-right max-lg:hidden">{{ __('people.total_bill') }}</th>
+                <th scope="col" class="text-right max-lg:hidden">{{ __('people.paid') }}</th>
                 <th scope="col" class="text-right">{{ __('people.baki') }}</th>
                 <th scope="col" class="max-sm:hidden"><span class="sr-only">{{ __('common.actions') }}</span></th>
             </x-slot:head>
@@ -23,7 +25,9 @@
                         <p class="text-sm text-mute tabular-nums sm:hidden">{{ $customer->phone }}</p>
                     </td>
                     <td class="whitespace-nowrap tabular-nums max-sm:hidden">{{ $customer->phone }}</td>
-                    <td class="break-words text-mute max-lg:hidden">{{ $customer->address }}</td>
+                    <td class="break-words text-mute max-xl:hidden">{{ $customer->address }}</td>
+                    <td class="text-right whitespace-nowrap tabular-nums max-lg:hidden">{{ App\Support\Money::format($totals[$customer->id]['bill']) }}</td>
+                    <td class="text-right whitespace-nowrap tabular-nums max-lg:hidden">{{ App\Support\Money::format($totals[$customer->id]['paid']) }}</td>
                     <td @class(['text-right whitespace-nowrap tabular-nums', 'font-semibold text-act-pay' => $owes, 'text-mute' => ! $owes])>{{ App\Support\Money::format($balances[$customer->id]) }}</td>
                     <td class="w-px py-1! max-sm:hidden"><div class="flex justify-end">
                         @if ($owes)<x-icon-button icon="money" :href="route('money.receive', ['customer' => $customer->id])" :label="__('menu.money_receive').': '.$customer->name" />@endif

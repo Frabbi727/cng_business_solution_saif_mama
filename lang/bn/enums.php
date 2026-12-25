@@ -87,7 +87,6 @@ return [
         'contract' => 'চুক্তি',
         'cng_unit' => 'সিএনজি',
         'customer_payment' => 'কাস্টমারের টাকা',
-        'customer_advance' => 'কাস্টমারের অগ্রিম',
         'contract_adjustment' => 'মাফ বা লেট ফি',
         'contract_reschedule' => 'কিস্তির নতুন তারিখ',
         'contract_return' => 'সিএনজি ফেরত',
@@ -109,10 +108,6 @@ return [
         'in_stock' => 'স্টকে আছে',
         'sold' => 'বিক্রি হয়েছে',
         'cancelled' => 'মুছে ফেলা',
-    ],
-    'customer_advance_type' => [
-        'received' => 'কাস্টমারের অগ্রিম গ্রহণ',
-        'returned' => 'কাস্টমারের অগ্রিম ফেরত',
     ],
     'supplier_payment_type' => [
         'paid' => 'সাপ্লায়ারকে দিলাম',

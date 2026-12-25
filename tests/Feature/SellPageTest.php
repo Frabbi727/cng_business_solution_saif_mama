@@ -283,3 +283,24 @@ it('says at once that a due needs a customer', function () {
     tillWith($this->shell)->assertSee(__('parts.baki_needs_customer'))->call('payAll')->assertDontSee(__('parts.baki_needs_customer'));
     tillWith($this->shell)->call('chooseCustomer', $customer->id)->assertDontSee(__('parts.baki_needs_customer'));
 });
+
+it('shows the previous due while choosing a customer, under the bill, and added to what stays due', function () {
+    $customer = Customer::factory()->create(['name' => 'Old Due']);
+    tillWith($this->shell)->call('chooseCustomer', $customer->id)->set('form.paid_now', '500')->call('save')->confirmNow()->assertHasNoErrors();
+
+    $order = fn (Testable $page, array $texts) => expect(strip_tags($page->html()))->toMatch('/'.implode('.*', array_map(fn (string $text): string => preg_quote($text, '/'), $texts)).'/su');
+
+    $page = tillWith($this->shell)->set('customerSearch', 'Old Due');
+    $order($page, ['Old Due', __('parts.owes_now', ['amount' => '৳150'])]);
+
+    $page->call('chooseCustomer', $customer->id)->assertSeeHtml('href="'.route('money.receive', ['customer' => $customer->id]).'"');
+    $order($page, [__('parts.total'), '৳650', __('parts.previous_due'), '৳150', __('parts.received_now')]);
+
+    $order($page->set('form.paid_now', '600'), [__('parts.due'), '৳50', __('parts.due_after'), '৳200']);
+    $order($page->set('form.paid_now', '650'), [__('parts.previous_due'), '৳150', __('parts.due_after'), '৳150']);
+});
+
+it('says nothing about a previous due when there is none', function () {
+    $page = tillWith($this->shell)->assertDontSee(__('parts.previous_due'));
+    $page->call('chooseCustomer', Customer::factory()->create()->id)->set('form.paid_now', '500')->assertDontSee(__('parts.previous_due'))->assertDontSee(__('parts.due_after'));
+});
