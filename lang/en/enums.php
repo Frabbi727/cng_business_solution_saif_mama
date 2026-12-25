@@ -45,6 +45,16 @@ return [
         'expense_categories' => 'Expense categories',
         'charge_types' => 'Extra charges',
     ],
+    'home_period' => [
+        'today' => 'Today',
+        'month' => 'This month',
+        'year' => 'This year',
+    ],
+    'home_before' => [
+        'today' => 'yesterday',
+        'month' => 'last month, same days',
+        'year' => 'last year, same days',
+    ],
     'date_preset' => [
         'today' => 'Today',
         'seven_days' => '7 days',
