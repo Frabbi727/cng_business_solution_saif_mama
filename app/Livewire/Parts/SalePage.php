@@ -77,7 +77,7 @@ class SalePage extends Component
 
     public function render(PartSaleCalculator $calculator): View
     {
-        $sale = PartSale::query()->with(['customer', 'items.part.brand', 'items.part.unit', 'creator', 'canceller'])->findOrFail($this->saleId);
+        $sale = PartSale::query()->with(['customer', 'items.part.brand', 'items.part.unit', 'charges', 'creator', 'canceller'])->findOrFail($this->saleId);
         $sums = $calculator->sums([$sale->id])[$sale->id];
         $events = $sale->events();
         // Goods that came back into stock did not cost anything in the end.

@@ -15,6 +15,7 @@
     </ul>
     <dl class="divide-y divide-line">
         @unless (Money::isZero($sale->discount_amount))<x-bill-line :label="__('parts.bill_discount')" :value="$sale->discount_amount" />@endunless
+        @foreach ($sale->charges as $charge)<x-bill-line :label="$charge->type->name" :value="$charge->amount" />@endforeach
         <x-bill-line :label="__('parts.total')" :value="$sale->total" strong />
         <x-bill-line :label="__('parts.received')" :value="$sums['paid']" />
         @unless (Money::isZero($sums['waived']))<x-bill-line :label="__('enums.adjustment_type.waiver')" :value="$sums['waived']" />@endunless

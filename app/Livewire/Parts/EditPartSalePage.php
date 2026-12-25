@@ -9,6 +9,7 @@ use App\Livewire\Concerns\EditsDocument;
 use App\Livewire\Concerns\HasPartSaleForm;
 use App\Models\BakiEvent;
 use App\Models\PartSale;
+use App\Models\PartSaleCharge;
 use App\Models\PartSaleItem;
 use App\Support\Money;
 use App\Support\Quantity;
@@ -27,7 +28,7 @@ class EditPartSalePage extends Component
 
     protected function document(): PartSale
     {
-        return PartSale::query()->with(['customer', 'items', 'paymentLines', 'creator', 'canceller'])->findOrFail($this->documentId);
+        return PartSale::query()->with(['customer', 'items', 'charges', 'paymentLines', 'creator', 'canceller'])->findOrFail($this->documentId);
     }
 
     protected function correction(): string
@@ -49,6 +50,7 @@ class EditPartSalePage extends Component
                 'part_id' => (string) $item->part_id, 'qty' => Quantity::format($item->qty), 'unit_price' => $item->unit_price, ...$discount($item),
             ])->all(),
             ...$discount($document),
+            'charges' => $document->charges->map(fn (PartSaleCharge $charge): array => ['charge_type_id' => (string) $charge->charge_type_id, 'amount' => $charge->amount])->all(),
             'paid_now' => Money::isZero($document->paid_now) ? '' : $document->paid_now,
             'lines' => $this->typedLines($document->linesFor(PaymentPurpose::Payment)),
             'note' => (string) $document->note,

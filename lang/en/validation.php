@@ -92,6 +92,7 @@ return [
         'cng' => 'CNG',
         'sale_price' => 'sale price',
         'discount' => 'discount',
+        'charges' => 'extra charges',
         'down_payment' => 'down payment',
         'interest_total' => 'interest',
         'months' => 'months',

@@ -35,6 +35,7 @@ use App\Actions\Suppliers\PaySupplier;
 use App\Actions\Users\SaveUser;
 use App\Enums\ListType;
 use App\Enums\UserRole;
+use App\Models\ChargeType;
 use App\Models\CngUnit;
 use App\Models\Contract;
 use App\Models\Customer;
@@ -253,7 +254,7 @@ class DemoDataSeeder extends Seeder
         $this->on(14, fn () => app(WaivePartSale::class)->handle($this->id(), $sale->id, ['date' => $this->date(), 'amount' => '100', 'reason' => 'Regular customer']));
 
         // Not paid at all yet.
-        $this->on(9, fn () => $this->sell([['D1021', '3'], ['D4001', '2']], 'Selim Reza', '0'));
+        $this->on(9, fn () => $this->sell([['D1021', '3'], ['D4001', '2']], 'Selim Reza', '0', data: ['charges' => [['charge_type_id' => (string) ChargeType::query()->orderBy('id')->value('id'), 'amount' => '150']]]));
 
         $returned = $this->on(8, fn (): PartSale => $this->sell([['D1001', '3']], 'Karim Mia', null));
         $this->on(6, fn () => app(ReturnParts::class)->handle($this->id(), [

@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Brand;
+use App\Models\ChargeType;
 use App\Models\CngColor;
 use App\Models\CngModel;
 use App\Models\CngUnit;
@@ -72,6 +73,7 @@ class AppServiceProvider extends ServiceProvider
         Relation::enforceMorphMap([
             'brand' => Brand::class,
             'cng_color' => CngColor::class,
+            'charge_type' => ChargeType::class,
             'cng_model' => CngModel::class,
             'expense_category' => ExpenseCategory::class,
             'customer' => Customer::class,

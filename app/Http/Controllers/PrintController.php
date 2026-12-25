@@ -49,7 +49,7 @@ class PrintController extends Controller
     public function partSale(PartSale $partSale): View
     {
         abort_if($partSale->isCancelled(), 404);
-        $partSale->load(['customer', 'items.part.brand', 'items.part.unit', 'creator']);
+        $partSale->load(['customer', 'items.part.brand', 'items.part.unit', 'charges', 'creator']);
         $this->logger->record(LogAction::Printed, $partSale, 'log.document.printed', $partSale->logSummary());
 
         return view('print.part-sale', [

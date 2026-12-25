@@ -43,6 +43,7 @@ return [
         'part_categories' => 'Mobil categories',
         'units' => 'Units',
         'expense_categories' => 'Expense categories',
+        'charge_types' => 'Extra charges',
     ],
     'date_preset' => [
         'today' => 'Today',
@@ -57,6 +58,7 @@ return [
         'held_cart' => 'Held cart',
         'brand' => 'Brand',
         'cng_color' => 'CNG colour',
+        'charge_type' => 'Extra charge',
         'cng_model' => 'CNG model',
         'expense_category' => 'Expense category',
         'part' => 'Product',

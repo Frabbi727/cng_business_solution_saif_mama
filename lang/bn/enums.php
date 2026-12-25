@@ -43,6 +43,7 @@ return [
         'part_categories' => 'মবিলের ক্যাটাগরি',
         'units' => 'ইউনিট',
         'expense_categories' => 'খরচের ধরন',
+        'charge_types' => 'বাড়তি চার্জ',
     ],
     'date_preset' => [
         'today' => 'আজ',
@@ -57,6 +58,7 @@ return [
         'held_cart' => 'তুলে রাখা কার্ট',
         'brand' => 'ব্র্যান্ড',
         'cng_color' => 'CNG রং',
+        'charge_type' => 'বাড়তি চার্জ',
         'cng_model' => 'CNG মডেল',
         'expense_category' => 'খরচের ধরন',
         'part' => 'মাল',

@@ -92,6 +92,7 @@ return [
         'cng' => 'সিএনজি',
         'sale_price' => 'বিক্রির দাম',
         'discount' => 'ছাড়',
+        'charges' => 'বাড়তি চার্জ',
         'down_payment' => 'ডাউন পেমেন্ট',
         'interest_total' => 'ইন্টারেস্ট',
         'months' => 'কত মাস',

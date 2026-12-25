@@ -4,6 +4,7 @@ namespace App\Livewire\Concerns;
 
 use App\Actions\Parts\SellParts;
 use App\Enums\DiscountType;
+use App\Models\ChargeType;
 use App\Models\Part;
 use App\Models\PartSale;
 use App\Support\Money;
@@ -48,6 +49,34 @@ trait HasPartSaleForm
     }
 
     /**
+     * Put a charge on the bill, once each.
+     */
+    public function addCharge(int $id): void
+    {
+        $charges = $this->typedCharges();
+
+        if (ChargeType::active()->whereKey($id)->exists() && ! in_array((string) $id, array_column($charges, 'charge_type_id'), true)) {
+            $this->form['charges'] = [...$charges, ['charge_type_id' => (string) $id, 'amount' => '']];
+        }
+    }
+
+    public function removeCharge(int $index): void
+    {
+        $charges = $this->typedCharges();
+        unset($charges[$index]);
+        $this->form['charges'] = array_values($charges);
+        $this->resetErrorBag();
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    private function typedCharges(): array
+    {
+        return array_values(array_filter((array) ($this->form['charges'] ?? []), is_array(...)));
+    }
+
+    /**
      * The customer pays everything now.
      */
     public function payAll(): void
@@ -69,6 +98,7 @@ trait HasPartSaleForm
             ...$this->customerOptions(),
             'bill' => $bill,
             'baki' => $bill['paid_now'] === null ? null : Money::sub($bill['total'], $bill['paid_now']),
+            'chargeTypes' => ChargeType::query()->orderBy('id')->get()->keyBy('id'),
             'discountTypes' => ['' => __('cng.no_discount')] + collect(DiscountType::cases())->mapWithKeys(fn (DiscountType $type): array => [$type->value => $type->label()])->all(),
         ];
     }

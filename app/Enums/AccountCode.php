@@ -21,6 +21,7 @@ enum AccountCode: string
     case PartsSales = '4010';
     case DiscountGiven = '4090';
     case InterestIncome = '4100';
+    case ExtraCharges = '4110';
     case OtherIncome = '4200';
     case CngCost = '5000';
     case PartsCost = '5010';

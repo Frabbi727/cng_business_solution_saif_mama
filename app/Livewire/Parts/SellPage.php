@@ -40,7 +40,7 @@ class SellPage extends Component
         $this->resetErrorBag();
         $this->reset('heldCartId', 'holdName', 'cartNotice');
         $this->form = [
-            'date' => today()->toDateString(), 'customer_id' => '', 'new_customer' => null, 'items' => [], 'discount_type' => '', 'discount_value' => '',
+            'date' => today()->toDateString(), 'customer_id' => '', 'new_customer' => null, 'items' => [], 'discount_type' => '', 'discount_value' => '', 'charges' => [],
             'paid_now' => '', 'lines' => $this->firstLine(), 'note' => '',
         ];
     }

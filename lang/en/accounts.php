@@ -15,6 +15,7 @@ return [
     4010 => 'Mobil sales',
     4090 => 'Discount given',
     4100 => 'Interest income',
+    4110 => 'Extra charges',
     4200 => 'Late fee and other income',
     5000 => 'CNG cost of sales',
     5010 => 'Mobil cost of sales',

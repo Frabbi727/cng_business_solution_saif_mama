@@ -11,6 +11,7 @@ use App\Enums\PaymentPurpose;
 use App\Exceptions\BelowCostException;
 use App\Exceptions\RequestAlreadySavedException;
 use App\Exceptions\SamePhoneException;
+use App\Models\ChargeType;
 use App\Models\HeldCart;
 use App\Models\Part;
 use App\Models\PartSale;
@@ -52,7 +53,7 @@ class SellParts
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  date, customer_id or new_customer, items, discount_type, discount_value, paid_now, lines, note
+     * @param  array<string, mixed>  $data  date, customer_id or new_customer, items, discount_type, discount_value, charges, paid_now, lines, note
      * @param  int|null  $heldCartId  the held cart that is sold. It is removed together with the sale, so it cannot be sold twice.
      *
      * @throws BelowCostException when the owner has not agreed yet to sell below cost
@@ -124,7 +125,7 @@ class SellParts
      */
     public function write(PartSale $sale, array $clean): void
     {
-        $sale->fill(collect($clean)->except('items', 'subtotal', 'lines', 'new_customer')->all())->save();
+        $sale->fill(collect($clean)->except('items', 'charges', 'subtotal', 'lines', 'new_customer')->all())->save();
         $sale->unsetRelation('customer');
         $sale->setLines(PaymentPurpose::Payment, $clean['lines']);
 
@@ -132,6 +133,9 @@ class SellParts
         $before = $sale->items()->pluck('part_id');
         $sale->items()->delete();
         $sale->items()->createMany(array_map(fn (array $item): array => collect($item)->except('gross')->all(), $clean['items']));
+
+        $sale->charges()->delete();
+        $sale->charges()->createMany($clean['charges']);
 
         $this->replay->run($before->merge(array_column($clean['items'], 'part_id')), $sale);
         $this->ledger->sync($sale->load(PartSale::entryRelations()));
@@ -188,6 +192,8 @@ class SellParts
         [$items, $errors] = $this->items($data['items'] ?? null, $date, $existing);
         [$type, $value] = $this->discount($data);
         $bill = BillTotals::for($items, $type, $value ?? '0.00');
+        [$charges, $chargeErrors] = $this->charges($data['charges'] ?? null, $existing);
+        $total = Money::add($bill['total'], Money::sum(array_column($charges, 'amount')));
 
         foreach ($bill['lines'] as $index => $line) {
             $items[$index] = [...$items[$index], ...$line];
@@ -205,9 +211,10 @@ class SellParts
             'discount_type' => $type,
             'discount_value' => $value,
             'discount_amount' => $bill['discount_amount'],
-            'total' => $bill['total'],
+            'charges' => $charges,
+            'total' => $total,
             'paid_now' => $paid,
-        ], $errors + array_filter([
+        ], $errors + $chargeErrors + array_filter([
             'date' => Day::problem($date),
             'note' => mb_strlen((string) $note) > 300 ? __('money.note_too_long') : null,
             'discount_value' => match (true) {
@@ -217,10 +224,41 @@ class SellParts
             },
             'paid_now' => match (true) {
                 $paid === null => __('money.wrong_amount'),
-                Money::compare($paid, $bill['total']) > 0 => __('parts.paid_too_much', ['total' => Money::format($bill['total'])]),
+                Money::compare($paid, $total) > 0 => __('parts.paid_too_much', ['total' => Money::format($total)]),
                 default => null,
             },
         ])];
+    }
+
+    /**
+     * Charges come on top, after every discount.
+     *
+     * @return array{list<array{charge_type_id: int, amount: string}>, array<string, string>} readable rows, and messages by field
+     */
+    private function charges(mixed $typed, ?PartSale $existing): array
+    {
+        $own = $existing?->charges->pluck('charge_type_id')->all() ?? [];
+        $charges = $errors = [];
+
+        foreach (is_array($typed) ? array_values(array_filter($typed, is_array(...))) : [] as $index => $row) {
+            $typedId = Typed::text($row['charge_type_id'] ?? null);
+            $id = Choice::active(ChargeType::query(), $typedId, in_array((int) $typedId, $own, true) ? (int) $typedId : null);
+            $amount = Money::parse(Typed::text($row['amount'] ?? null));
+            $problem = match (true) {
+                $id === null => __('parts.choose_charge'),
+                in_array($id, array_column($charges, 'charge_type_id'), true) => __('parts.charge_twice'),
+                $amount === null => __('money.wrong_amount'),
+                default => null,
+            };
+
+            if ($problem === null) {
+                $charges[] = ['charge_type_id' => $id, 'amount' => $amount];
+            } else {
+                $errors["charges.{$index}.amount"] = $problem;
+            }
+        }
+
+        return [$charges, $errors];
     }
 
     /**

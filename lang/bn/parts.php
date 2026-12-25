@@ -51,7 +51,7 @@ return [
     'received_now' => 'এখন পেলাম',
     'received_now_hint' => 'এখনো কিছু না দিলে খালি রাখুন',
     'pay_all' => 'সব টাকা দিয়েছে',
-    'subtotal' => 'বিলের ছাড়ের আগে',
+    'subtotal' => 'মালের মোট দাম',
     'total' => 'মোট',
     'baki' => 'বাকি',
     'sell' => 'বিক্রি করুন',
@@ -171,4 +171,7 @@ return [
     'owe_after' => 'এর পরে দেনা',
     'advance_before' => 'এখন অগ্রিম',
     'advance_after' => 'এর পরে অগ্রিম',
+    'choose_charge' => 'তালিকা থেকে চার্জ বেছে নিন।',
+    'charge_twice' => 'এই চার্জ বিলে আগেই আছে।',
+    'remove_charge' => ':name বাদ দিন',
 ];

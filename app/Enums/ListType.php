@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use App\Models\Brand;
+use App\Models\ChargeType;
 use App\Models\CngColor;
 use App\Models\CngModel;
 use App\Models\ExpenseCategory;
@@ -21,6 +22,7 @@ enum ListType: string
     case PartCategories = 'part_categories';
     case Units = 'units';
     case ExpenseCategories = 'expense_categories';
+    case ChargeTypes = 'charge_types';
 
     public function label(): string
     {
@@ -44,6 +46,7 @@ enum ListType: string
             self::PartCategories => PartCategory::class,
             self::Units => Unit::class,
             self::ExpenseCategories => ExpenseCategory::class,
+            self::ChargeTypes => ChargeType::class,
         };
     }
 

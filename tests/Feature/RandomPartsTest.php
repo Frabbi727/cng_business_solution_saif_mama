@@ -9,6 +9,7 @@ use App\Actions\Parts\CorrectPartsPurchase;
 use App\Actions\Parts\CorrectSupplierReturn;
 use App\Actions\Parts\ReturnToSupplier;
 use App\Enums\AccountCode;
+use App\Models\ChargeType;
 use App\Models\Customer;
 use App\Models\MoneyAccount;
 use App\Models\Part;
@@ -28,7 +29,7 @@ use Illuminate\Validation\ValidationException;
 function plainPartsAccounts(array $events, int $parts): array
 {
     $share = fn (int $amount, int $part, int $whole): int => $whole === 0 ? 0 : intdiv(2 * $amount * $part + $whole, 2 * $whole);
-    $sum = ['cash' => 0, 'baki' => 0, 'sales' => 0, 'discount' => 0, 'cost' => 0, 'loss' => 0, 'forgiven' => 0, 'dena' => 0];
+    $sum = ['cash' => 0, 'baki' => 0, 'sales' => 0, 'discount' => 0, 'cost' => 0, 'loss' => 0, 'forgiven' => 0, 'dena' => 0, 'charges' => 0];
     $live = array_filter($events, fn (array $event): bool => ! $event['deleted']);
 
     foreach ($live as $event) {
@@ -42,12 +43,13 @@ function plainPartsAccounts(array $events, int $parts): array
             default => 0,
         };
         $sum['baki'] += match ($event['kind']) {
-            'sale' => $gross - $event['discount'] - $event['paid'],
+            'sale' => $gross - $event['discount'] + $event['charge'] - $event['paid'],
             'payment', 'maf' => -$event['paid'],
             'return' => $event['refund'] - $event['value'],
             default => 0,
         };
         $sum['dena'] += $event['kind'] === 'to supplier' ? $event['refund'] - $event['value'] : 0;
+        $sum['charges'] += $event['kind'] === 'sale' ? $event['charge'] : 0;
         $sum['sales'] += $gross;
         $sum['discount'] += $event['kind'] === 'sale' ? $of['discount'] : 0;
         $sum['forgiven'] += $event['kind'] === 'maf' ? $event['paid'] : 0;
@@ -113,18 +115,22 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
     $between = fn (int $from, int $to): int => $random->getInt($from, max($from, $to));
     $events = $done = [];
     $purchase = fn (array $event): array => partsPurchaseForm([partRow($parts[$event['part']], (string) $event['qty'], $taka($event['total']))], ['date' => $event['date'], 'paid_now' => $taka($event['total'])]);
+    $chargeType = ChargeType::query()->value('id');
     $saleForm = fn (array $event): array => partSaleForm([saleRow($parts[$event['part']], (string) $event['qty'], $taka($event['price']))], [
         'date' => $event['date'], 'customer_id' => $event['walkIn'] ? '' : (string) $customer->id, 'discount_type' => 'flat', 'discount_value' => $taka($event['discount']), 'paid_now' => $taka($event['paid']),
+        'charges' => $event['charge'] === 0 ? [] : [['charge_type_id' => (string) $chargeType, 'amount' => $taka($event['charge'])]],
     ]);
     $terms = function (int $qty) use ($between): array {
         [$price, $isWalkIn] = [$between(1000, 90000), $between(1, 4) === 1];
         $discount = $between(0, intdiv($qty * $price, 3));
+        $charge = $between(0, 1) * $between(100, 20000);
+        $total = $qty * $price - $discount + $charge;
 
-        return ['qty' => $qty, 'price' => $price, 'discount' => $discount, 'walkIn' => $isWalkIn, 'paid' => $isWalkIn ? $qty * $price - $discount : $between(0, $qty * $price - $discount)];
+        return ['qty' => $qty, 'price' => $price, 'discount' => $discount, 'charge' => $charge, 'walkIn' => $isWalkIn, 'paid' => $isWalkIn ? $total : $between(0, $total)];
     };
     // What a return gives back in money, from what happened to its sale so far.
     $refund = function (int $sale, int $value, ?int $except = null) use (&$events): int {
-        $due = $events[$sale]['qty'] * $events[$sale]['price'] - $events[$sale]['discount'] - $events[$sale]['paid'];
+        $due = $events[$sale]['qty'] * $events[$sale]['price'] - $events[$sale]['discount'] + $events[$sale]['charge'] - $events[$sale]['paid'];
 
         foreach ($events as $id => $event) {
             if (($event['sale'] ?? null) === $sale && ! $event['deleted'] && $id !== $except) {
@@ -236,7 +242,7 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
     $books = array_map($paisa, [
         'cash' => MoneyAccount::sole()->balance(), 'baki' => balanceOf(AccountCode::CustomerBaki), 'sales' => balanceOf(AccountCode::PartsSales),
         'discount' => balanceOf(AccountCode::DiscountGiven), 'cost' => balanceOf(AccountCode::PartsCost), 'loss' => balanceOf(AccountCode::StockLoss),
-        'forgiven' => balanceOf(AccountCode::SettlementLoss), 'dena' => balanceOf(AccountCode::SupplierDena), 'stock' => balanceOf(AccountCode::PartsStock),
+        'forgiven' => balanceOf(AccountCode::SettlementLoss), 'dena' => balanceOf(AccountCode::SupplierDena), 'charges' => balanceOf(AccountCode::ExtraCharges), 'stock' => balanceOf(AccountCode::PartsStock),
     ]);
     $signs = ['sales' => 1, 'discount' => $books['discount'] < 0 ? -1 : 1];
     expect(array_map(fn (int $amount, string $key): int => $amount * ($signs[$key] ?? 1), $books, array_keys($books)))->toBe(array_values($plain['sums']))

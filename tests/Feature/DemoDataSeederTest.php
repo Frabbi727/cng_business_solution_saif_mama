@@ -22,7 +22,7 @@ it('fills every part of the shop with books that balance, on any day of the mont
     $this->seed(DemoDataSeeder::class);
 
     foreach (['customers', 'suppliers', 'staff', 'parts', 'purchases', 'part_sales', 'part_returns', 'part_adjustments', 'part_sale_waivers', 'held_carts', 'cng_units', 'cng_unit_costs', 'contracts',
-        'contract_adjustments', 'contract_reschedules', 'contract_returns', 'customer_payments', 'supplier_payments', 'supplier_returns', 'expenses', 'expense_payments', 'recurring_expenses', 'staff_advances', 'money_entries', 'day_closes'] as $table) {
+        'contract_adjustments', 'contract_reschedules', 'contract_returns', 'customer_payments', 'supplier_payments', 'supplier_returns', 'part_sale_charges', 'expenses', 'expense_payments', 'recurring_expenses', 'staff_advances', 'money_entries', 'day_closes'] as $table) {
         expect(DB::table($table)->count())->toBeGreaterThan(0, $table);
     }
 

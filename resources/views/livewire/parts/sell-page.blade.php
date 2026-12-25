@@ -5,7 +5,7 @@
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_30rem]">
         <x-product-tiles :$tiles :$tabs :$openTab :$kinds :$openKind :$hasMore :search="$partSearch" :can-sell-none="($form['date'] ?? null) !== today()->toDateString()"><x-till-tools /></x-product-tiles>
         {{-- On a phone the cart and the payment open together over the products. --}}
-        <form wire:submit="save" x-bind:class="{ 'max-lg:hidden': ! cart }" class="max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:hidden max-lg:overflow-y-auto max-lg:bg-white lg:contents">
+        <form wire:submit="save" x-bind:class="{ 'max-lg:hidden': ! cart }" class="max-lg:fixed max-lg:inset-0 max-lg:z-40 max-lg:hidden max-lg:overflow-x-hidden max-lg:overflow-y-auto max-lg:bg-white lg:contents">
             <section class="flex flex-col border-line bg-white lg:sticky lg:top-18 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:h-[calc(100dvh-5.5rem)] lg:rounded-lg lg:border" aria-label="{{ __('parts.cart') }}">
                 <div class="flex flex-col gap-3 p-4">
                     <div class="flex items-center gap-2">
@@ -24,7 +24,7 @@
                 </div>
             </section>
             <section class="border-line bg-white p-4 lg:col-start-1 lg:rounded-lg lg:border max-lg:border-t" aria-label="{{ __('parts.received_now') }}">
-                <x-sale-payment :$form :$bill :$customer :$accounts :$discountTypes :$due :$change :$over :$quickCash :$notes is-new>
+                <x-sale-payment :$form :$bill :$chargeTypes :$customer :$accounts :$discountTypes :$due :$change :$over :$quickCash :$notes is-new>
                     <div class="sticky bottom-0 -mx-4 -mb-4 rounded-b-lg bg-white px-4 pt-1 pb-4">
                         <x-button type="submit" class="min-h-12 w-full rounded-lg text-lg" :disabled="$count === 0"><x-icon name="check" />{{ __('parts.review_sale') }}</x-button>
                     </div>

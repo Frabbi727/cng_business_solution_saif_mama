@@ -33,6 +33,7 @@
         </ul>
         <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
             @unless (App\Support\Money::isZero($sale->discount_amount))<x-amount :label="__('parts.bill_discount')" :value="$sale->discount_amount" />@endunless
+            @foreach ($sale->charges as $charge)<x-amount :label="$charge->type->name" :value="$charge->amount" />@endforeach
             <x-amount :label="__('parts.total')" :value="$sale->total" />
             <x-amount :label="__('parts.received')" :value="$sums['paid']" />
             @unless (App\Support\Money::isZero($sums['waived']))<x-amount :label="__('enums.adjustment_type.waiver')" :value="$sums['waived']" />@endunless

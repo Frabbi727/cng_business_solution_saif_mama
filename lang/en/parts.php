@@ -51,7 +51,7 @@ return [
     'received_now' => 'Received now',
     'received_now_hint' => 'Leave empty if nothing is paid yet',
     'pay_all' => 'Everything is paid',
-    'subtotal' => 'Before the bill discount',
+    'subtotal' => 'Subtotal',
     'total' => 'Total',
     'baki' => 'Due',
     'sell' => 'Sell',
@@ -171,4 +171,7 @@ return [
     'owe_after' => 'We owe after this',
     'advance_before' => 'Advance now',
     'advance_after' => 'Advance after this',
+    'choose_charge' => 'Choose a charge from the list.',
+    'charge_twice' => 'This charge is already on the bill.',
+    'remove_charge' => 'Remove :name',
 ];

@@ -60,6 +60,14 @@ class PartSale extends Model implements Document
     }
 
     /**
+     * @return HasMany<PartSaleCharge, $this>
+     */
+    public function charges(): HasMany
+    {
+        return $this->hasMany(PartSaleCharge::class)->with('type')->orderBy('id');
+    }
+
+    /**
      * Everything that happened after the sale, in its original order, deleted ones included.
      *
      * @return Collection<int, BakiEvent>
@@ -113,13 +121,15 @@ class PartSale extends Model implements Document
         $entry = fn (string $side, AccountCode $code, string $amount): EntryLine => EntryLine::$side(Account::fixed($code), $amount, Division::Parts);
         $baki = Money::sub($this->total, $this->paid_now);
         $gross = Money::sum($this->items->map(fn (PartSaleItem $item): string => $item->gross()));
+        $charges = Money::sum($this->charges->pluck('amount'));
         $cost = Money::sum($this->items->pluck('cost_total'));
 
         return [new EntryDraft('part_sale', CarbonImmutable::parse($this->date), [
             ...$this->moneyIn(PaymentPurpose::Payment, Division::Parts),
             ...(Money::isZero($baki) ? [] : [EntryLine::debit(Account::fixed(AccountCode::CustomerBaki), $baki, Division::Parts, customerId: $this->customer_id)]),
-            $entry('debit', AccountCode::DiscountGiven, Money::sub($gross, $this->total)),
+            $entry('debit', AccountCode::DiscountGiven, Money::sub(Money::add($gross, $charges), $this->total)),
             $entry('credit', AccountCode::PartsSales, $gross),
+            $entry('credit', AccountCode::ExtraCharges, $charges),
             $entry('debit', AccountCode::PartsCost, $cost),
             $entry('credit', AccountCode::PartsStock, $cost),
         ])];
@@ -127,7 +137,7 @@ class PartSale extends Model implements Document
 
     public static function entryRelations(): array
     {
-        return ['paymentLines', 'items'];
+        return ['paymentLines', 'items', 'charges'];
     }
 
     public function entryTitle(): string
@@ -147,7 +157,7 @@ class PartSale extends Model implements Document
 
     public function logValues(): array
     {
-        $this->load(['customer', 'items.part.brand', 'items.part.unit']);
+        $this->load(['customer', 'items.part.brand', 'items.part.unit', 'charges']);
 
         return array_filter([
             'date' => $this->date->toDateString(),
@@ -158,6 +168,7 @@ class PartSale extends Model implements Document
                 DiscountType::Flat => Money::format($this->discount_amount),
                 DiscountType::Percent => $this->discount_value.'% = '.Money::format($this->discount_amount),
             },
+            'charges' => $this->charges->map(fn (PartSaleCharge $charge): string => $charge->describe())->join('; ') ?: null,
             'total' => $this->total,
             'paid_now' => $this->paid_now,
             'money_account' => $this->linesInWords(PaymentPurpose::Payment),

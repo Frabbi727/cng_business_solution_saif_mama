@@ -1,8 +1,10 @@
 {{-- The discount, sums and payment of a parts sale. Pair with the App\Livewire\Concerns\HasPartSaleForm trait, and with TakesSalePayment for a new sale. --}}
 @use('App\Support\Money')
-@props(['form', 'bill', 'accounts', 'discountTypes', 'due', 'customer' => null, 'isNew' => false, 'change' => '0.00', 'over' => '0.00', 'quickCash' => [], 'notes' => []])
+@props(['form', 'bill', 'accounts', 'discountTypes', 'chargeTypes', 'due', 'customer' => null, 'isNew' => false, 'change' => '0.00', 'over' => '0.00', 'quickCash' => [], 'notes' => []])
 @php
     $payments = array_values(array_filter((array) ($form['lines'] ?? []), 'is_array'));
+    $charges = array_values(array_filter((array) ($form['charges'] ?? []), 'is_array'));
+    $unused = $chargeTypes->where('is_active', true)->except(array_column($charges, 'charge_type_id'));
     $isSplit = count($payments) > 1;
     $discountType = $form['discount_type'] ?? '';
     $needsCustomer = $isNew && $due !== null && Money::compare($due, '0') > 0 && ! $customer && ! is_array($form['new_customer'] ?? null);
@@ -21,6 +23,29 @@
         </div>
         @error('form.discount_value') <p role="alert" class="w-full text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
     </div>
+    @if ($charges !== [] || $unused->isNotEmpty())
+        <div class="flex flex-col gap-2 border-b border-line pb-2.5">
+            @foreach ($charges as $index => $charge)
+                @php($chargeName = $chargeTypes->get((int) $charge['charge_type_id'])?->name ?? __('parts.choose_charge'))
+                <div wire:key="charge-{{ $charge['charge_type_id'] }}">
+                    <div class="flex items-center gap-2">
+                        <label for="form.charges.{{ $index }}.amount" class="min-w-0 flex-1 break-words text-mute">{{ $chargeName }}</label>
+                        <input id="form.charges.{{ $index }}.amount" type="text" inputmode="decimal" autocomplete="off" placeholder="৳" wire:model.live.debounce.500ms="form.charges.{{ $index }}.amount" @error('form.charges.'.$index.'.amount') aria-invalid="true" @enderror
+                            class="min-h-control w-28 rounded-md border border-line bg-white px-3 text-right tabular-nums">
+                        <x-icon-button icon="close" :label="__('parts.remove_charge', ['name' => $chargeName])" class="text-act-pay" wire:click="removeCharge({{ $index }})" />
+                    </div>
+                    @error('form.charges.'.$index.'.amount') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
+                </div>
+            @endforeach
+            @if ($unused->isNotEmpty())
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($unused as $type)
+                        <button type="button" wire:key="add-charge-{{ $type->id }}" wire:click="addCharge({{ $type->id }})" class="inline-flex min-h-control items-center gap-1 rounded-md bg-brand-pale px-3 text-sm font-medium text-brand-dark hover:bg-line"><x-icon name="plus" class="size-4" />{{ $type->name }}</button>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    @endif
     @unless (Money::isZero($bill['discount_amount'] ?? '0'))
         <p class="flex justify-between gap-4 text-sm text-mute tabular-nums"><span>{{ __('parts.subtotal') }}</span><span>{{ Money::format($bill['subtotal']) }}</span></p>
         <p class="flex justify-between gap-4 text-sm text-mute tabular-nums"><span>{{ __('cng.discount') }}</span><span>−{{ Money::format($bill['discount_amount']) }}</span></p>

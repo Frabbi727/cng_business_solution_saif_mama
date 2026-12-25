@@ -3,6 +3,7 @@
 namespace App\Livewire\Concerns;
 
 use App\Actions\Parts\SellParts;
+use App\Models\ChargeType;
 use App\Models\Customer;
 use App\Models\MoneyAccount;
 use App\Models\Part;
@@ -181,6 +182,7 @@ trait TakesSalePayment
         $parts = Part::query()->with(['brand', 'unit'])->findMany(array_column($sale['items'], 'part_id'))->keyBy('id');
         $customer = Customer::query()->find($sale['customer_id']);
         $accounts = MoneyAccount::query()->findMany(array_column($sale['lines'], 'money_account_id'))->pluck('name', 'id');
+        $chargeNames = ChargeType::query()->pluck('name', 'id');
         $due = Money::sub($sale['total'], $sale['paid_now']);
         $change = count($sale['lines']) > 1 ? '0.00' : Money::sub($this->received($form) ?? '0.00', $sale['paid_now']);
         $dueAfter = $customer === null ? $due : Money::add(app(LedgerService::class)->customerBalance($customer), $due);
@@ -205,7 +207,9 @@ trait TakesSalePayment
                 'total' => Money::format(Money::add($item['line_total'], $item['bill_discount_share'])),
             ], array_values($sale['items'])),
             'sums' => [
-                ...(Money::isZero($sale['discount_amount']) ? [] : [$sum(__('parts.subtotal'), $sale['subtotal']), $sum(__('parts.bill_discount'), $sale['discount_amount'], 'less')]),
+                ...(Money::isZero($sale['discount_amount']) && $sale['charges'] === [] ? [] : [$sum(__('parts.subtotal'), $sale['subtotal'])]),
+                ...(Money::isZero($sale['discount_amount']) ? [] : [$sum(__('parts.bill_discount'), $sale['discount_amount'], 'less')]),
+                ...array_map(fn (array $charge): array => $sum($chargeNames[$charge['charge_type_id']], $charge['amount']), $sale['charges']),
                 $sum(__('parts.total'), $sale['total'], 'total'),
                 ...($received === [] ? [$sum(__('parts.received'), '0')] : $received),
                 ...(Money::isZero($change) ? [] : [$sum(__('parts.give_back_change'), $change, 'change')]),
