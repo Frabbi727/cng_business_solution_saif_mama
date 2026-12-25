@@ -1,7 +1,7 @@
 <x-layouts.print :title="$report->label()" :heading="$report->label()" :back="route('reports.'.$report->value)">
-    <p>{{ $report->isAboutNow() ? today()->format('d/m/Y') : $from->format('d/m/Y').' - '.$to->format('d/m/Y') }}</p>
+    <p>{{ $days }}</p>
     @if ($table->hint)<p class="text-sm">{{ $table->hint }}</p>@endif
-    @if ($table->isTooLongToPrint())
+    @if ($isTooLong)
         <p class="font-semibold">{{ __('reports.too_long', ['most' => number_format($table::MOST_PRINTED)]) }}</p>
     @else
         <div class="overflow-x-auto print:overflow-visible">

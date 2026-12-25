@@ -1,8 +1,14 @@
 <?php
 
+use App\Actions\Money\CloseDay;
 use App\Livewire\Home;
+use App\Models\MoneyAccount;
+use App\Models\Operation;
 use App\Models\User;
+use App\Services\ReportService;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -31,4 +37,12 @@ it('shows a salesman no profit, and only pages they can open', function () {
     Livewire::test(Home::class)->assertDontSee(__('home.month_profit'))->assertDontSee(__('home.daily_cost'))->assertDontSee('31,000')
         ->assertDontSee('href="'.route('cng.buy').'"', false)->assertDontSee('href="'.route('money.owner').'"', false)
         ->assertSee('href="'.route('parts.sell').'"', false);
+});
+
+it('leaves a cash count difference out of the daily shop cost, but not out of the profit', function () {
+    recordMoney('owner_in', '50000', ['date' => '2026-12-01']);
+    recordExpense('31000');
+    $cash = MoneyAccount::sole();
+    app(CloseDay::class)->handle((string) Str::uuid(), (int) Operation::max('id'), '2026-12-20', [$cash->id => Money::add($cash->balance(), '6200')], true);
+    expect(app(ReportService::class)->monthSummary(CarbonImmutable::parse('2026-12-01')))->toBe(['profit' => '-24800.00', 'daily_cost' => '1000.00']);
 });

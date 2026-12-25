@@ -188,3 +188,18 @@ it('asks for fewer days instead of printing more rows than a page can hold', fun
     $this->get($url('2026-10-31'))->assertOk()->assertSee(__('reports.too_long', ['most' => number_format(ReportTable::MOST_PRINTED)]))->assertDontSee('<table', false);
     $this->get($url('2026-10-04'))->assertOk()->assertSee('<table', false);
 });
+
+it('does not write in the log that a report was printed when it was too long', function () {
+    postTestEntry('1', Account::fixed(AccountCode::OwnerDrawings), date: '2026-10-05');
+    $line = JournalLine::query()->orderByDesc('id')->first();
+    DB::transaction(function () use ($line) {
+        DB::insert("insert into journal_lines (journal_entry_id, account_id, debit, credit, division) select ?, ?, (n % 2), 1 - (n % 2), 'common' from generate_series(1, ?) n", [$line->journal_entry_id, $line->account_id, ReportTable::MOST_PRINTED]);
+    });
+    $this->get(route('print.reports', ['report' => 'journal', 'from' => '2026-10-01', 'to' => '2026-10-31']))->assertOk();
+    expect(ActivityLog::query()->where('action', LogAction::Printed)->count())->toBe(0);
+});
+
+it('heads a report that counts everything up to a day with that day only', function (string $report) {
+    $this->get(route('print.reports', ['report' => $report, 'from' => '2026-12-01', 'to' => '2026-12-20']))->assertOk()->assertDontSee('01/12/2026')->assertSee('20/12/2026');
+    expect(ActivityLog::query()->where('action', LogAction::Printed)->sole()->summary_data['days'])->toBe('20/12/2026');
+})->with(['trial-balance', 'balance-sheet']);

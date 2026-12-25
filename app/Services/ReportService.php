@@ -149,13 +149,14 @@ class ReportService
 
     /**
      * Real profit of a month so far, and what the whole shop costs a day: its common expenses divided over the days of the month.
+     * A cash count difference is in the profit, but it is not an expense.
      *
      * @return array{profit: string, daily_cost: string}
      */
     public function monthSummary(CarbonImmutable $month): array
     {
         $sums = $this->profitLines($month->startOfMonth(), $month->endOfMonth())
-            ->selectRaw('coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where type = ? and division = ?), 0)::text as common', [AccountType::Expense->value, Division::Common->value])->first();
+            ->selectRaw('coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where division = ? and account_id in (select account_id from expense_categories)), 0)::text as common', [Division::Common->value])->first();
 
         return ['profit' => Money::add($sums->profit, '0'), 'daily_cost' => Money::share($sums->common, '1', (string) $month->daysInMonth)];
     }

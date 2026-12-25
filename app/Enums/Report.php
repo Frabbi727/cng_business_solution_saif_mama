@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use Carbon\CarbonImmutable;
+
 /**
  * The reports of the owner, and the pages for an accountant. The value is the address of the page.
  */
@@ -35,6 +37,14 @@ enum Report: string
     public function isAboutNow(): bool
     {
         return in_array($this, [self::Baki, self::Dena, self::CngStock, self::PartsStock], true);
+    }
+
+    /**
+     * The days the report is about, for a heading.
+     */
+    public function days(CarbonImmutable $from, CarbonImmutable $to): string
+    {
+        return ($this->isAboutNow() || $this->isUpToLastDay() ? '' : $from->format('d/m/Y').' - ').$to->format('d/m/Y');
     }
 
     /**

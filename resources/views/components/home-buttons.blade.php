@@ -12,7 +12,7 @@
             <span>{{ __($label) }}</span>
             <span class="flex flex-wrap gap-2 text-base">
                 @foreach (['cng', 'parts'] as $kind)
-                    <a href="{{ route($kind.'.'.$page) }}" class="inline-flex min-h-11 items-center rounded-lg bg-white/20 px-3 hover:bg-white/30">{{ __('enums.division.'.$kind) }}</a>
+                    <a href="{{ route($kind.'.'.$page) }}" class="inline-flex min-h-11 items-center rounded-lg bg-black/20 px-3 hover:bg-black/30">{{ __('enums.division.'.$kind) }}</a>
                 @endforeach
             </span>
         </div>

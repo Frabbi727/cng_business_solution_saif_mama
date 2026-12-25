@@ -74,11 +74,15 @@ class PrintController extends Controller
         $to = $report->isAboutNow() ? $from : Day::parse((string) $request->string('to'));
         abort_if($from === null || $to === null || $from->greaterThan($to), 404);
 
-        $this->logger->record(LogAction::Printed, null, 'log.report.printed', [
-            'name' => 'trans:'.$report->labelKey(), 'days' => $report->isAboutNow() ? $from->format('d/m/Y') : $from->format('d/m/Y').' - '.$to->format('d/m/Y'),
-        ]);
+        $table = $tables->make($report, $from, $to);
+        $days = $report->days($from, $to);
+        $isTooLong = $table->isTooLongToPrint();
 
-        return view('print.report', ['report' => $report, 'from' => $from, 'to' => $to, 'table' => $tables->make($report, $from, $to)]);
+        if (! $isTooLong) {
+            $this->logger->record(LogAction::Printed, null, 'log.report.printed', ['name' => 'trans:'.$report->labelKey(), 'days' => $days]);
+        }
+
+        return view('print.report', ['report' => $report, 'days' => $days, 'table' => $table, 'isTooLong' => $isTooLong]);
     }
 
     /**
