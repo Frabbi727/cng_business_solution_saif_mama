@@ -2,7 +2,7 @@
 
 return [
     'cng_profit' => 'CNG profit',
-    'parts_profit' => 'Parts profit',
+    'parts_profit' => 'Mobil profit',
     'common_costs' => 'Whole shop, costs and income',
     'real_profit' => 'Real profit',
     'by_month' => 'Month by month',
@@ -44,7 +44,7 @@ return [
         'average' => 'Average cost',
         'value' => 'Value',
         'cng' => 'CNG',
-        'parts' => 'Parts',
+        'parts' => 'Mobil',
         'common' => 'Whole shop',
         'total' => 'Total',
         'contract' => 'Contract',

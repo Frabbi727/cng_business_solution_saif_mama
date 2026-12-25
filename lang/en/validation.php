@@ -57,7 +57,7 @@ return [
         'logo_path' => 'logo file',
         'interest_rate' => 'interest rate',
         'interest_mode' => 'interest method',
-        'parts_credit_allowed' => 'due on products',
+        'parts_credit_allowed' => 'due on Mobil',
         'sells_spare_parts' => 'spare parts',
         'kind' => 'kind',
         'used_for' => 'use',

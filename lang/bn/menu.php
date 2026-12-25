@@ -46,7 +46,7 @@ return [
     'reports_baki' => 'বাকি',
     'reports_dena' => 'দেনা',
     'reports_cng_stock' => 'সিএনজি স্টকের দাম',
-    'reports_parts_stock' => 'পার্টস স্টকের দাম',
+    'reports_parts_stock' => 'মবিল স্টকের দাম',
     'reports_expenses' => 'খরচের হিসাব',
     'reports_cng_profit' => 'প্রতি সিএনজির লাভ',
     'reports_trial_balance' => 'ট্রায়াল ব্যালেন্স',

@@ -69,3 +69,17 @@ it('has a name and a question for every kind of money entry', function (string $
 
     expect($keys->diff(translationKeys($locale))->values()->all())->toBe([]);
 })->with(['bn', 'en']);
+
+it('says parts only where spare parts are really meant', function (string $locale, string $word) {
+    // Everything else on this side of the shop is called Mobil, as in the menu.
+    $meantAsSpareParts = [
+        'enums.product_kind.spare', 'enums.product_kind_short.spare', 'settings.spare_parts', 'settings.spare_parts_hint',
+        'settings.spare_parts_in_stock', 'settings.no_spare_parts', 'validation.attributes.sells_spare_parts',
+    ];
+    $wrong = collect(glob(lang_path("{$locale}/*.php")))
+        ->flatMap(fn (string $file): array => Arr::dot([basename($file, '.php') => require $file]))
+        ->filter(fn (mixed $text): bool => is_string($text) && preg_match($word, $text) === 1)
+        ->keys()->diff($meantAsSpareParts)->values()->all();
+
+    expect($wrong)->toBe([]);
+})->with([['en', '/(?<!:)\bparts\b/i'], ['bn', '/পার্টস/u']]);

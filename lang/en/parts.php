@@ -96,7 +96,7 @@ return [
     'return_slip' => 'Return slip',
     'print_return' => 'Print return slip',
     'off_baki' => 'Taken off the due',
-    'check_stock_differs' => 'Mobil and parts stock is :books in the books but the products are worth :wanted.',
+    'check_stock_differs' => 'Mobil stock is :books in the books but the products are worth :wanted.',
     'changed_baki_needs_customer' => 'Choose a customer, because this bill has a payment, waiver or return on its due.',
     'frequent' => 'Frequent',
     'code_tip' => 'Scan a barcode, or type 5*code for five.',

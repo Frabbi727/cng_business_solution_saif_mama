@@ -57,7 +57,7 @@ return [
         'logo_path' => 'লোগো ফাইল',
         'interest_rate' => 'সুদের হার',
         'interest_mode' => 'সুদের নিয়ম',
-        'parts_credit_allowed' => 'পার্টসে বাকি',
+        'parts_credit_allowed' => 'মবিলে বাকি',
         'sells_spare_parts' => 'স্পেয়ার পার্টস',
         'kind' => 'ধরন',
         'used_for' => 'ব্যবহার',

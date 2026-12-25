@@ -46,7 +46,7 @@ return [
     'reports_baki' => 'Customer dues',
     'reports_dena' => 'What we owe',
     'reports_cng_stock' => 'CNG stock value',
-    'reports_parts_stock' => 'Parts stock value',
+    'reports_parts_stock' => 'Mobil stock value',
     'reports_expenses' => 'Expenses by name',
     'reports_cng_profit' => 'Profit per CNG',
     'reports_trial_balance' => 'Trial balance',

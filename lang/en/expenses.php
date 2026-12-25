@@ -3,7 +3,7 @@
 return [
     'name' => 'Expense name',
     'choose_name' => 'Choose the expense name',
-    'choose_division' => 'Choose CNG, parts or whole shop.',
+    'choose_division' => 'Choose CNG, Mobil or whole shop.',
     'choose_month' => 'Choose the month.',
     'future_month' => 'This month has not started yet.',
     'before_month' => 'This day is before the month of the expense.',
