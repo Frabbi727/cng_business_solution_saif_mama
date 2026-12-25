@@ -21,6 +21,16 @@ final readonly class EntryDraft
         $this->lines = array_values(array_filter($lines, fn (EntryLine $line): bool => ! $line->isZero()));
     }
 
+    /**
+     * The entries of a document that can turn out to be worth nothing, such as a count that was right. Then there are none.
+     *
+     * @return list<self>
+     */
+    public static function unlessEmpty(self $draft): array
+    {
+        return $draft->lines === [] ? [] : [$draft];
+    }
+
     public function isBalanced(): bool
     {
         return Money::compare(

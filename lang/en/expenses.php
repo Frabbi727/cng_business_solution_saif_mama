@@ -60,4 +60,6 @@ return [
     'given' => 'Given',
     'taken_off' => 'Taken off',
     'not_entered' => 'Monthly expenses not entered yet',
+    'check_unpaid_differs' => 'Unpaid bills are :books in the books but :wanted by the expenses.',
+    'check_advance_differs' => 'The advance of :name is :books in the books but :wanted by what was given and taken off.',
 ];

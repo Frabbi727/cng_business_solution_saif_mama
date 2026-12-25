@@ -5,5 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('can:sell')->prefix('print')->name('print.')->group(function () {
     Route::get('/contracts/{contract}', [PrintController::class, 'contract'])->whereNumber('contract')->name('contracts');
+    Route::get('/part-sales/{partSale}', [PrintController::class, 'partSale'])->whereNumber('partSale')->name('part-sales');
+    Route::get('/part-returns/{partReturn}', [PrintController::class, 'partReturn'])->whereNumber('partReturn')->name('part-returns');
     Route::get('/receipts/{operation}', [PrintController::class, 'receipt'])->whereNumber('operation')->name('receipts');
 });

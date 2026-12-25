@@ -8,6 +8,8 @@ use App\Models\Contract;
 use App\Models\ContractAdjustment;
 use App\Models\CustomerPayment;
 use App\Models\Operation;
+use App\Models\PartReturn;
+use App\Models\PartSale;
 use App\Services\ActivityLogger;
 use App\Services\ContractCalculator;
 use App\Services\PartSaleCalculator;
@@ -35,6 +37,28 @@ class PrintController extends Controller
             'position' => $this->calculator->positions(new Collection([$contract]))[$contract->id],
             'correctedOn' => $this->correctedOn(collect([$contract])),
         ]);
+    }
+
+    public function partSale(PartSale $partSale): View
+    {
+        abort_if($partSale->isCancelled(), 404);
+        $partSale->load(['customer', 'items.part.brand', 'items.part.unit', 'creator']);
+        $this->logger->record(LogAction::Printed, $partSale, 'log.document.printed', $partSale->logSummary());
+
+        return view('print.part-sale', [
+            'sale' => $partSale,
+            'sums' => $this->partSales->sums([$partSale->id])[$partSale->id],
+            'correctedOn' => $this->correctedOn(collect([$partSale])),
+        ]);
+    }
+
+    public function partReturn(PartReturn $partReturn): View
+    {
+        abort_if($partReturn->isCancelled(), 404);
+        $partReturn->load(['partSale.customer', 'items.part.brand', 'items.part.unit', 'creator']);
+        $this->logger->record(LogAction::Printed, $partReturn, 'log.document.printed', $partReturn->logSummary());
+
+        return view('print.part-return', ['return' => $partReturn, 'correctedOn' => $this->correctedOn(collect([$partReturn]))]);
     }
 
     /**

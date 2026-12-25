@@ -50,18 +50,18 @@ it('stays right through 200 mixed entries, corrections, deletions, closes and re
     $this->actingAs(User::factory()->owner()->create());
     addMoneyAccount('bKash');
     addMoneyAccount('City', 'bank');
-    mt_srand($seed);
+    $random = randomizer($seed);
 
     $accounts = MoneyAccount::orderBy('id')->pluck('id')->all();
-    $pick = fn (array $items) => $items[mt_rand(0, count($items) - 1)];
-    $day = fn (): string => CarbonImmutable::parse('2026-11-25')->addDays(mt_rand(0, 30))->toDateString();
-    $amount = fn (): string => mt_rand(1, 5000).'.'.str_pad((string) mt_rand(0, 99), 2, '0', STR_PAD_LEFT);
+    $pick = fn (array $items) => $items[$random->getInt(0, count($items) - 1)];
+    $day = fn (): string => CarbonImmutable::parse('2026-11-25')->addDays($random->getInt(0, 30))->toDateString();
+    $amount = fn (): string => $random->getInt(1, 5000).'.'.str_pad((string) $random->getInt(0, 99), 2, '0', STR_PAD_LEFT);
     $done = array_fill_keys(['record', 'correct', 'delete', 'close', 'reopen', 'refused'], 0);
     $seen = fn (): int => (int) Operation::max('id');
 
     for ($step = 0; $step < 200; $step++) {
-        $chance = mt_rand(1, 100);
-        $entry = $chance > 45 && $chance <= 85 ? MoneyEntry::whereNull('cancelled_at')->orderBy('id')->get()->pipe(fn ($all) => $all->isEmpty() ? null : $all[mt_rand(0, $all->count() - 1)]) : null;
+        $chance = $random->getInt(1, 100);
+        $entry = $chance > 45 && $chance <= 85 ? MoneyEntry::whereNull('cancelled_at')->orderBy('id')->get()->pipe(fn ($all) => $all->isEmpty() ? null : $all[$random->getInt(0, $all->count() - 1)]) : null;
         [$from, $to] = [$pick($accounts), $pick($accounts)];
 
         try {
@@ -79,7 +79,7 @@ it('stays right through 200 mixed entries, corrections, deletions, closes and re
             } elseif ($chance <= 94) {
                 $latest = app(DayCloseService::class)->latest()?->date ?? CarbonImmutable::parse('2026-11-25');
                 $counts = [$accounts[0] => $amount(), $accounts[1] => $pick(['', $amount()]), $accounts[2] => $pick(['', $amount()])];
-                app(CloseDay::class)->handle((string) Str::uuid(), $seen(), $latest->addDays(mt_rand(1, 4))->toDateString(), $counts, true);
+                app(CloseDay::class)->handle((string) Str::uuid(), $seen(), $latest->addDays($random->getInt(1, 4))->toDateString(), $counts, true);
                 $done['close']++;
             } elseif ($latest = app(DayCloseService::class)->latest()) {
                 app(ReopenDay::class)->handle((string) Str::uuid(), $latest->id, true);

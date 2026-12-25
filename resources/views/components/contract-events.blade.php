@@ -9,6 +9,7 @@
                 <p class="font-medium break-words">@can('owner')<a href="{{ $event->correctionUrl() }}" class="text-brand-dark underline">{{ $event->entryTitle() }}</a>@else{{ $event->entryTitle() }}@endcan</p>
                 <p class="text-sm break-words text-mute">{{ collect([$event->creator->name, $isOwner || ! $event->hasPrivateNote() ? $event->note : null])->filter()->join(', ') }}</p>
                 @if ($event instanceof App\Models\CustomerPayment && ! $event->isCancelled())<a href="{{ route('print.receipts', $event->operation_id) }}" class="inline-flex min-h-11 items-center text-brand-dark underline">{{ __('people.print_receipt') }}</a>@endif
+                @if ($event instanceof App\Models\PartReturn && ! $event->isCancelled())<a href="{{ route('print.part-returns', $event) }}" class="inline-flex min-h-11 items-center text-brand-dark underline">{{ __('parts.print_return') }}</a>@endif
             </div>
             @unless (App\Support\Money::isZero($event->shownAmount()) || (! $isOwner && $event->hasPrivateAmount()))<p class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($event->shownAmount()) }}</p>@endunless
         </li>

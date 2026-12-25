@@ -11,6 +11,7 @@ use App\Enums\AccountCode;
 use App\Livewire\Parts\EditPartAdjustmentPage;
 use App\Livewire\Parts\EditPartReturnPage;
 use App\Livewire\Parts\EditPartSalePage;
+use App\Models\Brand;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\DayCloseCount;
@@ -197,4 +198,36 @@ it('opens the edit pages only for the owner', function () {
         $this->get($page)->assertForbidden();
     }
     $this->get(route('parts.sales.show', $this->sale))->assertOk()->assertDontSee(route('parts.sales.edit', $this->sale));
+});
+
+it('posts nothing for a count that turns out to be right after an old purchase is corrected', function () {
+    $part = Part::factory()->create();
+    $purchase = buyParts([partRow($part, '10', '5000')]);
+    $count = adjustStock($part, 'count', '12');
+    correctDocument(CorrectPartsPurchase::class, $purchase, partsPurchaseForm([partRow($part, '12', '6000')], ['supplier_id' => $purchase->supplier_id]));
+    expect($count->fresh()->value_change)->toBe('0.00')->and($part->fresh()->stock_value)->toBe('6000.00')->and(balanceOf(AccountCode::StockLoss))->toBe('0.00');
+});
+
+it('takes back damaged goods for nothing', function () {
+    $part = Part::factory()->create();
+    buyParts([partRow($part, '10', '5000')]);
+    $sale = sellParts([saleRow($part, '2', '650')], ['paid_now' => '1300']);
+    returnParts($sale, [returnRow($part, '1', '0', false)]);
+    expect($part->fresh()->stock_value)->toBe('4000.00')->and(balanceOf(AccountCode::PartsStock))->toBe('49000.00')->and(balanceOf(AccountCode::PartsSales))->toBe('7800.00');
+});
+
+it('says which product is short when an old purchase becomes too small', function () {
+    $part = Part::factory()->create(['name' => 'Oil filter', 'brand_id' => Brand::query()->create(['name' => 'Denso', 'used_for' => 'parts', 'is_active' => true])->id]);
+    $other = Part::factory()->create();
+    $purchase = buyParts([partRow($part, '10', '5000'), partRow($other, '10', '100')]);
+    sellParts([saleRow($part, '8', '650')], ['paid_now' => '5200']);
+    expect(fn () => correctDocument(CorrectPartsPurchase::class, $purchase, partsPurchaseForm([partRow($part, '7', '5000'), partRow($other, '10', '100')], ['supplier_id' => $purchase->supplier_id])))
+        ->toThrow(ValidationException::class, 'Oil filter Denso');
+});
+
+it('keeps the customer of a bill whose baki was changed later', function () {
+    $sale = sellParts([saleRow($this->mobil, '2', '650')], ['customer_id' => (string) $this->customer->id, 'paid_now' => '0']);
+    returnParts($sale, [returnRow($this->mobil, '1', '650')]);
+    expect(fn () => correctDocument(CorrectPartSale::class, $sale, partSaleForm([saleRow($this->mobil, '2', '650')], ['paid_now' => '1300'])))
+        ->toThrow(ValidationException::class, __('parts.changed_baki_needs_customer'));
 });

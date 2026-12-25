@@ -35,7 +35,7 @@ class PartReplay
     {
         $changed = [];
 
-        foreach (Part::query()->findMany(collect($partIds)->unique()) as $part) {
+        foreach (Part::query()->with('brand')->findMany(collect($partIds)->unique()) as $part) {
             foreach ($this->replay($part) as $document) {
                 $changed[$document->getMorphClass()][$document->getKey()] = $document::class;
             }

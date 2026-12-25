@@ -73,14 +73,14 @@ class PartReturn extends BakiEvent
         // A buyer without a name has no baki, so the money goes straight back.
         $hasBaki = $this->partSale?->customer_id !== null;
 
-        return [new EntryDraft('return', CarbonImmutable::parse($this->date), [
+        return EntryDraft::unlessEmpty(new EntryDraft('return', CarbonImmutable::parse($this->date), [
             $this->debit(AccountCode::PartsSales, Money::add($this->value, $discount)),
             $this->credit(AccountCode::DiscountGiven, $discount),
             ...($hasBaki ? [$this->credit(AccountCode::CustomerBaki, $this->value), $this->debit(AccountCode::CustomerBaki, $this->refund)] : []),
             ...$this->moneyOut(PaymentPurpose::Refund, Division::Parts),
             $this->debit(AccountCode::PartsStock, $this->costBack()),
             $this->credit(AccountCode::PartsCost, $this->costBack()),
-        ])];
+        ]));
     }
 
     public static function entryRelations(): array

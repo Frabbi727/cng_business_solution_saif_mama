@@ -60,4 +60,6 @@ return [
     'given' => 'দিলাম',
     'taken_off' => 'কাটা হলো',
     'not_entered' => 'এই মাসের যে খরচ এখনো লেখা হয়নি',
+    'check_unpaid_differs' => 'বাকি বিল হিসাবে :books, কিন্তু খরচ অনুযায়ী :wanted।',
+    'check_advance_differs' => ':name-এর অগ্রিম হিসাবে :books, কিন্তু দেওয়া ও কাটা অনুযায়ী :wanted।',
 ];

@@ -30,8 +30,9 @@
     @endif
     @if ($day)
         <x-card :title="__('home.today')">
-            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
                 <x-amount :label="__('home.sales')" :value="$day['sales']" class="text-xl" />
+                <x-amount :label="__('home.part_sales')" :value="$day['part_sales']" class="text-xl" />
                 <x-amount :label="__('home.money_in')" :value="$day['in']" class="text-xl" />
                 <x-amount :label="__('home.money_out')" :value="$day['out']" class="text-xl" />
                 <x-amount :label="__('people.total_baki')" :value="$baki" class="text-xl" />
@@ -68,6 +69,16 @@
                 @endforeach
             </ul>
             <x-button class="mt-3" :href="route('expenses.monthly')">{{ __('menu.expenses_monthly') }}</x-button>
+        </x-card>
+    @endif
+    @if ($lowStock->isNotEmpty())
+        <x-card :title="__('home.low_stock')">
+            <ul class="divide-y divide-line">
+                @foreach ($lowStock as $part)
+                    <li wire:key="low-{{ $part->id }}" class="flex justify-between gap-4 py-3"><a href="{{ route('parts.stock.show', $part) }}" class="min-w-0 break-words text-brand-dark underline">{{ $part->fullName() }}</a><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Quantity::format($part->qty_on_hand) }} {{ $part->unit->name }}</span></li>
+                @endforeach
+            </ul>
+            <x-button variant="plain" class="mt-3" :href="route('parts.stock')">{{ __('menu.parts_stock') }}</x-button>
         </x-card>
     @endif
     @if ($belowCost->isNotEmpty() || $partsBelowCost->isNotEmpty())

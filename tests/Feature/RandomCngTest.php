@@ -95,11 +95,11 @@ function plainCngAccounts(array $units): array
 it('matches a plain calculation through 150 mixed steps', function (int $seed) {
     $this->travelTo('2026-12-01 11:00:00');
     $this->actingAs(User::factory()->owner()->create());
-    mt_srand($seed);
+    $random = randomizer($seed);
     $line = [['money_account_id' => MoneyAccount::sole()->id, 'amount' => '']];
     $customers = Customer::factory()->count(3)->create();
     $taka = fn (int $paisa): string => intdiv($paisa, 100).'.'.str_pad((string) ($paisa % 100), 2, '0', STR_PAD_LEFT);
-    $between = fn (int $from, int $to): int => mt_rand($from, max($from, $to));
+    $between = fn (int $from, int $to): int => $random->getInt($from, max($from, $to));
     $changes = ['waiver' => WaiveAmount::class, 'fee' => ChargeLateFee::class, 'dates' => RescheduleContract::class, 'settle' => SettleContract::class, 'return' => ReturnCng::class];
     $fixes = ['payment' => CorrectCustomerPayment::class, 'waiver' => CorrectContractAdjustment::class, 'fee' => CorrectContractAdjustment::class, 'settle' => CorrectContractAdjustment::class, 'dates' => CorrectContractReschedule::class, 'return' => CorrectContractReturn::class];
     $units = [];
@@ -112,10 +112,10 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
         'fee' => ['amount' => $taka($step['amount']), 'due_date' => '2027-02-15'],
         default => ['amount' => $taka($step['amount'])],
     }];
-    $saleTerms = function () use ($between): array {
+    $saleTerms = function () use ($between, $random): array {
         $price = $between(100000, 900000);
 
-        return ['price' => $price, 'down' => mt_rand(1, 6) === 1 ? $price : $between(0, intdiv($price, 2)), 'interest' => $between(0, 90000)];
+        return ['price' => $price, 'down' => $random->getInt(1, 6) === 1 ? $price : $between(0, intdiv($price, 2)), 'interest' => $between(0, 90000)];
     };
     $saleData = fn (array $sale): array => ['sale_price' => $taka($sale['price']), 'down_payment' => $taka($sale['down']), 'interest_total' => $taka($sale['interest'])];
     $free = fn (array $sale): array => $sale['price'] === $sale['down'] ? [...$sale, 'interest' => 0] : $sale;
@@ -123,7 +123,7 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
     for ($turn = 0; $turn < 150; $turn++) {
         $this->travelTo(now()->addHours(4));
         $today = today()->toDateString();
-        $chance = mt_rand(1, 100);
+        $chance = $random->getInt(1, 100);
         $before = $units;
         $kind = 'none';
 
@@ -134,9 +134,9 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
                 $unit = buyCng([cngRow(['price' => $taka($price)])], ['paid_now' => $taka($price)])->units->sole();
                 $units[] = ['model' => $unit, 'price' => $price, 'events' => []];
             } else {
-                $u = mt_rand(0, count($units) - 1);
+                $u = $random->getInt(0, count($units) - 1);
                 $sales = array_keys(array_filter($units[$u]['events'], fn (array $event): bool => $event['kind'] === 'sale' && ! $event['deleted']));
-                $s = $sales === [] ? null : $sales[array_rand(array_flip(array_keys($sales)))];
+                $s = $sales === [] ? null : $sales[$random->getInt(0, count($sales) - 1)];
                 $steps = $s === null ? [] : array_keys(array_filter($units[$u]['events'][$s]['steps'], fn (array $step): bool => ! $step['deleted']));
 
                 if ($chance <= 20) {
@@ -147,11 +147,11 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
                 } elseif ($chance <= 40 || $s === null) {
                     $kind = 'sale';
                     $sale = $saleTerms();
-                    $customer = $customers[mt_rand(0, 2)];
+                    $customer = $customers[$random->getInt(0, 2)];
                     $model = sellCng($units[$u]['model']->fresh(), ['customer_id' => (string) $customer->id, ...$saleData($sale)]);
                     $units[$u]['events'][] = ['kind' => 'sale', ...$free($sale), 'steps' => [], 'deleted' => false, 'model' => $model, 'customer' => $customer, 'date' => $today];
                 } elseif ($chance <= 78) {
-                    $kind = ['payment', 'payment', 'payment', 'waiver', 'fee', 'dates', 'settle', 'return'][mt_rand(0, 7)];
+                    $kind = ['payment', 'payment', 'payment', 'waiver', 'fee', 'dates', 'settle', 'return'][$random->getInt(0, 7)];
                     $step = ['kind' => $kind, 'amount' => $between(100, $kind === 'fee' ? 5000 : 150000), 'refund' => $between(0, 20000), 'months' => $between(1, 9), 'deleted' => false, 'date' => $today];
                     $contract = $units[$u]['events'][$s]['model'];
                     $step['model'] = $kind === 'payment' ? receiveKisti($contract, $taka($step['amount'])) : changeContract($changes[$kind], $contract, $form($kind, $step, $today));
@@ -160,14 +160,14 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
                     $kind = 'sale changed';
                     $event = &$units[$u]['events'][$s];
                     $sale = $saleTerms();
-                    $isDeleted = mt_rand(1, 3) === 1;
+                    $isDeleted = $random->getInt(1, 3) === 1;
                     correctDocument(CorrectContract::class, $event['model'], $isDeleted ? null : [...saleForm($units[$u]['model'], ['customer_id' => (string) $event['customer']->id]), ...$saleData($sale), 'date' => $event['date'], 'first_due_date' => '2027-01-31']);
                     $event = $isDeleted ? [...$event, 'deleted' => true] : [...$event, ...$free($sale)];
                     unset($event);
                 } elseif ($steps !== []) {
-                    $event = &$units[$u]['events'][$s]['steps'][$steps[array_rand($steps)]];
+                    $event = &$units[$u]['events'][$s]['steps'][$steps[$random->getInt(0, count($steps) - 1)]];
                     $kind = $event['kind'].' changed';
-                    $isDeleted = mt_rand(1, 3) === 1;
+                    $isDeleted = $random->getInt(1, 3) === 1;
                     $new = [...$event, 'amount' => $between(100, 60000), 'refund' => $between(0, 20000), 'months' => $between(1, 9)];
                     correctDocument($fixes[$event['kind']], $event['model'], $isDeleted ? null : $form($event['kind'], $new, $event['date']));
                     $event = $isDeleted ? [...$event, 'deleted' => true] : $new;

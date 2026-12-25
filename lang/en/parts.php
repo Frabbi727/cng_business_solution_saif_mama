@@ -90,4 +90,10 @@ return [
     'confirm_damage' => 'Take :qty :unit of :part out of stock as damaged?',
     'use_return' => 'If goods really came back, do not delete. Use "Parts return" on the bill.',
     'has_return' => 'Goods of this bill came back on :date. Delete that return first.',
+    'bill' => 'Parts bill',
+    'return_slip' => 'Return slip',
+    'print_return' => 'Print return slip',
+    'off_baki' => 'Taken off the baki',
+    'check_stock_differs' => 'Parts stock is :books in the books but the products are worth :wanted.',
+    'changed_baki_needs_customer' => 'Choose a customer, because this bill has a payment, maf or return on its baki.',
 ];

@@ -9,6 +9,7 @@ use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Services\PartReplay;
 use App\Services\PartSaleCalculator;
+use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -26,7 +27,14 @@ class CorrectPartSale extends DocumentCorrection
     protected function validate(Model&Document $document, array $data): array
     {
         $clean = app(SellParts::class)->validate($data, $document);
-        $tooEarly = $this->standingEvents($document)->first(fn (BakiEvent $event): bool => $event->date->lessThan($clean['date']));
+        $events = $this->standingEvents($document);
+        $changedBaki = $events->contains(fn (BakiEvent $event): bool => ! $event instanceof PartReturn || Money::compare($event->refund, $event->value) !== 0);
+
+        if ($clean['customer_id'] === null && $changedBaki) {
+            throw ValidationException::withMessages(['customer_id' => __('parts.changed_baki_needs_customer')]);
+        }
+
+        $tooEarly = $events->first(fn (BakiEvent $event): bool => $event->date->lessThan($clean['date']));
 
         if ($tooEarly !== null) {
             throw ValidationException::withMessages(['date' => __('cng.event_before_sale', ['event' => $tooEarly->entryTitle(), 'date' => $tooEarly->date->format('d/m/Y')])]);

@@ -15,6 +15,8 @@ use App\Models\Customer;
 use App\Models\DayClose;
 use App\Models\JournalEntry;
 use App\Models\Operation;
+use App\Models\Part;
+use App\Models\Staff;
 use App\Support\Money;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,6 +38,8 @@ class AccountsChecker
         private DayCloseService $days,
         private ContractCalculator $contracts,
         private PartSaleCalculator $partSales,
+        private ExpenseCalculator $expenses,
+        private PartReplay $partReplay,
         private UnitReplay $unitReplay,
         private ContractReplay $contractReplay,
         private OperationRunner $operations,
@@ -55,7 +59,8 @@ class AccountsChecker
             ...$this->differingDocuments($only),
             ...($only === null ? $this->entriesWithoutDocument() : []),
             ...$this->differingBaki($only),
-            ...($only === null ? $this->differingCngSums() : []),
+            ...$this->differingAdvances($only),
+            ...($only === null ? $this->differingSums() : []),
             ...$this->differingCloses($only),
             ...($only === null ? $this->differingReplays() : []),
         ];
@@ -136,16 +141,43 @@ class AccountsChecker
     }
 
     /**
-     * Interest still to come, and the cost of the CNGs in stock.
+     * The advance of each member of staff in the books must be what was given less what salaries took off.
      *
      * @return list<array{key: string, data: array<string, string>}>
      */
-    private function differingCngSums(): array
+    private function differingAdvances(?Operation $only): array
+    {
+        $account = Account::fixed(AccountCode::StaffAdvance)->id;
+        $ids = $only === null ? Staff::query()->pluck('id')->all() : DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')
+            ->where('operation_id', $only->id)->where('account_id', $account)->distinct()->pluck('staff_id')->all();
+        $sum = fn (string $table, string $column) => DB::table($table)->whereNull('cancelled_at')->whereIn('staff_id', $ids)->groupBy('staff_id')->selectRaw("staff_id, sum({$column})::text as total")->pluck('total', 'staff_id');
+        [$books, $given, $used] = [$this->ledger->staffBalances($ids), $sum('staff_advances', 'amount'), $sum('expenses', 'advance_used')];
+        $problems = [];
+
+        foreach (Staff::query()->findMany($ids) as $staff) {
+            $wanted = Money::sub($given[$staff->id] ?? '0', $used[$staff->id] ?? '0');
+
+            if (Money::compare($books[$staff->id], $wanted) !== 0) {
+                $problems[] = $this->problem('expenses.check_advance_differs', ['name' => $staff->name, 'books' => Money::format($books[$staff->id]), 'wanted' => Money::format($wanted)]);
+            }
+        }
+
+        return $problems;
+    }
+
+    /**
+     * Interest still to come, the cost of the CNGs and parts in stock, and the unpaid bills.
+     *
+     * @return list<array{key: string, data: array<string, string>}>
+     */
+    private function differingSums(): array
     {
         $problems = [];
         $wanted = [
             'cng.check_interest_differs' => [AccountCode::UnearnedInterest, Money::sum(array_column($this->contracts->sums(null), 'interest'))],
             'cng.check_stock_differs' => [AccountCode::CngStock, Money::add((string) DB::table('cng_units')->where('status', UnitStatus::InStock)->sum('total_cost'), '0')],
+            'parts.check_stock_differs' => [AccountCode::PartsStock, Money::add((string) DB::table('parts')->sum('stock_value'), '0')],
+            'expenses.check_unpaid_differs' => [AccountCode::UnpaidBills, $this->expenses->total()],
         ];
 
         foreach ($wanted as $key => [$code, $amount]) {
@@ -160,7 +192,7 @@ class AccountsChecker
     }
 
     /**
-     * Go through every CNG and contract again, see what would change, and undo it.
+     * Go through every CNG, contract and product again, see what would change, and undo it.
      *
      * @return list<array{key: string, data: array<string, string>}>
      */
@@ -186,6 +218,10 @@ class AccountsChecker
                 $replay($contract->contract_no, fn () => $this->contractReplay->run($contract));
             }
 
+            foreach (Part::query()->with('brand')->lazyById(self::CHUNK) as $part) {
+                $replay($part->fullName(), fn () => $this->partReplay->run([$part->id]));
+            }
+
             $names = [...$names, ...array_keys(array_diff_assoc($before, $this->calculatedValues()))];
         });
 
@@ -193,9 +229,9 @@ class AccountsChecker
     }
 
     /**
-     * Everything the replays work out, as one text per CNG and contract.
+     * Everything the replays work out, as one text per CNG, contract and product.
      *
-     * @return array<string, string> by chassis or contract number
+     * @return array<string, string> by chassis number, contract number or product name
      */
     private function calculatedValues(): array
     {
@@ -203,7 +239,12 @@ class AccountsChecker
             ->map(fn (string $columns, string $table): string => "(select string_agg(concat_ws('/', id, {$columns}), ',' order by id) from {$table} where contract_id = contracts.id and cancelled_at is null)");
         $kisti = "(select string_agg(concat_ws('/', number, due_date, amount), ',' order by number) from contract_installments where contract_id = contracts.id)";
 
+        $partRows = collect(['part_sale_items' => 'cost_total', 'part_return_items' => 'cost, discount', 'part_adjustments' => 'qty_change, value_change'])
+            ->map(fn (string $columns, string $table): string => "(select string_agg(concat_ws('/', id, {$columns}), ',' order by id) from {$table} where part_id = parts.id)");
+        $products = DB::table('parts')->selectRaw("id, concat_ws('|', qty_on_hand, stock_value, {$partRows->join(', ')}) as value")->pluck('value', 'id');
+
         return [
+            ...Part::query()->with('brand')->get()->mapWithKeys(fn (Part $part): array => [$part->fullName() => $products[$part->id]])->all(),
             ...DB::table('cng_units')->selectRaw("chassis_no as name, concat_ws('/', status, total_cost) as value")->pluck('value', 'name')->all(),
             ...DB::table('contracts')->selectRaw("contract_no as name, concat_ws('|', unit_cost, schedule_base, status, closed_at, {$kisti}, {$events->join(', ')}) as value")->pluck('value', 'name')->all(),
         ];

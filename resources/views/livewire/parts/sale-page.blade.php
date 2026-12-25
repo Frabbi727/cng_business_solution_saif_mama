@@ -51,6 +51,7 @@
     @endif
     @unless ($sale->isCancelled())
         <div class="flex flex-wrap gap-3">
+            <x-button variant="plain" :href="route('print.part-sales', $sale)">{{ __('common.print') }}</x-button>
             @unless (App\Support\Money::isZero($sums['due']))
                 <x-button :href="route('money.receive', ['customer' => $sale->customer_id])">{{ __('menu.money_receive') }}</x-button>
                 @can('owner')<x-button variant="plain" wire:click="startMaf">{{ __('enums.adjustment_type.waiver') }}</x-button>@endcan

@@ -103,10 +103,8 @@ class ReportService
         $moves = $this->movementsOn($day)->reject(fn (JournalLine $line): bool => $line->entry->source instanceof MoneyEntry && $line->entry->source->type === MoneyEntryType::Transfer);
 
         return [
-            'sales' => Money::add(
-                (string) Contract::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(sale_price - discount_amount), 0)::text as total')->value('total'),
-                (string) PartSale::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(total), 0)::text as total')->value('total'),
-            ),
+            'sales' => Money::add((string) Contract::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(sale_price - discount_amount), 0)::text as total')->value('total'), '0'),
+            'part_sales' => Money::add((string) PartSale::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(total), 0)::text as total')->value('total'), '0'),
             'in' => Money::sum($moves->pluck('debit')),
             'out' => Money::sum($moves->pluck('credit')),
         ];

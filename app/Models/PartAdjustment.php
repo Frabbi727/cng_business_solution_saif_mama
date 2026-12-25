@@ -64,10 +64,10 @@ class PartAdjustment extends Model implements Document
         $isLoss = Money::compare($this->value_change, '0') < 0;
         [$debit, $credit] = $isLoss ? [AccountCode::StockLoss, AccountCode::PartsStock] : [AccountCode::PartsStock, AccountCode::StockLoss];
 
-        return [new EntryDraft('adjustment', CarbonImmutable::parse($this->date), [
+        return EntryDraft::unlessEmpty(new EntryDraft('adjustment', CarbonImmutable::parse($this->date), [
             EntryLine::debit(Account::fixed($debit), $this->shownAmount(), Division::Parts),
             EntryLine::credit(Account::fixed($credit), $this->shownAmount(), Division::Parts),
-        ])];
+        ]));
     }
 
     public static function entryRelations(): array

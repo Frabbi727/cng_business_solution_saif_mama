@@ -46,6 +46,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportTesting\Testable;
+use Random\Engine\Mt19937;
+use Random\Randomizer;
 use Tests\Support\TestDocument;
 use Tests\TestCase;
 
@@ -265,6 +267,14 @@ function returnParts(?PartSale $sale, array $items, array $data = [], bool $acce
 function adjustStock(Part $part, string $reason, string $qty, array $data = []): PartAdjustment
 {
     return app(AdjustStock::class)->handle((string) Str::uuid(), [...['date' => today()->toDateString(), 'part_id' => (string) $part->id, 'kind' => $reason, 'qty' => $qty, 'note' => ''], ...$data]);
+}
+
+/**
+ * Random numbers of its own for a test. Those of PHP start over in the middle of a test, when a faker of an earlier test is cleaned up.
+ */
+function randomizer(int $seed): Randomizer
+{
+    return new Randomizer(new Mt19937($seed));
 }
 
 function expenseName(): ExpenseCategory

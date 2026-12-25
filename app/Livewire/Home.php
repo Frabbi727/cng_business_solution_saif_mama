@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\AccountCheck;
 use App\Models\Contract;
 use App\Models\MoneyAccount;
+use App\Models\Part;
 use App\Models\PartSale;
 use App\Models\RecurringExpense;
 use App\Services\AccountsChecker;
@@ -56,6 +57,7 @@ class Home extends Component
             'baki' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::CustomerBaki)) : null,
             'dena' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::SupplierDena)) : null,
             'missing' => $isOwner ? RecurringExpense::query()->missingIn(Month::current())->orderBy('day_of_month')->orderBy('id')->get() : collect(),
+            'lowStock' => $isOwner ? Part::query()->low()->where('is_active', true)->with(['brand', 'unit'])->orderBy('name')->orderBy('id')->limit(10)->get() : collect(),
             'partsBelowCost' => $isOwner ? PartSale::query()->standing()->with('customer')->where('date', '>', today()->subDays(30)->toDateString())
                 ->whereHas('items', fn ($items) => $items->whereColumn('line_total', '<', 'cost_total'))->orderByDesc('date')->orderByDesc('id')->limit(5)->get() : collect(),
             'belowCost' => $isOwner ? Contract::query()->standing()->with('customer')->where('date', '>', today()->subDays(30)->toDateString())
