@@ -39,4 +39,6 @@ return [
     'expenses_unpaid' => 'Unpaid bills',
     'expenses_list' => 'All expenses',
     'expenses_staff' => 'Staff',
+    'reports' => 'Reports',
+    'reports_profit' => 'Profit',
 ];

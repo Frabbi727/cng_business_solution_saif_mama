@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\AccountCode;
+use App\Enums\AccountType;
+use App\Enums\Division;
 use App\Enums\MoneyEntryType;
 use App\Ledger\Document;
 use App\Models\Account;
@@ -32,6 +34,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\Support\Facades\DB;
 
@@ -108,6 +111,43 @@ class ReportService
             'in' => Money::sum($moves->pluck('debit')),
             'out' => Money::sum($moves->pluck('credit')),
         ];
+    }
+
+    /**
+     * Profit of each division and of the whole shop, first and last day included. Costs and losses are below zero.
+     *
+     * @return array{cng: array{rows: list<array{code: string, name: string, amount: string}>, total: string}, parts: array{rows: list<array{code: string, name: string, amount: string}>, total: string}, common: array{rows: list<array{code: string, name: string, amount: string}>, total: string}, total: string}
+     */
+    public function profit(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $lines = $this->profitLines($from, $to)->groupBy('division', 'accounts.id')->havingRaw('sum(credit - debit) <> 0')->orderBy('code')
+            ->selectRaw('division, code, name, sum(credit - debit)::text as amount')->get()->groupBy('division');
+        $report = [];
+
+        foreach (Division::cases() as $division) {
+            $rows = $lines->get($division->value, collect())
+                ->map(fn (object $row): array => ['code' => $row->code, 'name' => (new Account(['code' => $row->code, 'name' => $row->name]))->label(), 'amount' => $row->amount])->all();
+            $report[$division->value] = ['rows' => $rows, 'total' => Money::sum(array_column($rows, 'amount'))];
+        }
+
+        return [...$report, 'total' => Money::sum(array_column($report, 'total'))];
+    }
+
+    /**
+     * Real profit of every month in which something happened, newest first.
+     *
+     * @return array<string, string> by month, such as 2026-12
+     */
+    public function profitByMonth(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        return $this->profitLines($from, $to)->groupByRaw('1')->orderByDesc('month')
+            ->selectRaw("to_char(date, 'YYYY-MM') as month, sum(credit - debit)::text as amount")->pluck('amount', 'month')->all();
+    }
+
+    private function profitLines(CarbonImmutable $from, CarbonImmutable $to): QueryBuilder
+    {
+        return DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')->join('accounts', 'accounts.id', '=', 'account_id')
+            ->whereIn('type', [AccountType::Income->value, AccountType::Expense->value])->whereBetween('date', [$from->toDateString(), $to->toDateString()]);
     }
 
     /**

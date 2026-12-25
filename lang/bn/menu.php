@@ -39,4 +39,6 @@ return [
     'expenses_unpaid' => 'বাকি বিল',
     'expenses_list' => 'সব খরচ',
     'expenses_staff' => 'স্টাফ',
+    'reports' => 'রিপোর্ট',
+    'reports_profit' => 'লাভ',
 ];
