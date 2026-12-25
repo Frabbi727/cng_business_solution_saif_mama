@@ -55,6 +55,11 @@ return [
         'part_sale_waiver' => 'পার্টসের মাফ',
         'part_return' => 'পার্টস ফেরত',
         'part_adjustment' => 'স্টক গণনা বা নষ্ট',
+        'staff' => 'স্টাফ',
+        'staff_advance' => 'স্টাফের অগ্রিম',
+        'expense' => 'খরচ',
+        'expense_payment' => 'খরচের টাকা দেওয়া',
+        'recurring_expense' => 'মাসিক খরচ',
         'part_category' => 'পার্টসের ক্যাটাগরি',
         'unit' => 'ইউনিট',
         'shop_setting' => 'সেটিংস',
@@ -119,5 +124,10 @@ return [
     'part_adjustment_reason' => [
         'count' => 'স্টক গণনা',
         'damage' => 'নষ্ট মাল',
+    ],
+    'division' => [
+        'cng' => 'সিএনজি',
+        'parts' => 'পার্টস',
+        'common' => 'পুরো দোকান',
     ],
 ];

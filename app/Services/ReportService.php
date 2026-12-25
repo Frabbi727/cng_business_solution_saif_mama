@@ -11,6 +11,7 @@ use App\Models\Contract;
 use App\Models\ContractReturn;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
+use App\Models\ExpensePayment;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\MoneyAccount;
@@ -19,6 +20,8 @@ use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleWaiver;
 use App\Models\Purchase;
+use App\Models\Staff;
+use App\Models\StaffAdvance;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Support\Money;
@@ -122,6 +125,8 @@ class ReportService
             Contract::class => ['customer', 'unit'],
             PartSale::class => ['customer'],
             CustomerPayment::class => ['contract.customer', 'partSale.customer'],
+            ExpensePayment::class => ['expense.category', 'expense.staff'],
+            StaffAdvance::class => ['staff'],
             PartReturn::class => ['partSale.customer'],
             PartSaleWaiver::class => ['partSale.customer'],
             ContractReturn::class => ['contract.customer'],
@@ -133,11 +138,13 @@ class ReportService
      *
      * @return LengthAwarePaginator<int, object{date: string, added: string, taken: string, balance: string, source: Model&Document}>
      */
-    public function partyHistory(Customer|Supplier $person): LengthAwarePaginator
+    public function partyHistory(Customer|Supplier|Staff $person): LengthAwarePaginator
     {
-        [$column, $code, $added, $taken] = $person instanceof Customer
-            ? ['customer_id', AccountCode::CustomerBaki, 'debit', 'credit']
-            : ['supplier_id', AccountCode::SupplierDena, 'credit', 'debit'];
+        [$column, $code, $added, $taken] = match (true) {
+            $person instanceof Customer => ['customer_id', AccountCode::CustomerBaki, 'debit', 'credit'],
+            $person instanceof Supplier => ['supplier_id', AccountCode::SupplierDena, 'credit', 'debit'],
+            $person instanceof Staff => ['staff_id', AccountCode::StaffAdvance, 'debit', 'credit'],
+        };
         $entries = JournalEntry::query()->live()->toBase()
             ->join('journal_lines', 'journal_lines.journal_entry_id', '=', 'journal_entries.id')
             ->where($column, $person->id)->where('account_id', Account::fixed($code)->id)

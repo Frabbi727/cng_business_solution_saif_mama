@@ -5,6 +5,9 @@ use App\Actions\Cng\ContractChange;
 use App\Actions\Cng\SellCng;
 use App\Actions\Customers\ReceivePayment;
 use App\Actions\DocumentCorrection;
+use App\Actions\Expenses\GiveAdvance;
+use App\Actions\Expenses\PayExpense;
+use App\Actions\Expenses\RecordExpense;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
 use App\Actions\Parts\AdjustStock;
@@ -21,6 +24,9 @@ use App\Models\CngUnit;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
+use App\Models\ExpensePayment;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
@@ -29,6 +35,8 @@ use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleWaiver;
 use App\Models\Purchase;
+use App\Models\Staff;
+use App\Models\StaffAdvance;
 use App\Models\Supplier;
 use App\Services\LedgerService;
 use App\Services\OperationRunner;
@@ -257,6 +265,49 @@ function returnParts(?PartSale $sale, array $items, array $data = [], bool $acce
 function adjustStock(Part $part, string $reason, string $qty, array $data = []): PartAdjustment
 {
     return app(AdjustStock::class)->handle((string) Str::uuid(), [...['date' => today()->toDateString(), 'part_id' => (string) $part->id, 'kind' => $reason, 'qty' => $qty, 'note' => ''], ...$data]);
+}
+
+function expenseName(): ExpenseCategory
+{
+    return ExpenseCategory::query()->firstOrCreate(['name' => 'দোকান ভাড়া'], ['is_active' => true]);
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function expenseForm(string $amount, array $data = []): array
+{
+    return [...[
+        'expense_category_id' => (string) expenseName()->id, 'division' => 'common', 'period' => today()->format('Y-m'),
+        'amount' => $amount, 'date' => today()->toDateString(), 'staff_id' => '', 'advance_used' => '', 'pay' => 'all', 'paid_now' => '',
+        'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']], 'note' => '',
+    ], ...$data];
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function recordExpense(string $amount, array $data = []): Expense
+{
+    return app(RecordExpense::class)->handle((string) Str::uuid(), expenseForm($amount, $data), true);
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function payExpense(Expense $expense, string $amount, array $data = []): ExpensePayment
+{
+    return app(PayExpense::class)->handle((string) Str::uuid(), $expense->id, [
+        'amount' => $amount, 'date' => today()->toDateString(), 'note' => '', 'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']], ...$data,
+    ], true);
+}
+
+function giveAdvance(Staff $staff, string $amount): StaffAdvance
+{
+    return app(GiveAdvance::class)->handle((string) Str::uuid(), [
+        'staff_id' => (string) $staff->id, 'amount' => $amount, 'date' => today()->toDateString(), 'note' => '', 'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']],
+    ], true);
 }
 
 /**

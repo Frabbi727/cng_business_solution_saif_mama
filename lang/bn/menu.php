@@ -33,4 +33,10 @@ return [
     'cng_sell' => 'সিএনজি বিক্রি',
     'cng_contracts' => 'চুক্তি',
     'money_receive' => 'টাকা নিন',
+    'expenses' => 'খরচ',
+    'expenses_new' => 'নতুন খরচ',
+    'expenses_monthly' => 'মাসিক খরচ',
+    'expenses_unpaid' => 'বাকি বিল',
+    'expenses_list' => 'সব খরচ',
+    'expenses_staff' => 'স্টাফ',
 ];

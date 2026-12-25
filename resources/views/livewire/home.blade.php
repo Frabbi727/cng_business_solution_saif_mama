@@ -60,6 +60,16 @@
             @if ($toCollectCount > count($toCollect))<x-button variant="plain" class="mt-3" :href="route('cng.contracts', ['status' => 'overdue'])">{{ __('home.see_all', ['count' => $toCollectCount]) }}</x-button>@endif
         </x-card>
     @endif
+    @if ($missing->isNotEmpty())
+        <x-card :title="__('expenses.not_entered')">
+            <ul class="divide-y divide-line">
+                @foreach ($missing as $item)
+                    <li wire:key="missing-{{ $item->id }}" class="flex justify-between gap-4 py-3"><span class="min-w-0 break-words">{{ $item->name }}</span><span class="font-semibold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($item->amount) }}</span></li>
+                @endforeach
+            </ul>
+            <x-button class="mt-3" :href="route('expenses.monthly')">{{ __('menu.expenses_monthly') }}</x-button>
+        </x-card>
+    @endif
     @if ($belowCost->isNotEmpty() || $partsBelowCost->isNotEmpty())
         <x-card :title="__('home.below_cost')">
             <ul class="divide-y divide-line">

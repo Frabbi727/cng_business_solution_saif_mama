@@ -33,4 +33,10 @@ return [
     'cng_sell' => 'Sell CNG',
     'cng_contracts' => 'Contracts',
     'money_receive' => 'Receive money',
+    'expenses' => 'Expenses',
+    'expenses_new' => 'New expense',
+    'expenses_monthly' => 'Monthly expenses',
+    'expenses_unpaid' => 'Unpaid bills',
+    'expenses_list' => 'All expenses',
+    'expenses_staff' => 'Staff',
 ];

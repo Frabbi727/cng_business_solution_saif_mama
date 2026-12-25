@@ -10,6 +10,7 @@ use App\Livewire\Concerns\SavesOnce;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Services\DayCloseService;
+use App\Services\ExpenseCalculator;
 use App\Services\LedgerService;
 use App\Support\Money;
 use Illuminate\Contracts\View\View;
@@ -64,8 +65,8 @@ class PayPage extends Component
         }
     }
 
-    public function render(): View
+    public function render(ExpenseCalculator $expenses): View
     {
-        return view('livewire.money.pay-page', [...$this->supplierPaymentOptions(), 'accounts' => $this->moneyAccounts()])->title(__('menu.money_pay'));
+        return view('livewire.money.pay-page', [...$this->supplierPaymentOptions(), 'accounts' => $this->moneyAccounts(), 'unpaidBills' => $expenses->total()])->title(__('menu.money_pay'));
     }
 }

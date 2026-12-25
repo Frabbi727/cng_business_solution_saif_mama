@@ -14,7 +14,9 @@ use App\Models\ContractReturn;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\DayClose;
+use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\ExpensePayment;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
@@ -24,7 +26,10 @@ use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleWaiver;
 use App\Models\Purchase;
+use App\Models\RecurringExpense;
 use App\Models\ShopSetting;
+use App\Models\Staff;
+use App\Models\StaffAdvance;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\Unit;
@@ -82,6 +87,11 @@ class AppServiceProvider extends ServiceProvider
             'money_account' => MoneyAccount::class,
             'money_entry' => MoneyEntry::class,
             'part' => Part::class,
+            'staff' => Staff::class,
+            'staff_advance' => StaffAdvance::class,
+            'expense' => Expense::class,
+            'expense_payment' => ExpensePayment::class,
+            'recurring_expense' => RecurringExpense::class,
             'part_return' => PartReturn::class,
             'part_adjustment' => PartAdjustment::class,
             'part_sale' => PartSale::class,

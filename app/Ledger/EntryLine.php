@@ -17,39 +17,41 @@ final readonly class EntryLine
         public Division $division,
         public ?int $customerId,
         public ?int $supplierId,
+        public ?int $staffId,
     ) {
         if (Money::compare($debit, '0') < 0 || Money::compare($credit, '0') < 0) {
             throw new InvalidArgumentException('An entry line cannot be negative.');
         }
     }
 
-    public static function debit(Account $account, string $amount, Division $division = Division::Common, ?int $customerId = null, ?int $supplierId = null): self
+    public static function debit(Account $account, string $amount, Division $division = Division::Common, ?int $customerId = null, ?int $supplierId = null, ?int $staffId = null): self
     {
-        self::requireParty($account, $customerId, $supplierId);
+        self::requireParty($account, $customerId, $supplierId, $staffId);
 
-        return new self($account->id, Money::add($amount, '0'), '0.00', $division, $customerId, $supplierId);
+        return new self($account->id, Money::add($amount, '0'), '0.00', $division, $customerId, $supplierId, $staffId);
     }
 
-    public static function credit(Account $account, string $amount, Division $division = Division::Common, ?int $customerId = null, ?int $supplierId = null): self
+    public static function credit(Account $account, string $amount, Division $division = Division::Common, ?int $customerId = null, ?int $supplierId = null, ?int $staffId = null): self
     {
-        self::requireParty($account, $customerId, $supplierId);
+        self::requireParty($account, $customerId, $supplierId, $staffId);
 
-        return new self($account->id, '0.00', Money::add($amount, '0'), $division, $customerId, $supplierId);
+        return new self($account->id, '0.00', Money::add($amount, '0'), $division, $customerId, $supplierId, $staffId);
     }
 
     /**
-     * Baki always belongs to a customer and dena to a supplier, so what each of them owes can be added up from the books.
+     * Baki always belongs to a customer, dena to a supplier and an advance to staff, so what each of them owes can be added up from the books.
      */
-    private static function requireParty(Account $account, ?int $customerId, ?int $supplierId): void
+    private static function requireParty(Account $account, ?int $customerId, ?int $supplierId, ?int $staffId): void
     {
         $isMissing = match ($account->code) {
             AccountCode::CustomerBaki->value => $customerId === null,
             AccountCode::SupplierDena->value => $supplierId === null,
+            AccountCode::StaffAdvance->value => $staffId === null,
             default => false,
         };
 
         if ($isMissing) {
-            throw new InvalidArgumentException("A line on account {$account->code} must name its customer or supplier.");
+            throw new InvalidArgumentException("A line on account {$account->code} must name its customer, supplier or member of staff.");
         }
     }
 

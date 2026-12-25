@@ -8,11 +8,13 @@ use App\Models\AccountCheck;
 use App\Models\Contract;
 use App\Models\MoneyAccount;
 use App\Models\PartSale;
+use App\Models\RecurringExpense;
 use App\Services\AccountsChecker;
 use App\Services\ContractCalculator;
 use App\Services\LedgerService;
 use App\Services\ReportService;
 use App\Support\Menu;
+use App\Support\Month;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
@@ -53,6 +55,7 @@ class Home extends Component
             'day' => $isOwner ? $reports->dayTotals(today()->toImmutable()) : null,
             'baki' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::CustomerBaki)) : null,
             'dena' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::SupplierDena)) : null,
+            'missing' => $isOwner ? RecurringExpense::query()->missingIn(Month::current())->orderBy('day_of_month')->orderBy('id')->get() : collect(),
             'partsBelowCost' => $isOwner ? PartSale::query()->standing()->with('customer')->where('date', '>', today()->subDays(30)->toDateString())
                 ->whereHas('items', fn ($items) => $items->whereColumn('line_total', '<', 'cost_total'))->orderByDesc('date')->orderByDesc('id')->limit(5)->get() : collect(),
             'belowCost' => $isOwner ? Contract::query()->standing()->with('customer')->where('date', '>', today()->subDays(30)->toDateString())

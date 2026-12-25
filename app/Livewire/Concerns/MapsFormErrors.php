@@ -15,9 +15,10 @@ trait MapsFormErrors
      * @template T
      *
      * @param  callable(): T  $callback
+     * @param  string  $form  the page property that holds the fields
      * @return T
      */
-    protected function withFormErrors(callable $callback): mixed
+    protected function withFormErrors(callable $callback, string $form = 'form'): mixed
     {
         // Messages of an earlier try are out of date.
         $this->resetErrorBag();
@@ -27,7 +28,7 @@ trait MapsFormErrors
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(
                 collect($exception->errors())
-                    ->mapWithKeys(fn (array $messages, string $field): array => [in_array($field, ['item', 'user'], true) ? $field : "form.{$field}" => $messages])
+                    ->mapWithKeys(fn (array $messages, string $field): array => [in_array($field, ['item', 'user'], true) ? $field : "{$form}.{$field}" => $messages])
                     ->all(),
             );
         }

@@ -9,6 +9,7 @@ use App\Models\Account;
 use App\Models\Customer;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\Staff;
 use App\Models\Supplier;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -124,6 +125,23 @@ class LedgerService
     }
 
     /**
+     * The advance a member of staff has not worked off yet.
+     */
+    public function staffBalance(Staff $staff): string
+    {
+        return $this->staffBalances([$staff->id])[$staff->id];
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return array<int, string> by staff id
+     */
+    public function staffBalances(array $ids): array
+    {
+        return $this->partyBalances('staff_id', AccountCode::StaffAdvance, 'debit - credit', $ids);
+    }
+
+    /**
      * @param  list<int>  $ids
      * @return array<int, string> by customer id
      */
@@ -170,7 +188,7 @@ class LedgerService
     public function signature(JournalEntry $entry): string
     {
         return EntryDraft::signatureOf($entry->event, $entry->date, $entry->lines->map(
-            fn (JournalLine $line): array => [$line->account_id, $line->debit, $line->credit, $line->division->value, $line->customer_id, $line->supplier_id],
+            fn (JournalLine $line): array => [$line->account_id, $line->debit, $line->credit, $line->division->value, $line->customer_id, $line->supplier_id, $line->staff_id],
         )->all());
     }
 
@@ -196,6 +214,7 @@ class LedgerService
                 'division' => $line->division,
                 'customer_id' => $line->customerId,
                 'supplier_id' => $line->supplierId,
+                'staff_id' => $line->staffId,
             ]);
         }
     }
@@ -219,6 +238,7 @@ class LedgerService
                 'division' => $line->division,
                 'customer_id' => $line->customer_id,
                 'supplier_id' => $line->supplier_id,
+                'staff_id' => $line->staff_id,
             ]);
         }
     }
