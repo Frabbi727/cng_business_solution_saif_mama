@@ -39,8 +39,9 @@ Skip any line whose amount is zero.
 | Receive kisti | Cash: amount; Interest not yet earned: interest part | Customer baki: amount; Interest income: interest part |
 | Maf on a contract | Interest not yet earned: interest part; Settlement loss: the rest | Customer baki: amount |
 | Late fee | Customer baki | Late fee income |
-| Sell parts | Customer baki: total; Parts cost of sales | Parts sales: total; Parts stock: cost |
-| Receive parts money (also at sale time) | Cash | Customer baki |
+| Sell parts | Cash: paid now; Customer baki: the rest; Discount given; Parts cost of sales | Parts sales: full price; Parts stock: cost |
+| Receive parts baki later | Cash | Customer baki |
+| Parts come back | Parts sales: value + its discount; Customer baki: refund; Parts stock: cost, if it goes back into stock | Discount given: its discount; Customer baki: value; Cash: refund; Parts cost of sales: cost |
 | Maf on a parts sale | Settlement loss (parts) | Customer baki |
 | Stock damage or shortage | Stock loss | Parts stock |
 | Extra stock found | Parts stock | Stock loss |
@@ -54,7 +55,7 @@ Skip any line whose amount is zero.
 | Security deposit paid / returned | Deposit / Cash | Cash / Deposit |
 | Cash short / over | Cash short or over / Cash | Cash / Cash short or over |
 
-Posting parts sales and expenses first as baki or unpaid, then posting the payment, means one path for paid, part paid and unpaid.
+An expense is first posted as unpaid, then its payment is posted. That means one path for paid, part paid and unpaid.
 
 ## Contract maths
 Leave cancelled rows out of every sum.
@@ -93,6 +94,10 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 ## Parts cost
 - Buying: add qty and value (including the share of extra cost, split by line value).
 - Selling: `cost = round(stock_value × qty ÷ qty_on_hand, 2)`. If selling the last of it, cost = all of `stock_value`.
+- A return gives back the cost and the discount of its own sale, in proportion. All returns together give back exactly the whole. Without a bill it comes in at the average cost.
+- Damage and a count below the stock go out at the average cost. Stock found comes in at it. When nothing is left, the last average cost counts.
+- `PartReplay` goes through everything of a product by day, and within a day in the order it was first entered. Correcting an old purchase therefore corrects every later cost.
+- A return without a name has no baki, so its value goes straight back in money.
 - CNG extra cost is split equally between units; the owner can change the split. The last unit takes the rounding difference.
 
 ## Correcting and deleting
@@ -125,9 +130,10 @@ Entered once, on the start date, as one entry. Debit cash, stock, customer baki,
 5. Sum of `interest_remaining` = account 2100. A returned contract counts as zero in checks 2 and 5.
 6. Sum of unpaid expenses = account 2200.
 7. Assets = liabilities + equity + profit.
-8. Going through every CNG and contract again changes nothing.
+8. Going through every CNG, contract and product again changes nothing.
+9. Advance given less advance used = account 1300, for each member of staff.
 
-After each correction only the entries, day closes and customers it touched are checked. Everything is checked nightly and on the owner's first visit of the day.
+After each correction only the entries, day closes, customers and staff it touched are checked. Everything is checked nightly and on the owner's first visit of the day.
 
 ## Golden scenario
 Keep this as one automated test. All amounts in taka.

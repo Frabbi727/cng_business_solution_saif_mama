@@ -57,12 +57,18 @@ If 40,000 were maf: interest earned 0, and a loss of 10,000.
 - Cost is the moving average.
 - Selling price can be changed on each sale.
 - Stock can never go below zero.
+- Each product on a bill can have a discount, and the whole bill another one, in taka or percent.
+- A salesman can never sell below cost, and is not told the cost. The owner can, after a warning.
+- Goods can come back, all or some, with or without the bill. The value comes off the baki first; the rest goes back in money. Good goods go back into stock, damaged ones do not.
+- Counting a product sets its stock to what was counted. The difference is stock loss, or stock found.
+- A bill cannot be deleted while a return stands on it.
 
 ## Shop expenses
 - **Fixed monthly**: rent, salaries, internet. Set once; every month the app lists them and the owner taps "Dilam". The amount can be changed for that month.
 - **Anytime**: electricity, tea, repairs. The owner can add new expense names.
 - An expense belongs to the month it is **for**, not the month it is paid. An unpaid December bill still lowers December profit.
-- Staff advance is not an expense. It is taken off when the salary is entered.
+- An expense can be paid at once, in part or later. A month still to come cannot be entered.
+- Staff advance is not an expense. It is taken off when the salary is entered, and never more than is open.
 - Shop security deposit is not an expense if it will come back.
 
 ## Profit
@@ -82,4 +88,4 @@ The app must work with the default and be easy to change.
 | Who pays CNG registration? | If the owner pays, before sale it is added to unit cost; after sale it is a CNG expense. If the customer pays directly, it is not recorded |
 
 ## Not in version 1
-Customer booking advance, partial return of a parts sale (cancel and re-enter instead), supplier returns and discounts, business loans, barcode, SMS reminders, unit conversion. Add only when the owner asks.
+Customer booking advance, supplier returns and discounts, business loans, barcode, SMS reminders, unit conversion. Add only when the owner asks.

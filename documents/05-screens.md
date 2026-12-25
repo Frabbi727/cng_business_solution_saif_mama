@@ -7,12 +7,13 @@ Home, CNG, Parts, Customer, Supplier, Khoroch, Report, Settings
 
 ## Home
 - Six buttons: Kinlam, Bechlam, Taka pelam, Taka dilam, Khoroch, Malik nilo
-- Today: sales, money received, money spent
+- Today: CNG sales, parts sales, money received, money spent
 - Cash in hand and bank
 - Customer baki, supplier dena
 - Kisti due today and overdue, with a call button
 - Owner only: this month's real profit, and the shop's daily cost (this month's common expenses ÷ days in the month)
 - Reminder if fixed expenses for this month are not entered yet
+- Products running out, and what was sold below cost
 
 A salesman sees only the kisti due today and overdue.
 
@@ -34,7 +35,10 @@ Two buttons fill in the first kisti: "This month" (last day of the month) and "N
 A salesman cannot see or change the interest rate. The owner can change the rate or type the interest.
 
 ## Bechlam: Parts
-Search a product, qty, price (editable), received amount. Ask for a customer only if some baki remains.
+Search a product, qty, price (editable), received amount. Ask for a customer only if some baki remains. Discount per product and on the whole bill. Then print the bill.
+
+## Parts stock
+Products with stock and low stock. The owner also sees cost and value, and has: Mal ferot (with or without the bill, with a slip to print) and Stock guna (count or damage).
 
 ## Taka pelam
 Search a customer. Show every open contract and parts baki, each with overdue amount and an amount box. Save, then print or share the receipt.
@@ -64,6 +68,8 @@ Interest theke 20,000 | Loss 0
 - New expense: name, amount, for (CNG, Parts, Common; default Common), month, paid or unpaid
 - Staff: give advance; salary shows salary − advance = to pay now
 - Unpaid bills list with a pay button
+- All expenses, filtered by date, name and division
+- Staff page: open advance and full history
 
 ## Taka dilam
 Choose a supplier (shows dena) or an unpaid bill.

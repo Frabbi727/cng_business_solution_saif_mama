@@ -16,7 +16,7 @@ Allowed stored balances: `parts.qty_on_hand`, `parts.stock_value`, `cng_units.to
 
 **journal_entries**: `operation_id`, `date`, `event` (e.g. `transfer`), `source_type`, `source_id`, `reverses_id` nullable unique → journal_entries, `created_at`. Notes and names stay on the business row and the operation.
 
-**journal_lines**: `journal_entry_id`, `account_id`, `debit` default 0, `credit` default 0, `division` (cng, parts, common). `customer_id`, `supplier_id` and `staff_id` (nullable) are added with those tables.
+**journal_lines**: `journal_entry_id`, `account_id`, `debit` default 0, `credit` default 0, `division` (cng, parts, common). `customer_id`, `supplier_id` and `staff_id` are nullable; baki, dena and staff advance must name theirs.
 - Check: `(debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0)`
 
 Triggers (migration `2026_12_25_000400_create_ledger_tables.php`):
@@ -41,13 +41,14 @@ Triggers (migration `2026_12_25_000400_create_ledger_tables.php`):
 A supplier's dena and a staff member's advance are read from journal lines by `supplier_id` and `staff_id`.
 
 ## Buying
-Purchases, unit costs, contracts and everything on a contract take a `sequence` number from one shared counter. Replays use it to keep the order in which things were entered.
+Purchases, unit costs, contracts and everything on a contract, and everything that changes parts stock take a `sequence` number from one shared counter. Replays use it to keep the order in which things were entered.
 
 **payment_lines**: the document it belongs to (`payable_type`, `payable_id`), `purpose` (payment, extra_cost, refund), `money_account_id`, `amount`. One payment can be split over several money accounts, so the rows below have no `money_account_id`.
 
 **purchases** (T): `purchase_no` unique, `supplier_id`, `division` (cng, parts), `invoice_no`, `goods_total`, `extra_cost`, `paid_now`
 
 **purchase_items** (parts only): `purchase_id`, `part_id`, `qty`, `line_total`, `extra_share`
+- One product once per bill.
 
 **cng_units**: `purchase_id` nullable (opening stock), `brand_id`, `model_id`, `color_id`, `chassis_no`, `engine_no`, `purchase_price`, `extra_share`, `total_cost`, `status` (in_stock, sold, cancelled)
 - `chassis_no` and `engine_no` are unique `WHERE status <> 'cancelled'`.
@@ -77,35 +78,42 @@ Purchases, unit costs, contracts and everything on a contract take a `sequence` 
 `unit_cost`, `interest_part`, `loss_part`, `due_before`, `interest_before`, `schedule_base`, `status`, `closed_at` and the installments are worked out by `ContractReplay`. Nothing else writes them.
 
 ## Parts
-**parts**: `name`, `category`, `brand`, `grade`, `size`, `unit`, `sale_price`, `min_stock`, `qty_on_hand`, `stock_value`, `is_active`
-- Check: `qty_on_hand >= 0 AND stock_value >= 0`
+**parts**: `name`, `part_category_id`, `brand_id`, `unit_id`, `grade`, `size`, `sale_price`, `min_stock`, `qty_on_hand`, `stock_value`, `is_active`
+- Check: `qty_on_hand >= 0 AND stock_value >= 0`. Low stock means `qty_on_hand <= min_stock`.
 
-**part_sales** (T): `customer_id` nullable, `total`, `is_opening` default false
+**part_sales** (T): `sale_no` unique, `customer_id` nullable, `discount_type` (flat, percent) nullable, `discount_value`, `discount_amount`, `total`, `paid_now`
 - A customer is required when anything is left as baki.
+- `paid_now` is the money taken with the sale, with its own payment lines.
 
-**part_sale_items**: `part_sale_id`, `part_id`, `qty`, `unit_price`, `line_total`, `cost_total`
+**part_sale_items**: `part_sale_id`, `part_id`, `qty`, `unit_price`, `discount_type`, `discount_value`, `discount_amount`, `bill_discount_share`, `line_total`, `cost_total`
+- One product once per bill.
 
 **part_sale_waivers** (T): `part_sale_id`, `amount`
 
-**part_adjustments** (T): `part_id`, `qty_change`, `value_change`, `reason` (damage, count, opening)
+**part_returns** (T): `part_sale_id` nullable, `value`, `refund`
+**part_return_items**: `part_return_id`, `part_id`, `qty`, `value`, `discount`, `cost`, `back_to_stock`
+
+**part_adjustments** (T): `part_id`, `reason` (count, damage), `counted_qty` (count only), `qty_change`, `value_change`
+
+`parts.qty_on_hand`, `parts.stock_value`, `part_sale_items.cost_total`, `part_return_items.cost` and `discount`, and the changes of a count or damage are worked out by `PartReplay`. Nothing else writes them.
 
 ## Customer payments
 **customer_payments** (T): `operation_id` (one receipt for everything received in one tap), `contract_id` nullable, `part_sale_id` nullable, `amount`, `interest_part` default 0, `settlement_id` uuid nullable, `receipt_no` unique
 - Check: exactly one of `contract_id`, `part_sale_id` is set: `num_nonnulls(contract_id, part_sale_id) = 1`
-- The down payment is on the contract, not here. Money paid during a parts sale is here.
+- The down payment is on the contract and money paid during a parts sale is on the sale, not here.
 
 ## Expenses
 **expense_categories**: `name`, `account_id`, `is_active`
 
-**recurring_expenses**: `name`, `expense_category_id`, `division`, `amount`, `staff_id` nullable, `day_of_month`, `starts_on`, `ends_on` nullable
+**recurring_expenses**: `name`, `expense_category_id`, `division`, `amount`, `staff_id` nullable, `day_of_month` (31 is the last day of a short month), `starts_on`, `ends_on` nullable (both the first day of a month)
 
 **expenses** (T): `expense_category_id`, `division` (cng, parts, common), `period` date (first day of the month it is for), `amount`, `advance_used` default 0, `staff_id` nullable, `recurring_expense_id` nullable
 - Partial unique index on (`recurring_expense_id`, `period`) `WHERE cancelled_at IS NULL`: no double salary or rent.
-- `date` must fall inside the `period` month.
+- `date` must fall inside the `period` month: the day written when it is in that month, otherwise the last day of the month.
 
-**expense_payments** (T): `expense_id`, `money_account_id`, `amount`
+**expense_payments** (T): `expense_id`, `amount`
 
-**staff_advances** (T): `staff_id`, `money_account_id`, `amount`
+**staff_advances** (T): `staff_id`, `amount`
 
 ## Settings
 **settings**: `key` unique, `value` jsonb

@@ -42,12 +42,12 @@ Done when: part payment, early payment and several contracts at once all work; p
 
 Done when: with baki 3,20,000 including 30,000 interest, receiving 3,00,000 gives interest 10,000 and loss 0; receiving 2,80,000 gives interest 0 and loss 10,000; cancelling a settlement reopens the contract; a returned unit can be sold again.
 
-## [ ] Step 8. Shop expenses
+## [x] Step 8. Shop expenses
 > Do Step 8. Build expense categories, fixed monthly expenses, RecordExpense, PayExpense, staff, staff advance and the unpaid bill list. Include cancelling.
 
 Done when: a 12,000 salary after a 3,000 advance pays 9,000 cash but counts 12,000 as expense; a December bill paid in January lowers December profit; the same rent cannot be entered twice for one month.
 
-## [ ] Step 9. Parts
+## [x] Step 9. Parts
 > Do Step 9. Build parts, BuyParts, SellParts, parts baki and maf, stock damage and count, and low stock. Include cancelling.
 
 Done when: 100 bought at 500 and 40 sold at 650 gives profit 6,000 and stock value 30,000; stock never goes below zero; buying again at a new price changes the average correctly.
