@@ -3,11 +3,9 @@
 namespace App\Services;
 
 use App\Models\Part;
-use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -18,7 +16,7 @@ class PurchasePreview
     /** From this many percent away from the last buying price, the owner is asked to look again. */
     private const UNUSUAL_PERCENT = '20';
 
-    public function __construct(private PartReplay $replay) {}
+    public function __construct(private PartReplay $replay, private ProductHistory $history) {}
 
     /**
      * The last purchases of a product that are not deleted, newest first.
@@ -27,10 +25,7 @@ class PurchasePreview
      */
     public function earlier(Part $part, int $most = 5): Collection
     {
-        $of = fn (string $column) => Purchase::query()->select($column)->whereColumn('purchases.id', 'purchase_items.purchase_id');
-
-        return PurchaseItem::query()->where('part_id', $part->id)->whereHas('purchase', fn (Builder $query) => $query->standing())
-            ->with('purchase.supplier')->orderByDesc($of('date'))->orderByDesc($of('sequence'))->limit($most)->get();
+        return $this->history->purchases($part)->limit($most)->get();
     }
 
     /**

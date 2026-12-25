@@ -117,6 +117,19 @@ class Part extends Model
     }
 
     /**
+     * In a category or one of its sub-categories. Anything that is not an id leaves all of them.
+     *
+     * @param  Builder<static>  $query
+     */
+    #[Scope]
+    protected function inCategory(Builder $query, string $categoryId): void
+    {
+        if (ctype_digit($categoryId) && strlen($categoryId) < 19) {
+            $query->whereHas('category', fn (Builder $category) => $category->where(fn (Builder $category) => $category->whereKey($categoryId)->orWhere('parent_id', $categoryId)));
+        }
+    }
+
+    /**
      * @param  Builder<static>  $query
      */
     #[Scope]

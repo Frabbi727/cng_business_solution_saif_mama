@@ -21,7 +21,7 @@
                 <x-button variant="plain" wire:click="stop">{{ __('cng.change') }}</x-button>
             </div>
             <form wire:submit="save" class="flex flex-col gap-4">
-                <x-part-return-fields :$form :$sale :$picked :$found :search="$partSearch" :$returned :$value :$refund :$accounts />
+                <x-part-return-fields :$form :$sale :$picked :$found :search="$partSearch" :$returned :$value :$refund :$accounts :$earlierPrices />
                 <div class="flex justify-end gap-3 border-t border-line pt-4">
                     <x-button variant="plain" :href="route('parts.returns')">{{ __('common.leave_form') }}</x-button>
                     <x-button type="submit"><x-icon name="check" class="size-4.5" />{{ __('common.save') }}</x-button>

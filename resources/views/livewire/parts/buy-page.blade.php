@@ -13,7 +13,7 @@
             <x-field name="form.note" :label="__('money.note')" maxlength="300" />
         </x-form-page>
     @else
-        <div class="max-w-3xl rounded-lg border border-line bg-white p-4 sm:p-6"><x-part-picker :$found :search="$partSearch" price /></div>
+        <x-parts-to-buy :$parts :$counts :$shown :$last :$categories />
     @endif
     <x-review-dialog :review="$confirmReview" :token="$confirmToken" />
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />

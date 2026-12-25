@@ -6,14 +6,16 @@ use App\Actions\Parts\DeletePart;
 use App\Actions\Parts\SetPartActive;
 use App\Livewire\Concerns\ConfirmsActions;
 use App\Models\Part;
+use App\Services\ProductHistory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class PartPage extends Component
 {
-    use ConfirmsActions;
+    use ConfirmsActions, WithPagination;
 
     #[Locked]
     public Part $part;
@@ -46,10 +48,14 @@ class PartPage extends Component
         $this->redirectRoute('parts.stock', navigate: true);
     }
 
-    public function render(): View
+    public function render(ProductHistory $history): View
     {
         $this->part->loadMissing(['category.parent', 'brand', 'unit']);
 
-        return view('livewire.parts.part-page')->title($this->part->fullName())->layoutData(['heading' => __('menu.parts_stock'), 'back' => route('parts.stock')]);
+        return view('livewire.parts.part-page', [
+            'prices' => $history->prices($this->part)->with('user')->paginate(15, pageName: 'prices'),
+            'purchases' => Gate::allows('owner') ? $history->purchases($this->part)->paginate(15, pageName: 'purchases') : null,
+            'sales' => $history->sales($this->part)->paginate(15, pageName: 'sales'),
+        ])->title($this->part->fullName())->layoutData(['heading' => __('menu.parts_stock'), 'back' => route('parts.stock')]);
     }
 }

@@ -4,16 +4,20 @@ namespace App\Livewire\Parts;
 
 use App\Actions\Parts\BuyParts;
 use App\Enums\PriceMode;
+use App\Enums\ProductKind;
 use App\Livewire\Concerns\HasPartsPurchaseForm;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Livewire\Concerns\SavesOnce;
 use App\Models\MoneyAccount;
 use App\Models\Part;
+use App\Models\PartCategory;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
+use App\Models\ShopSetting;
 use App\Models\Supplier;
 use App\Services\DayCloseService;
 use App\Services\PartReplay;
+use App\Services\ProductHistory;
 use App\Services\PurchasePreview;
 use App\Support\Day;
 use App\Support\Money;
@@ -24,16 +28,22 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 /**
  * Buys one product at a time, beside its stock, cost and selling price.
  */
 class BuyPage extends Component
 {
-    use HasPartsPurchaseForm, OwnerOnly, SavesOnce;
+    use HasPartsPurchaseForm, OwnerOnly, SavesOnce, WithPagination;
 
     /** @var array<string, mixed> */
     public array $form = [];
+
+    public string $categoryId = '';
+
+    /** low, all or none. Empty until the owner chooses: what is low when there is any, or else all. */
+    public string $show = '';
 
     public function mount(): void
     {
@@ -43,10 +53,19 @@ class BuyPage extends Component
     private function start(): void
     {
         $this->startRequest();
+        $this->reset('categoryId', 'show');
+        $this->resetPage();
         $this->form = [
             'date' => today()->toDateString(), 'supplier_id' => '', 'invoice_no' => '', 'note' => '', 'items' => [], 'price' => $this->noPrice(),
             'extra_cost' => '', 'extra_lines' => $this->firstLine(), 'paid_now' => '', 'paid_lines' => $this->firstLine(),
         ];
+    }
+
+    public function updated(string $property): void
+    {
+        if (in_array($property, ['partSearch', 'categoryId', 'show'], true)) {
+            $this->resetPage();
+        }
     }
 
     /**
@@ -248,6 +267,30 @@ class BuyPage extends Component
         ];
     }
 
+    /**
+     * The products to choose from, the shortest of its low stock level first.
+     *
+     * @return array<string, mixed>
+     */
+    private function choices(): array
+    {
+        $parts = Part::query()->offered()->search($this->partSearch)->inCategory($this->categoryId);
+        $counts = [
+            'low' => (clone $parts)->low()->count(),
+            'all' => (clone $parts)->count(),
+            'none' => (clone $parts)->where('qty_on_hand', '<=', 0)->count(),
+        ];
+        // A search looks through everything, so a product that is not low is found too.
+        $show = array_key_exists($this->show, $counts) ? $this->show : ($counts['low'] > 0 && trim($this->partSearch) === '' ? 'low' : 'all');
+        $page = $parts->when($show === 'low', fn ($query) => $query->low())->when($show === 'none', fn ($query) => $query->where('qty_on_hand', '<=', 0))
+            ->with(['brand', 'unit'])->orderByRaw('case when qty_on_hand <= min_stock then min_stock - qty_on_hand end desc nulls last')->orderBy('name')->orderBy('id')->paginate(25);
+
+        return [
+            'parts' => $page, 'counts' => $counts, 'shown' => $show, 'last' => app(ProductHistory::class)->lastPurchases($page->modelKeys()),
+            'categories' => PartCategory::filterChoices(ShopSetting::current()->sells_spare_parts ? null : ProductKind::Mobil),
+        ];
+    }
+
     public function render(): View
     {
         $part = $this->part();
@@ -255,6 +298,7 @@ class BuyPage extends Component
 
         return view('livewire.parts.buy-page', [
             ...$this->partsPurchaseOptions(), 'accounts' => $this->moneyAccounts(), 'part' => $part, 'earlier' => $earlier,
+            ...($part === null ? $this->choices() : []),
             'about' => $part === null ? null : $this->about($part, $earlier->first()),
         ])->title(__('menu.parts_buy'));
     }

@@ -2,6 +2,13 @@
 <div x-data="till({{ auth()->id() }})" x-effect="remember()" x-on:keydown.window="press($event)" x-on:sale-saved.window="saved()" x-on:draft-gone.window="forget()" class="flex flex-col gap-4 pb-20 lg:pb-0">
     <x-item-error />
     @if ($cartNotice !== '')<p role="status" class="rounded-md bg-sun px-3 py-2 text-sm font-medium text-sun-ink">{{ $cartNotice }}</p>@endif
+    @php($changed = array_intersect_key($newPrices, array_flip(array_filter(array_column(array_filter((array) ($form['items'] ?? []), 'is_array'), 'part_id'), 'is_scalar'))))
+    @if ($changed !== [])
+        <div role="status" class="flex flex-wrap items-center justify-between gap-3 rounded-md bg-sun px-3 py-2 font-medium text-sun-ink">
+            <ul>@foreach ($changed as $newPrice)<li>{{ __('parts.price_changed', $newPrice) }}</li>@endforeach</ul>
+            <x-button variant="plain" wire:click="takeNewPrices">{{ __('parts.take_new_prices') }}</x-button>
+        </div>
+    @endif
     <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_26rem] xl:grid-cols-[minmax(0,1fr)_30rem]">
         <x-product-tiles :$tiles :$tabs :$openTab :$kinds :$openKind :$hasMore :search="$partSearch" :can-sell-none="($form['date'] ?? null) !== today()->toDateString()"><x-till-tools /></x-product-tiles>
         {{-- On a phone the cart and the payment open together over the products. --}}

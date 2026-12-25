@@ -55,6 +55,17 @@ class PartCategory extends ListItem
     }
 
     /**
+     * For a filter: all of them, or one.
+     *
+     * @return array<int|string, string>
+     */
+    public static function filterChoices(?ProductKind $kind = null): array
+    {
+        return ['' => __('filters.all')] + self::query()->with('parent')->when($kind !== null, fn (Builder $query) => $query->ofKind($kind))->get()
+            ->mapWithKeys(fn (self $category): array => [$category->id => $category->fullName()])->sort()->all();
+    }
+
+    /**
      * With its main category in front, when it has one.
      */
     public function fullName(): string

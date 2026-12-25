@@ -9,8 +9,11 @@ use App\Models\HeldCart;
 use App\Models\MoneyAccount;
 use App\Models\Operation;
 use App\Models\Part;
+use App\Services\ProductHistory;
 use App\Support\CartForm;
 use App\Support\Choice;
+use App\Support\Money;
+use App\Support\Typed;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Locked;
@@ -29,6 +32,14 @@ trait HoldsCarts
     /** What changed in a cart that was taken back. */
     #[Locked]
     public string $cartNotice = '';
+
+    /**
+     * Products whose selling price changed while the cart was held.
+     *
+     * @var array<int, array{name: string, old: string, new: string}> by product id
+     */
+    #[Locked]
+    public array $newPrices = [];
 
     public function hold(): void
     {
@@ -115,6 +126,44 @@ trait HoldsCarts
         $this->form['items'] = array_values(array_filter($clean['items'], fn (array $item): bool => in_array((int) $item['part_id'], $offered, true)));
         $gone = Part::query()->with(['brand'])->whereKey(array_diff($ids, $offered))->get();
         $this->cartNotice = $gone->isEmpty() ? '' : __('parts.taken_out', ['names' => $gone->map(fn (Part $part): string => $part->fullName())->join(', ')]);
+        $this->newPrices = $held === null ? [] : $this->pricesChangedSince($held);
+    }
+
+    /**
+     * Give the products whose selling price changed their present one. A discount that was agreed stays.
+     */
+    public function takeNewPrices(): void
+    {
+        $parts = Part::query()->findMany(array_keys($this->newPrices))->keyBy('id');
+
+        foreach ($this->typedItems() as $index => $item) {
+            $part = $parts[(int) Typed::text($item['part_id'] ?? null)] ?? null;
+
+            if ($part !== null) {
+                $this->form['items'][$index]['unit_price'] = $this->newItem($part)['unit_price'];
+            }
+        }
+
+        $this->newPrices = [];
+    }
+
+    /**
+     * @return array<int, array{name: string, old: string, new: string}>
+     */
+    private function pricesChangedSince(HeldCart $held): array
+    {
+        $typed = array_column($this->form['items'], 'unit_price', 'part_id');
+        $changes = [];
+
+        foreach (Part::query()->with('brand')->findMany(array_keys($typed)) as $part) {
+            $old = app(ProductHistory::class)->priceBefore($part, $held->updated_at);
+
+            if ($old !== null && Money::compare($old, $part->sale_price) !== 0 && Money::parse($typed[$part->id]) !== $part->sale_price) {
+                $changes[$part->id] = ['name' => $part->fullName(), 'old' => Money::format($old), 'new' => Money::format($part->sale_price)];
+            }
+        }
+
+        return $changes;
     }
 
     /**
