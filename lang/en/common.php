@@ -25,4 +25,5 @@ return [
     'by' => 'By',
     'no_entries' => 'Nothing here yet.',
     'save_add_another' => 'Save and add another',
+    'show_all' => 'Show all',
 ];

@@ -13,6 +13,7 @@ use App\Livewire\Concerns\SavesOnce;
 use App\Models\Contract;
 use App\Models\ContractEvent;
 use App\Models\ContractReturn;
+use App\Models\CustomerPayment;
 use App\Services\ContractCalculator;
 use App\Services\DayCloseService;
 use App\Support\Money;
@@ -135,13 +136,18 @@ class ContractPage extends Component
     public function render(ContractCalculator $calculator): View
     {
         $isOwner = Gate::allows('owner');
-        $contract = Contract::query()->with(['customer', 'unit.brand', 'unit.cngModel', 'unit.color', 'installments', 'creator', 'canceller'])->findOrFail($this->contractId);
+        $contract = Contract::query()->with(['customer', 'unit.brand', 'unit.cngModel', 'unit.color', 'installments', 'paymentLines.moneyAccount', 'creator', 'canceller'])->findOrFail($this->contractId);
         $position = $calculator->positions(new Collection([$contract]))[$contract->id];
+
+        $events = $contract->events()->when(! $isOwner, fn ($events) => $events->reject(fn (ContractEvent $event): bool => $event->isCancelled()))->reverse()->values();
 
         return view('livewire.cng.contract-page', [
             'contract' => $contract,
             'position' => $position,
-            'events' => $contract->events()->when(! $isOwner, fn ($events) => $events->reject(fn (ContractEvent $event): bool => $event->isCancelled())),
+            'totalValue' => Money::sum([$contract->netPrice(), $contract->interest_total, $position['charged']]),
+            'received' => Money::add($contract->down_payment, $position['paid']),
+            'events' => $events,
+            'payments' => Collection::make($events->whereInstanceOf(CustomerPayment::class)->values())->loadMissing('paymentLines.moneyAccount'),
             'profit' => $isOwner ? Money::sub($contract->netPrice(), $contract->unit_cost) : null,
             'accounts' => $isOwner ? $this->moneyAccounts() : [],
             'outcome' => $isOwner ? $this->outcome($contract, $position) : null,

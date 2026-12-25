@@ -1,6 +1,7 @@
-{{-- Everything after the sale, in order. Only the owner gets links to correct it. --}}
-@props(['events'])
+{{-- Everything after the sale, in the order given. Only the owner gets links to correct it. A last row, such as the sale itself, goes in the oldest slot. --}}
+@props(['events', 'oldest' => null])
 @php($isOwner = Gate::allows('owner'))
+<x-show-more :count="$events->count()">
 <x-list-table>
     <x-slot:head>
         <th scope="col" class="max-sm:hidden">{{ __('money.date') }}</th>
@@ -10,10 +11,11 @@
         <th scope="col"><span class="sr-only">{{ __('common.actions') }}</span></th>
     </x-slot:head>
     @foreach ($events as $event)
-        <tr wire:key="event-{{ $event->sequence }}" @class(['text-mute line-through' => $event->isCancelled()])>
+        <tr wire:key="event-{{ $event->sequence }}" @if ($loop->index >= 10) x-show="all" x-cloak @endif @class(['text-mute line-through' => $event->isCancelled()])>
             <td class="whitespace-nowrap text-mute tabular-nums max-sm:hidden">{{ $event->date->format('d/m/Y') }}</td>
             <td>
                 @can('owner')<a href="{{ $event->correctionUrl() }}" class="font-medium break-words text-brand-dark hover:underline">{{ $event->entryTitle() }}</a>@else<span class="font-medium break-words">{{ $event->entryTitle() }}</span>@endcan
+                @if ($event->isCancelled())<x-badge tone="bad" class="ml-1">{{ __('parts.deleted') }}</x-badge>@endif
                 @if ($event->note && ($isOwner || ! $event->hasPrivateNote()))<p class="text-sm break-words text-mute">{{ $event->note }}</p>@endif
                 <p class="text-sm text-mute tabular-nums sm:hidden">{{ $event->date->format('d/m/Y') }}</p>
             </td>
@@ -25,4 +27,6 @@
             </x-row-actions>
         </tr>
     @endforeach
+    {{ $oldest }}
 </x-list-table>
+</x-show-more>
