@@ -6,7 +6,7 @@ Built for a phone first. Large buttons, few fields, today's date already filled.
 Home, CNG, Parts, Customer, Supplier, Khoroch, Report, Settings
 
 ## Home
-- Six buttons: Kinlam, Bechlam, Taka pelam, Taka dilam, Khoroch, Malik nilo
+- Six buttons, owner only: Kinlam, Bechlam, Taka pelam, Taka dilam, Khoroch, Malik nilo. Kinlam and Bechlam each ask CNG or Parts.
 - Today: CNG sales, parts sales, money received, money spent
 - Cash in hand and bank
 - Customer baki, supplier dena
@@ -81,7 +81,9 @@ Choose a supplier (shows dena) or an unpaid bill.
 4. **Dena**: by supplier, and unpaid bills
 5. **Stock**: CNG units with cost; parts with qty, value and low stock
 6. **Khoroch**: by category
-7. **CNG lav**: profit per vehicle
+7. **CNG lav**: profit per vehicle, for CNGs sold on the chosen days, with everything earned on them up to now. It can differ from Lav, which counts interest and maf on the day they happened.
+
+Baki, dena and stock always show today. The other reports use the shared date filter. Every report prints with every row, up to 20,000 rows; a longer one asks for fewer days. Each print is written in the activity log.
 
 Accountant page, kept apart in Settings: trial balance, balance sheet, journal list, Excel export.
 

@@ -26,6 +26,7 @@ app/
     LedgerService        post and reverse journal entries
     ContractCalculator   baki, interest split, schedule, overdue
     ReportService        profit, cash, baki, stock
+    ReportTables         lays out each report as one table for page, print and Excel
   Support/Money          bcmath helper
   Enums/  Models/  Livewire/
 ```
