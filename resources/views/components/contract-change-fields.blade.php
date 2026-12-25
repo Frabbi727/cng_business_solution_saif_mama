@@ -6,7 +6,7 @@
         <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" />
     @elseif ($change === 'payment')
         <x-money-field name="form.amount" :label="__('people.received_now')" />
-        <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" />
+        <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes />
     @elseif ($change === 'waive')
         <x-money-field name="form.amount" :label="__('cng.maf_amount')" />
     @elseif ($change === 'fee')

@@ -26,6 +26,8 @@ use App\Support\Money;
 use App\Support\PaymentLines;
 use App\Support\Typed;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
@@ -49,16 +51,19 @@ class ReceivePayment
      * @param  array<int|string, mixed>  $amountsByContract  typed amounts by contract id
      * @param  array<mixed>  $paymentLines  typed money accounts and amounts
      * @param  array<int|string, mixed>  $amountsBySale  typed amounts by parts sale id
+     * @param  list<int>|null  $seenRepeats  the same payments the user was warned about. Null does not look for them.
      *
      * @throws RequestAlreadySavedException
+     * @throws ValidationException when somebody else has just entered the same payment
      */
-    public function handle(string $requestId, int $customerId, string $date, array $amountsByContract, array $paymentLines, ?string $note = null, array $amountsBySale = []): Operation
+    public function handle(string $requestId, int $customerId, string $date, array $amountsByContract, array $paymentLines, ?string $note = null, array $amountsBySale = [], ?array $seenRepeats = null): Operation
     {
         Gate::authorize('sell');
         $input = ['customer' => $customerId, 'date' => $date, 'amounts' => $amountsByContract, 'sales' => $amountsBySale, 'lines' => $paymentLines, 'note' => $note];
 
-        return $this->operations->run($requestId, OperationType::CustomerPayment, function () use ($customerId, $date, $amountsByContract, $paymentLines, $note, $amountsBySale): CustomerPayment {
+        return $this->operations->run($requestId, OperationType::CustomerPayment, function () use ($customerId, $date, $amountsByContract, $paymentLines, $note, $amountsBySale, $seenRepeats): CustomerPayment {
             $clean = $this->validate($customerId, $date, $amountsByContract, $paymentLines, $note, $amountsBySale);
+            $this->refuseUnseenRepeats($clean, $seenRepeats);
             $payments = $this->posting->apply($clean['date'], true, fn (): array => $this->write($clean));
 
             foreach ($payments as $payment) {
@@ -67,6 +72,37 @@ class ReceivePayment
 
             return $payments[0];
         }, $input);
+    }
+
+    /**
+     * Payments already saved with the same bill, amount and day. A customer can really pay twice, so this only warns.
+     *
+     * @param  array<string, mixed>  $clean  from validate()
+     * @return Collection<int, CustomerPayment>
+     */
+    public function repeats(array $clean): Collection
+    {
+        return CustomerPayment::query()->standing()->with('creator')->where('date', $clean['date']->toDateString())
+            ->where(function (Builder $query) use ($clean): void {
+                foreach ($clean['bills'] as ['bill' => $bill, 'amount' => $amount]) {
+                    $query->orWhere(fn (Builder $query) => $query->where($bill instanceof PartSale ? 'part_sale_id' : 'contract_id', $bill->id)->where('amount', $amount));
+                }
+            })->orderBy('id')->get();
+    }
+
+    /**
+     * @param  array<string, mixed>  $clean
+     * @param  list<int>|null  $seen
+     *
+     * @throws ValidationException
+     */
+    private function refuseUnseenRepeats(array $clean, ?array $seen): void
+    {
+        $new = $seen === null ? null : $this->repeats($clean)->except($seen)->first();
+
+        if ($new !== null) {
+            throw ValidationException::withMessages(['item' => __('people.same_payment_now', ['receipt' => $new->receipt_no, 'name' => $new->creator->name])]);
+        }
     }
 
     /**

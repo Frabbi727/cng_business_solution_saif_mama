@@ -45,7 +45,6 @@ return [
     'contract_not_open' => 'This contract is not open any more. Look again.',
     'bill_not_open' => 'This bill has no due any more. Look again.',
     'above_baki' => 'The due is only :due.',
-    'confirm_receive' => 'Receive :amount from :name?',
     'money_receipt' => 'Money receipt',
     'print_receipt' => 'Print receipt',
     'baki_on' => 'Due on :date',
@@ -55,4 +54,10 @@ return [
     'total_bill' => 'Total bill',
     'total_paid' => 'Total paid',
     'paid' => 'Paid',
+    'same_payment' => 'Receipt :receipt for :amount on the same bill and day was already entered by :name, :time. Go on only if the customer really paid again.',
+    'same_payment_now' => ':name has just entered the same payment, receipt :receipt. Check it, then save again if the customer really paid twice.',
+    'check_collection' => 'Check the collection',
+    'baki_before' => 'Due before',
+    'baki_after' => 'Due after',
+    'confirm_collection' => 'Confirm collection',
 ];

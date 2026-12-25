@@ -45,7 +45,6 @@ return [
     'contract_not_open' => 'এই চুক্তি আর চালু নেই। আবার দেখুন।',
     'bill_not_open' => 'এই মবিলের বিলে আর বাকি নেই। আবার দেখুন।',
     'above_baki' => 'বাকি মাত্র :due।',
-    'confirm_receive' => ':name-এর কাছ থেকে :amount নিলেন?',
     'money_receipt' => 'টাকার রসিদ',
     'print_receipt' => 'রসিদ প্রিন্ট করুন',
     'baki_on' => ':date তারিখে বাকি',
@@ -55,4 +54,10 @@ return [
     'total_bill' => 'মোট বিল',
     'total_paid' => 'মোট পরিশোধ',
     'paid' => 'পরিশোধ',
+    'same_payment' => 'একই বিলে একই দিনে :amount টাকার রসিদ :receipt আগেই লেখা হয়েছে (:name, :time)। কাস্টমার সত্যিই আবার টাকা দিলে তবেই এগিয়ে যান।',
+    'same_payment_now' => ':name এইমাত্র একই টাকা লিখেছেন, রসিদ :receipt। দেখে নিন, কাস্টমার সত্যিই দুবার দিলে আবার সেভ করুন।',
+    'check_collection' => 'টাকা নেওয়া মিলিয়ে নিন',
+    'baki_before' => 'আগে বাকি ছিল',
+    'baki_after' => 'এর পরে বাকি',
+    'confirm_collection' => 'টাকা নেওয়া নিশ্চিত করুন',
 ];

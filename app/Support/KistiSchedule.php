@@ -52,6 +52,54 @@ class KistiSchedule
     }
 
     /**
+     * One more kisti on its own day, such as a late fee.
+     *
+     * @param  list<array{number: int, due_date: string, amount: string}>  $rows
+     * @return list<array{number: int, due_date: string, amount: string}>
+     */
+    public static function withExtra(array $rows, string $dueDate, string $amount): array
+    {
+        return collect([...$rows, ['number' => 0, 'due_date' => $dueDate, 'amount' => $amount]])->sortBy('due_date')->values()
+            ->map(fn (array $row, int $index): array => [...$row, 'number' => $index + 1])->all();
+    }
+
+    /**
+     * Put more money on rows that say how much of each is covered, the oldest first, and tell where it went.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     * @return list<array{number: int, due_date: string, amount: string, left: string}>
+     */
+    public static function fill(array &$rows, string $amount): array
+    {
+        $parts = [];
+
+        foreach ($rows as $index => $row) {
+            $left = Money::sub($row['amount'], $row['covered']);
+
+            if (Money::isZero($left) || Money::compare($amount, '0') <= 0) {
+                continue;
+            }
+
+            $part = Money::compare($amount, $left) < 0 ? $amount : $left;
+            $rows[$index]['covered'] = Money::add($row['covered'], $part);
+            $amount = Money::sub($amount, $part);
+            $parts[] = ['number' => $row['number'], 'due_date' => $row['due_date'], 'amount' => $part, 'left' => Money::sub($left, $part)];
+        }
+
+        return $parts;
+    }
+
+    /**
+     * What is left to pay on the first open kisti together.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public static function leftOfFirst(array $rows, int $count): string
+    {
+        return Money::sum(collect($rows)->map(fn (array $row): string => Money::sub($row['amount'], $row['covered']))->reject(Money::isZero(...))->take($count));
+    }
+
+    /**
      * Money covers the oldest kisti first.
      *
      * @param  list<array{number: int, due_date: string, amount: string}>  $rows

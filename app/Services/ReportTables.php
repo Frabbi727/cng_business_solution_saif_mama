@@ -3,20 +3,24 @@
 namespace App\Services;
 
 use App\Enums\AccountType;
+use App\Enums\PaymentPurpose;
 use App\Enums\Report;
 use App\Enums\UnitStatus;
 use App\Models\CngUnit;
 use App\Models\Contract;
 use App\Models\Customer;
+use App\Models\CustomerPayment;
 use App\Models\Expense;
 use App\Models\JournalLine;
 use App\Models\MoneyAccount;
 use App\Models\Part;
+use App\Models\PaymentLine;
 use App\Models\Supplier;
 use App\Support\Money;
 use App\Support\Quantity;
 use App\Support\ReportTable;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -29,6 +33,7 @@ class ReportTables
         private LedgerService $ledger,
         private ContractCalculator $contracts,
         private ExpenseCalculator $expenses,
+        private KistiHistory $kisti,
     ) {}
 
     public function make(Report $report, CarbonImmutable $from, CarbonImmutable $to): ReportTable
@@ -42,6 +47,8 @@ class ReportTables
             Report::PartsStock => $this->partsStock(),
             Report::Expenses => $this->expenses($from, $to),
             Report::CngProfit => $this->cngProfit($from, $to),
+            Report::KistiCollection => $this->kistiCollection($from, $to),
+            Report::KistiContracts => $this->kistiContracts($from, $to),
             Report::TrialBalance => $this->trialBalance($from, $to),
             Report::BalanceSheet => $this->balanceSheet($to),
             Report::Journal => $this->journal($from, $to),
@@ -145,6 +152,57 @@ class ReportTables
         $amounts = ['sale', 'cost', 'interest', 'other', 'loss', 'profit'];
 
         return $this->table(['name' => 'text', 'contract' => 'text', 'date' => 'date', 'chassis' => 'text', 'customer' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts, __('reports.cng_profit_hint'));
+    }
+
+    /**
+     * All money received on kisti contracts, one row for each money account it went into.
+     */
+    private function kistiCollection(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $days = [$from->toDateString(), $to->toDateString()];
+        $payments = CustomerPayment::query()->standing()->whereBetween('date', $days)->whereHas('contract')->with(['contract.customer', 'paymentLines.moneyAccount'])->get();
+        $sales = Contract::query()->standing()->whereBetween('date', $days)->where('tenure_months', '>', 0)->with(['customer', 'paymentLines.moneyAccount'])->get();
+        $history = $this->kisti->of(new Collection($payments->pluck('contract')->unique('id')->all()));
+        $row = fn (Contract $contract, CarbonImmutable $date, PaymentLine $line, ?string $receipt, array $amounts): array => [
+            'account' => $line->moneyAccount->name, 'name' => $contract->customer->name, 'contract' => $contract->contract_no, 'receipt' => $receipt, 'date' => $date->toDateString(),
+            'down' => '0.00', 'kisti' => '0.00', 'ahead' => '0.00', ...$amounts, 'total' => $line->amount, 'url' => route('cng.contracts.show', $contract),
+        ];
+        $rows = $sales->flatMap(fn (Contract $sale) => $sale->linesFor(PaymentPurpose::Payment)->map(fn (PaymentLine $line): array => $row($sale, $sale->date, $line, null, ['down' => $line->amount])))->all();
+
+        foreach ($payments as $payment) {
+            $ahead = Money::sum(collect($history[$payment->contract_id]['payments'][$payment->id] ?? [])->where('is_ahead', true)->pluck('amount'));
+            $now = Money::sub($payment->amount, $ahead);
+
+            foreach ($payment->linesFor(PaymentPurpose::Payment) as $line) {
+                $part = Money::compare($line->amount, $now) < 0 ? $line->amount : $now;
+                $now = Money::sub($now, $part);
+                $rows[] = $row($payment->contract, $payment->date, $line, $payment->receipt_no, ['kisti' => $part, 'ahead' => Money::sub($line->amount, $part)]);
+            }
+        }
+
+        $rows = collect($rows)->sortBy([['account', 'asc'], ['date', 'desc'], ['contract', 'desc'], ['receipt', 'desc']])->values()->all();
+        $amounts = ['down', 'kisti', 'ahead', 'total'];
+
+        return $this->table(['account' => 'text', 'name' => 'text', 'contract' => 'text', 'receipt' => 'text', 'date' => 'date', ...array_fill_keys($amounts, 'money')], $rows, $amounts, __('reports.kisti_collection_hint'));
+    }
+
+    /**
+     * The kisti contracts sold on these days, as they stand today.
+     */
+    private function kistiContracts(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $contracts = Contract::query()->standing()->whereBetween('date', [$from->toDateString(), $to->toDateString()])->where('tenure_months', '>', 0)
+            ->with('customer')->orderByDesc('date')->orderByDesc('id')->get();
+        $positions = $this->contracts->positions($contracts);
+        $rows = $contracts->map(fn (Contract $contract): array => [
+            'name' => $contract->customer->name, 'contract' => $contract->contract_no, 'date' => $contract->date->toDateString(), 'status' => $contract->status->label(),
+            'contract_value' => Money::sum([$contract->netPrice(), $contract->interest_total, $positions[$contract->id]['charged']]),
+            'received' => Money::add($contract->down_payment, $positions[$contract->id]['paid']), 'waived' => $positions[$contract->id]['waived'],
+            'overdue' => $positions[$contract->id]['overdue'], 'baki' => $positions[$contract->id]['due'], 'url' => route('cng.contracts.show', $contract),
+        ])->all();
+        $amounts = ['contract_value', 'received', 'waived', 'overdue', 'baki'];
+
+        return $this->table(['name' => 'text', 'contract' => 'text', 'date' => 'date', 'status' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts, __('reports.kisti_contracts_hint'));
     }
 
     private function trialBalance(CarbonImmutable $from, CarbonImmutable $to): ReportTable

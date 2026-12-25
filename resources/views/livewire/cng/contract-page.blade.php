@@ -145,29 +145,22 @@
         </x-tab-panel>
         @if ($position['schedule'] !== [])
             <x-tab-panel name="schedule">
-                <x-panel>
-                    <x-list-table>
-                        <x-slot:head>
-                            <th scope="col">#</th>
-                            <th scope="col">{{ __('money.date') }}</th>
-                            <th scope="col">{{ __('cng.status') }}</th>
-                            <th scope="col" class="text-right max-sm:hidden">{{ __('cng.covered') }}</th>
-                            <th scope="col" class="text-right">{{ __('money.amount') }}</th>
-                        </x-slot:head>
-                        @foreach ($position['schedule'] as $row)
-                            <tr wire:key="kisti-{{ $row['number'] }}">
-                                <td class="w-px text-mute tabular-nums">{{ $row['number'] }}</td>
-                                <td class="whitespace-nowrap tabular-nums">{{ Carbon\CarbonImmutable::parse($row['due_date'])->format('d/m/Y') }}</td>
-                                <td><x-badge :tone="$row['state']->tone()">{{ $row['state']->label() }}</x-badge></td>
-                                <td class="text-right whitespace-nowrap text-mute tabular-nums max-sm:hidden">@unless (Money::isZero($row['covered'])){{ Money::format($row['covered']) }}@endunless</td>
-                                <td class="text-right font-semibold whitespace-nowrap tabular-nums">{{ Money::format($row['amount']) }}</td>
-                            </tr>
-                        @endforeach
-                    </x-list-table>
-                </x-panel>
+                @if ($savedId !== null)
+                    <div role="status" class="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-brand-pale px-4 py-2 text-brand-dark">
+                        <p class="font-semibold">{{ __('settings.saved') }}</p>
+                        <x-button variant="plain" :href="route('print.receipts', $savedId)"><x-icon name="print" />{{ __('people.print_receipt') }}</x-button>
+                    </div>
+                @endif
+                <x-panel><x-kisti-table :rows="$history['rows']" :states="$position['schedule']" :can-collect="$contract->status === ContractStatus::Active && Gate::allows('sell')" /></x-panel>
+                @foreach (array_reverse($history['earlier']) as $earlier)
+                    <details wire:key="earlier-{{ $loop->index }}" class="rounded-lg border border-line bg-white">
+                        <summary class="flex min-h-control cursor-pointer items-center px-4 font-medium">{{ __('cng.before_new_dates', ['date' => $earlier['until']->format('d/m/Y')]) }}</summary>
+                        <div class="border-t border-line"><x-kisti-table :rows="$earlier['rows']" /></div>
+                    </details>
+                @endforeach
             </x-tab-panel>
         @endif
-        <x-tab-panel name="payments"><x-panel><x-contract-payments :$contract :$payments :$received /></x-panel></x-tab-panel>
+        <x-tab-panel name="payments"><x-panel><x-contract-payments :$contract :$payments :$received :covered="$history['payments']" /></x-panel></x-tab-panel>
         <x-tab-panel name="events">
             <x-panel>
                 <x-contract-events :$events>
@@ -185,5 +178,22 @@
         </x-tab-panel>
         @can('owner')<x-tab-panel name="changes"><x-entry-history :entry="$contract" :title="__('menu.activity')" /></x-tab-panel>@endcan
     </x-record>
+    @if ($isCollecting)
+        <x-form-dialog :title="__('cng.collect_title', ['contract' => $contract->contract_no])" submit="saveCollection" close="stop" :button="__('people.check_collection')">
+            @php($typed = $form['amounts'][$contract->id] ?? '')
+            <div class="flex flex-col gap-4">
+                <p class="text-mute">{{ $contract->customer->name }}, {{ __('people.baki') }} <span class="font-semibold whitespace-nowrap text-ink tabular-nums">{{ Money::format($position['due']) }}</span></p>
+                <x-kisti-choices :contract-id="$contract->id" :schedule="$position['schedule']" :$typed />
+                <x-money-field :name="'form.amounts.'.$contract->id" :label="__('people.received_now')" :hint="__('cng.collect_hint')" wire:model.live.debounce.500ms="form.amounts.{{ $contract->id }}" />
+                @error('form.amounts') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
+                <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes />
+                <div class="grid gap-4 sm:grid-cols-2">
+                    @can('owner')<x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />@else @error('form.date') <p role="alert" class="font-medium text-act-pay">{{ $message }}</p> @enderror @endcan
+                    <x-field name="form.note" :label="__('money.note')" maxlength="300" />
+                </div>
+            </div>
+        </x-form-dialog>
+    @endif
+    <x-review-dialog :review="$confirmReview" :token="$confirmToken" />
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

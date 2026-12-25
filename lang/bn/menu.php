@@ -52,4 +52,6 @@ return [
     'reports_trial_balance' => 'ট্রায়াল ব্যালেন্স',
     'reports_balance_sheet' => 'ব্যালেন্স শিট',
     'reports_journal' => 'জার্নাল',
+    'reports_kisti_collection' => 'কিস্তি আদায়',
+    'reports_kisti_contracts' => 'কিস্তির চুক্তি',
 ];

@@ -93,14 +93,28 @@ class Contract extends Model implements Document
      */
     public function events(): Collection
     {
-        $all = fn (string $model): EloquentCollection => $model::query()->with(['paymentLines', 'creator'])->where('contract_id', $this->id)->get()->each->setRelation('contract', $this);
+        return self::eventsOf(new EloquentCollection([$this]))[$this->id];
+    }
+
+    /**
+     * The events() of many contracts, without a query for each.
+     *
+     * @param  EloquentCollection<int, Contract>  $contracts
+     * @return array<int, Collection<int, ContractEvent>> by contract id
+     */
+    public static function eventsOf(EloquentCollection $contracts): array
+    {
+        $byId = $contracts->keyBy('id');
+        $all = fn (string $model): EloquentCollection => $model::query()->with(['paymentLines', 'creator'])->whereIn('contract_id', $byId->keys())->get()
+            ->each(fn (ContractEvent $event) => $event->setRelation('contract', $byId[$event->contract_id]));
 
         $events = collect([CustomerPayment::class, ContractAdjustment::class, ContractReschedule::class, ContractReturn::class])->flatMap($all);
         $settledAt = $events->whereInstanceOf(ContractAdjustment::class)->whereNotNull('settlement_id')->pluck('sequence', 'settlement_id');
-
-        return $events->sortBy(fn (ContractEvent $event): array => [
+        $sorted = $events->sortBy(fn (ContractEvent $event): array => [
             $event instanceof CustomerPayment ? $settledAt[$event->settlement_id] ?? $event->sequence : $event->sequence, $event->sequence,
-        ])->values();
+        ])->groupBy('contract_id');
+
+        return $byId->map(fn (Contract $contract): Collection => $sorted->get($contract->id, collect())->values())->all();
     }
 
     public function billNo(): string

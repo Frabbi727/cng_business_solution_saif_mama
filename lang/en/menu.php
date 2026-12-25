@@ -52,4 +52,6 @@ return [
     'reports_trial_balance' => 'Trial balance',
     'reports_balance_sheet' => 'Balance sheet',
     'reports_journal' => 'Journal',
+    'reports_kisti_collection' => 'Instalment collection',
+    'reports_kisti_contracts' => 'Instalment contracts',
 ];

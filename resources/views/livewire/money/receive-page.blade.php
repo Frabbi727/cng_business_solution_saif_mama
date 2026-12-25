@@ -47,19 +47,21 @@
                                 @if ($position['next'])<p class="text-sm text-mute">{{ __('cng.next_kisti') }} {{ Carbon\CarbonImmutable::parse($position['next']['date'])->format('d/m/Y') }}, <span class="whitespace-nowrap tabular-nums">{{ App\Support\Money::format($position['next']['amount']) }}</span></p>@endif
                             </div>
                             <x-money-field :name="'form.amounts.'.$contract->id" :label="__('people.received_now')" wire:model.live.debounce.500ms="form.amounts.{{ $contract->id }}" />
+                            <x-kisti-choices :contract-id="$contract->id" :schedule="$position['schedule']" :typed="$form['amounts'][$contract->id] ?? ''" class="sm:col-span-2" />
                         </div>
                     @endforeach
                     @error('form.amounts') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
-                    <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" />
+                    <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes />
                     <div class="grid gap-4 sm:grid-cols-2">
                         @can('owner')<x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />@else @error('form.date') <p role="alert" class="font-medium text-act-pay">{{ $message }}</p> @enderror @endcan
                         <x-field name="form.note" :label="__('money.note')" maxlength="300" />
                     </div>
                     <dl class="rounded-xl bg-brand-pale p-4 text-brand-dark"><x-amount :label="__('people.total_received')" :value="$total" class="text-2xl" /></dl>
-                    <div class="flex justify-end border-t border-line pt-4"><x-button type="submit" class="max-sm:w-full"><x-icon name="check" class="size-4.5" />{{ __('common.save') }}</x-button></div>
+                    <div class="flex justify-end border-t border-line pt-4"><x-button type="submit" class="max-sm:w-full"><x-icon name="check" class="size-4.5" />{{ __('people.check_collection') }}</x-button></div>
                 </form>
             @endif
         </x-card>
     @endif
+    <x-review-dialog :review="$confirmReview" :token="$confirmToken" />
     <x-confirm-dialog :message="$confirmMessage" :token="$confirmToken" />
 </div>

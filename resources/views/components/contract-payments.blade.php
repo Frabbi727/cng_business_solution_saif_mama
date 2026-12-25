@@ -1,5 +1,5 @@
 {{-- Every payment of a contract, newest first, down to the money received at the sale. Only the owner gets links to correct them. --}}
-@props(['contract', 'payments', 'received'])
+@props(['contract', 'payments', 'received', 'covered' => []])
 @use('App\Support\Money')
 @php($isOwner = Gate::allows('owner'))
 @php($hasDownPayment = ! Money::isZero($contract->down_payment))
@@ -23,6 +23,11 @@
                     <td>
                         @if ($isOwner)<a href="{{ $payment->correctionUrl() }}" class="font-medium break-words text-brand-dark hover:underline">{{ $payment->receipt_no }}</a>@else<span class="font-medium break-words">{{ $payment->receipt_no }}</span>@endif
                         @if ($payment->isCancelled())<x-badge tone="bad" class="ml-1">{{ __('parts.deleted') }}</x-badge>@endif
+                        @if ($parts = $covered[$payment->id] ?? [])
+                            <p class="text-sm break-words text-mute tabular-nums">{{ collect($parts)->map(fn (array $part): string => __('cng.covers_short', ['number' => $part['number']]).' '.Money::format($part['amount']))->join(', ') }}</p>
+                            @if ($late = max(array_column($parts, 'days_late')))<p class="text-sm text-act-pay">{{ trans_choice('cng.days_late', $late) }}</p>@endif
+                            @if (in_array(true, array_column($parts, 'is_ahead'), true))<p class="text-sm font-medium text-brand-dark">{{ __('cng.paid_ahead') }}</p>@endif
+                        @endif
                         @if ($payment->note && ($isOwner || ! $payment->hasPrivateNote()))<p class="text-sm break-words text-mute">{{ $payment->note }}</p>@endif
                         <p class="text-sm text-mute tabular-nums sm:hidden">{{ $payment->date->format('d/m/Y') }}</p>
                         <p class="text-sm break-words text-mute sm:hidden">{{ $accounts }}</p>

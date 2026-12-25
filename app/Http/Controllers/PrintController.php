@@ -13,6 +13,7 @@ use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Services\ActivityLogger;
 use App\Services\ContractCalculator;
+use App\Services\KistiHistory;
 use App\Services\PartSaleCalculator;
 use App\Services\ReportFile;
 use App\Services\ReportTables;
@@ -31,7 +32,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
  */
 class PrintController extends Controller
 {
-    public function __construct(private ContractCalculator $calculator, private PartSaleCalculator $partSales, private ActivityLogger $logger) {}
+    public function __construct(private ContractCalculator $calculator, private PartSaleCalculator $partSales, private ActivityLogger $logger, private KistiHistory $kisti) {}
 
     public function contract(Contract $contract): View
     {
@@ -117,6 +118,8 @@ class PrintController extends Controller
         abort_if($payments->isEmpty(), 404);
         $settlements = ContractAdjustment::query()->standing()->whereIn('settlement_id', $payments->pluck('settlement_id')->filter())->get();
 
+        $contracts = new Collection($payments->pluck('contract')->filter()->unique('id')->values()->all());
+
         foreach ($payments as $payment) {
             $this->logger->record(LogAction::Printed, $payment, 'log.document.printed', [...$payment->logSummary(), 'name' => $payment->receipt_no]);
         }
@@ -124,7 +127,8 @@ class PrintController extends Controller
         return view('print.receipt', [
             'payments' => $payments,
             'settlements' => $settlements->keyBy('settlement_id'),
-            'contractSums' => $this->calculator->sums($payments->pluck('contract_id')->filter()->unique()->all()),
+            'positions' => $this->calculator->positions($contracts),
+            'covered' => array_map(fn (array $history): array => $history['payments'], $this->kisti->of($contracts)),
             'saleSums' => $this->partSales->sums($payments->pluck('part_sale_id')->filter()->unique()->all()),
             'correctedOn' => $this->correctedOn($payments->toBase()->concat($settlements)),
         ]);

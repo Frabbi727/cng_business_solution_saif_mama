@@ -2,27 +2,23 @@
 
 namespace App\Livewire\Money;
 
-use App\Actions\Customers\ReceivePayment;
 use App\Enums\ContractStatus;
-use App\Livewire\Concerns\HasPaymentLines;
-use App\Livewire\Concerns\SavesOnce;
+use App\Livewire\Concerns\CollectsMoney;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\Operation;
 use App\Services\ContractCalculator;
-use App\Services\DayCloseService;
 use App\Services\PartSaleCalculator;
 use App\Support\Money;
 use App\Support\Typed;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class ReceivePage extends Component
 {
-    use HasPaymentLines, SavesOnce;
+    use CollectsMoney;
 
     public string $customerSearch = '';
 
@@ -51,11 +47,6 @@ class ReceivePage extends Component
         $this->startRequest();
         $this->customerId = null;
         $this->form = ['date' => today()->toDateString(), 'amounts' => [], 'sales' => [], 'lines' => $this->firstLine(), 'note' => ''];
-    }
-
-    protected function lineFields(): array
-    {
-        return ['lines'];
     }
 
     public function chooseCustomer(int $id): void
@@ -95,36 +86,13 @@ class ReceivePage extends Component
 
     public function save(): void
     {
-        $customer = Customer::query()->findOrFail($this->customerId);
-        $data = $this->withFormErrors(fn (): array => app(ReceivePayment::class)->validate($customer->id, ...$this->input($this->form)));
-
-        $this->askToConfirm(implode(' ', array_filter([
-            Gate::allows('owner') && app(DayCloseService::class)->isClosed($data['date']) ? __('money.missed_before_count') : null,
-            __('people.confirm_receive', ['name' => $customer->name, 'amount' => Money::format($data['total'])]),
-        ])), 'store', [$this->requestId, $customer->id, $this->form]);
+        $this->reviewCollection(Customer::query()->findOrFail($this->customerId));
     }
 
-    /**
-     * @param  array<string, mixed>  $form
-     * @return array{string, array<mixed>, array<mixed>, string, array<mixed>} date, amounts, lines, note, sales
-     */
-    private function input(array $form): array
+    protected function collected(Operation $operation): void
     {
-        return [Typed::text($form['date'] ?? null), (array) ($form['amounts'] ?? []), (array) ($form['lines'] ?? []), Typed::text($form['note'] ?? null), (array) ($form['sales'] ?? [])];
-    }
-
-    /**
-     * @param  array<string, mixed>  $form
-     */
-    protected function store(string $requestId, int $customerId, array $form): void
-    {
-        $operation = $this->saveOnce(fn (): Operation => app(ReceivePayment::class)->handle($requestId, $customerId, ...$this->input($form)), 'store', [$requestId, $customerId, $form]);
-
-        if ($operation !== null) {
-            $this->start();
-            $this->savedId = $operation->id;
-            $this->notify(__('settings.saved'));
-        }
+        $this->start();
+        $this->savedId = $operation->id;
     }
 
     public function render(ContractCalculator $calculator, PartSaleCalculator $partSales): View

@@ -20,7 +20,7 @@ class ReportTable
     private const int MOST_ON_SCREEN = 8;
 
     /** Columns that become headings on the screen. */
-    private const array HEADINGS = ['section', 'for'];
+    private const array HEADINGS = ['section', 'for', 'account'];
 
     /** Columns shown beside another one: the low stock mark by the name, the unit by the quantity. */
     private const array BESIDE = ['low', 'unit'];
