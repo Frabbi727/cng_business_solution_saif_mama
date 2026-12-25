@@ -36,7 +36,6 @@ return [
     'remove_item' => 'বাদ দিন',
     'extra_cost_hint' => 'এটা মালের কেনা দামের সাথে যোগ হবে',
     'confirm_buy' => ':supplier থেকে :count রকম মাল :amount দিয়ে কিনছেন, এখন দিচ্ছেন :paid। ঠিক আছে?',
-    'back_to_stock_list' => 'স্টকে ফিরে যান',
     'walk_in' => 'খুচরা কাস্টমার',
     'walk_in_hint' => 'সব টাকা এখন দিলে খালি রাখুন',
     'baki_needs_customer' => 'বাকি থাকছে, তাই কাস্টমার বেছে নিন।',

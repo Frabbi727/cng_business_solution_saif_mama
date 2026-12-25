@@ -190,7 +190,7 @@ class ReportTables
         $show = fn (string $amount): ?string => Money::isZero($amount) ? null : $amount;
 
         return new ReportTable(
-            $this->columns(['name' => 'text', 'date' => 'date', 'entry' => 'text', 'about' => 'text', 'debit' => 'money', 'credit' => 'money']), $lines, ['debit' => $sums->debit, 'credit' => $sums->credit],
+            $this->columns(['date' => 'date', 'entry' => 'text', 'about' => 'text', 'name' => 'text', 'debit' => 'money', 'credit' => 'money']), $lines, ['debit' => $sums->debit, 'credit' => $sums->credit],
             fn (JournalLine $line): array => [
                 'name' => $line->account->label(), 'date' => $line->entry->date->toDateString(), 'entry' => (string) $line->journal_entry_id,
                 'about' => ($line->entry->reverses_id === null ? '' : __('reports.taken_back', ['entry' => $line->entry->reverses_id]).' ').$line->entry->source->entryTitle(),

@@ -74,6 +74,6 @@ class EditPartReturnPage extends Component
 
         return view('livewire.parts.edit-part-return-page', [
             ...$this->partReturnOptions(), 'return' => $return, 'accounts' => $this->moneyAccounts($return->paymentLines->pluck('money_account_id')),
-        ])->title($return->entryTitle());
+        ])->title($return->entryTitle())->layoutData(['back' => $return->partSale ? route('parts.sales.show', $return->partSale) : route('parts.returns')]);
     }
 }

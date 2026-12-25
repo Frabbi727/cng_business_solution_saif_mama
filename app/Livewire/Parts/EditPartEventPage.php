@@ -71,6 +71,6 @@ class EditPartEventPage extends Component
             'event' => $event,
             'change' => $event instanceof CustomerPayment ? 'payment' : 'waive',
             'accounts' => $this->moneyAccounts($event->paymentLines->pluck('money_account_id')),
-        ])->title($event->entryTitle());
+        ])->title($event->entryTitle())->layoutData(['back' => route('parts.sales.show', $event->partSale)]);
     }
 }

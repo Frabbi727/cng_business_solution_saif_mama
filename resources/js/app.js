@@ -170,3 +170,15 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 });
+
+// A typed amount with its commas, such as 28800 as ৳28,800. Short amounts are easy to read as they are.
+document.addEventListener('alpine:init', () => {
+    window.Alpine.magic('taka', () => (typed) => {
+        const amount = Number(String(typed ?? '').replaceAll(',', '').replace(/[০-৯]/g, (digit) => '০১২৩৪৫৬৭৮৯'.indexOf(digit)));
+
+        return amount >= 1000 ? '৳' + amount.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '';
+    });
+});
+
+// On a short screen the menu scrolls, so bring the page you are on into sight.
+document.addEventListener('livewire:navigated', () => document.querySelector('.menu-list [aria-current]')?.scrollIntoView({ block: 'nearest' }));

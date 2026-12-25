@@ -49,6 +49,6 @@ class EditCustomerAdvancePage extends Component
 
         return view('livewire.people.edit-customer-advance-page', [
             'advance' => $advance, 'accounts' => $this->moneyAccounts($advance->paymentLines->pluck('money_account_id')),
-        ])->title($advance->entryTitle());
+        ])->title($advance->entryTitle())->layoutData(['back' => route('people.customers.show', $advance->customer)]);
     }
 }

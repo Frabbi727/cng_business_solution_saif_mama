@@ -8,7 +8,7 @@
 </div>
 @foreach ($units as $index => $unit)
     <fieldset wire:key="unit-{{ $index }}-{{ count($units) }}" class="flex flex-col gap-4 rounded-xl border border-line p-4">
-        <legend class="px-2 font-semibold">{{ __('cng.cng_number', ['number' => $index + 1]) }}</legend>
+        <legend class="float-left col-span-full w-full font-semibold">{{ __('cng.cng_number', ['number' => $index + 1]) }}</legend>
         <div class="grid gap-4 sm:grid-cols-3">
             <x-field :name="'form.units.'.$index.'.brand_id'" :label="__('cng.brand')" :options="$brands" wire:model.live="form.units.{{ $index }}.brand_id" />
             <x-field :name="'form.units.'.$index.'.model_id'" :label="__('cng.model')" :options="$models[(int) (is_string($unit['brand_id'] ?? null) ? $unit['brand_id'] : 0)] ?? ['' => __('common.choose')]" />

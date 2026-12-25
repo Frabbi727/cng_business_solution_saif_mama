@@ -1,4 +1,4 @@
-<x-correct-document :document="$sale" :amount="$sale->total" :back="route('parts.sales.show', $sale)" :back-label="$sale->sale_no"
+<x-correct-document :document="$sale" :amount="$sale->total" :back="route('parts.sales.show', $sale)"
     :$preview :$correctionId :deletes="$previewedForm === null" :refreshed="$previewRefreshed" :warning="__('parts.use_return')" :$linked>
     <x-part-picker :$found :search="$partSearch" price />
     <x-sale-cart :$form :$picked :$bill :$customer :$customers :$discountTypes />

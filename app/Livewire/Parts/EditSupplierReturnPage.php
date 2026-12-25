@@ -55,6 +55,6 @@ class EditSupplierReturnPage extends Component
 
         return view('livewire.parts.edit-supplier-return-page', [
             ...$this->supplierReturnOptions(), 'return' => $return, 'accounts' => $this->moneyAccounts($return->paymentLines->pluck('money_account_id')),
-        ])->title($return->entryTitle());
+        ])->title($return->entryTitle())->layoutData(['back' => route('parts.supplier-returns')]);
     }
 }

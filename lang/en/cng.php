@@ -45,7 +45,6 @@ return [
     'count' => 'CNGs',
     'status' => 'Status',
     'search' => 'Search by chassis or engine',
-    'back_to_stock' => 'Back to CNG stock',
     'change' => 'Change',
     'none_in_stock' => 'No such CNG in stock.',
     'sale_price' => 'Sale price',

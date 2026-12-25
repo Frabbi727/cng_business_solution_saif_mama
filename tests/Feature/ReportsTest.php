@@ -22,6 +22,7 @@ use App\Support\Money;
 use App\Support\ReportTable;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -236,4 +237,23 @@ it('has the same turnover as the journal after a correction, and keeps the old d
 
 it('shows a report as a table with its totals under it', function () {
     Livewire::test(ReportPage::class, ['report' => Report::TrialBalance])->assertSeeHtml('<table')->assertSeeHtml('<tfoot')->assertSee(__('reports.column.opening_debit'))->assertSee(__('reports.trial_matches'));
+});
+
+it('groups the balance sheet under headings with their own totals', function () {
+    recordMoney('owner_in', '50000');
+    recordMoney('owner_out', '2000');
+
+    $html = Livewire::test(ReportPage::class, ['report' => Report::BalanceSheet])->html();
+
+    expect(substr_count($html, 'data-group'))->toBe(2)
+        ->and(strip_tags(Str::between($html, 'data-group', '</tr>')))->toContain(__('reports.assets'))->toContain('৳10,48,000');
+});
+
+it('names the date and entry of a journal entry once, above its lines', function () {
+    recordMoney('owner_in', '50000');
+
+    $html = Livewire::test(ReportPage::class, ['report' => Report::Journal])
+        ->assertSeeInOrder([__('reports.column.date'), __('reports.column.entry'), __('reports.column.name'), __('reports.column.debit')])->html();
+
+    expect(substr_count($html, 'data-repeats'))->toBe(1);
 });

@@ -55,6 +55,6 @@ class EditUnitCostPage extends Component
         $cost = $this->document();
 
         return view('livewire.cng.edit-unit-cost-page', ['cost' => $cost, 'accounts' => $this->moneyAccounts($cost->paymentLines->pluck('money_account_id'))])
-            ->title($cost->entryTitle());
+            ->title($cost->entryTitle())->layoutData(['back' => route('cng.stock.show', $cost->cng_unit_id)]);
     }
 }

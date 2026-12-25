@@ -19,7 +19,7 @@
                 <p x-show="recovered" x-cloak role="status" class="flex items-center gap-2 border-y border-amber-200 bg-amber-50 px-4 py-1 text-sm text-amber-800"><span class="flex-1">{{ __('parts.cart_is_back') }}</span><button type="button" wire:click="askToEmpty" class="min-h-8 font-medium underline pointer-coarse:min-h-control">{{ __('parts.discard_cart') }}</button></p>
                 <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4" x-bind:class="recovered && 'pt-3'">
                     <x-sale-cart :$form :$picked :$bill :$customer :$customers :$discountTypes :$belowCost :$customerDue is-new>
-                        @can('owner')<input id="form.date" type="date" wire:model.live="form.date" max="{{ today()->toDateString() }}" aria-label="{{ __('money.date') }}" @error('form.date') aria-invalid="true" @enderror class="min-h-control rounded-md max-sm:w-full sm:w-36 border border-line bg-white px-2.5">@endcan
+                        @can('owner')<input id="form.date" type="date" wire:model.live="form.date" max="{{ today()->toDateString() }}" aria-label="{{ __('money.date') }}" @error('form.date') aria-invalid="true" @enderror class="min-h-control rounded-md max-sm:w-full sm:w-36 border border-field bg-white px-2.5">@endcan
                     </x-sale-cart>
                 </div>
             </section>

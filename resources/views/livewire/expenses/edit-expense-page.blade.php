@@ -25,7 +25,7 @@
             </x-list-table>
         </x-panel>
     @endif
-    <x-correct-document :document="$expense" :amount="$expense->amount" :back="route('expenses.list')" :back-label="__('menu.expenses_list')"
+    <x-correct-document :document="$expense" :amount="$expense->amount" :back="route('expenses.list')"
         :$preview :$correctionId :deletes="$previewedForm === null" :refreshed="$previewRefreshed" :$linked>
         <x-expense-fields :$form :$categories :$divisions :$months :$staff />
         <x-field name="form.note" :label="__('money.note')" maxlength="300" />

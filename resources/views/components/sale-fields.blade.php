@@ -1,7 +1,7 @@
 {{-- The boxes of a CNG sale. Pair with the App\Livewire\Concerns\HasSaleForm trait. --}}
 @props(['form', 'unit', 'units', 'customer', 'customers', 'discountTypes', 'terms', 'total', 'kisti', 'isKisti', 'accounts', 'canAddCustomer' => true])
 <fieldset class="flex flex-col gap-3 rounded-xl border border-line p-4">
-    <legend class="px-2 font-semibold">{{ __('menu.cng') }}</legend>
+    <legend class="float-left col-span-full w-full font-semibold">{{ __('menu.cng') }}</legend>
     @if ($unit)
         <div class="flex items-center justify-between gap-4">
             <p class="min-w-0 break-words"><span class="font-semibold">{{ $unit->name() }}</span><span class="block text-sm text-mute">{{ $unit->chassis_no }} / {{ $unit->engine_no }}</span></p>

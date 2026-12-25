@@ -62,7 +62,6 @@ return [
     'reason_missing' => 'Write the reason.',
     'see_changes' => 'See what will change',
     'delete_entry' => 'Delete this entry',
-    'back_to_entries' => 'Back to all entries',
     'written_by' => 'Written by :name, :time',
     'deleted_by' => 'Deleted by :name, :time',
     'preview_change' => 'This will change',

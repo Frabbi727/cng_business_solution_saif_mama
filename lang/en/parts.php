@@ -36,7 +36,6 @@ return [
     'remove_item' => 'Remove',
     'extra_cost_hint' => 'This is added to the cost of the products',
     'confirm_buy' => 'Buy :count products for :amount from :supplier, and pay :paid now?',
-    'back_to_stock_list' => 'Back to stock',
     'walk_in' => 'Walk-in customer',
     'walk_in_hint' => 'Leave empty when everything is paid now',
     'baki_needs_customer' => 'Choose a customer, because some of the price is still due.',

@@ -62,7 +62,6 @@ return [
     'reason_missing' => 'কারণ লিখুন।',
     'see_changes' => 'কী বদলাবে দেখুন',
     'delete_entry' => 'হিসাবটি মুছুন',
-    'back_to_entries' => 'সব হিসাবে ফিরে যান',
     'written_by' => 'লিখেছে :name, :time',
     'deleted_by' => 'মুছেছে :name, :time',
     'preview_change' => 'যা বদলাবে',

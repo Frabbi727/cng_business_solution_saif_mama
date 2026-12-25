@@ -65,6 +65,6 @@ class EditContractPage extends Component
             'contract' => $contract,
             'accounts' => $this->moneyAccounts($contract->paymentLines->pluck('money_account_id')),
             'linked' => $contract->events()->reject(fn (ContractEvent $event): bool => $event->isCancelled())->map(fn (ContractEvent $event): string => $event->inWords())->all(),
-        ])->title($contract->entryTitle());
+        ])->title($contract->entryTitle())->layoutData(['back' => route('cng.contracts.show', $contract)]);
     }
 }

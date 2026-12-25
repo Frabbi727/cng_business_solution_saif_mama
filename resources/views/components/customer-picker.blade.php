@@ -1,7 +1,7 @@
 {{-- Chooses or adds the customer of a sale. Pair with the App\Livewire\Concerns\PicksCustomer trait. --}}
 @props(['form', 'customer', 'customers', 'canAddCustomer' => true, 'hint' => null, 'bare' => false])
 <fieldset @class(['flex flex-col gap-3', 'rounded-lg border border-line p-4' => ! $bare])>
-    <legend class="{{ $bare ? 'sr-only' : 'px-2 font-semibold' }}">{{ __('people.customer') }}</legend>
+    <legend class="{{ $bare ? 'sr-only' : 'float-left w-full font-semibold' }}">{{ __('people.customer') }}</legend>
     @if ($customer)
         <div class="flex items-center justify-between gap-4">
             <p class="min-w-0 break-words"><span class="font-semibold">{{ $customer->name }}</span><span class="block text-sm text-mute">{{ $customer->phone }}</span></p>

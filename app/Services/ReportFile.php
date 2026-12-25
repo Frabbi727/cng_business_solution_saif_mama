@@ -41,7 +41,7 @@ class ReportFile
         }
 
         if ($table->totals !== []) {
-            $writer->addRow($this->row($table, [array_key_first($table->columns) => __('parts.total'), ...$table->totals], array_map(fn (Style $style): Style => $style->withFontBold(true), $styles)));
+            $writer->addRow($this->row($table, [$table->rowName() => __('parts.total'), ...$table->totals], array_map(fn (Style $style): Style => $style->withFontBold(true), $styles)));
         }
 
         $writer->close();

@@ -56,7 +56,7 @@
                         <x-field name="form.note" :label="__('money.note')" maxlength="300" />
                     </div>
                     <dl class="rounded-xl bg-brand-pale p-4 text-brand-dark"><x-amount :label="__('people.total_received')" :value="$total" class="text-2xl" /></dl>
-                    <div><x-button type="submit">{{ __('common.save') }}</x-button></div>
+                    <div class="flex justify-end border-t border-line pt-4"><x-button type="submit" class="max-sm:w-full"><x-icon name="check" class="size-4.5" />{{ __('common.save') }}</x-button></div>
                 </form>
             @endif
         </x-card>

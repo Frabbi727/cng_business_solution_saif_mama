@@ -17,9 +17,9 @@
         <div class="flex gap-2">
             @if ($discountType !== '')
                 <input id="form.discount_value" type="text" inputmode="decimal" autocomplete="off" wire:model.live.debounce.500ms="form.discount_value" aria-label="{{ $discountType === 'percent' ? __('cng.discount_percent') : __('cng.discount_taka') }}" @error('form.discount_value') aria-invalid="true" @enderror
-                    class="min-h-control w-24 rounded-md border border-line bg-white px-3 text-right tabular-nums">
+                    class="min-h-control w-24 rounded-md border border-field bg-white px-3 text-right tabular-nums">
             @endif
-            <select id="form.discount_type" wire:model.live="form.discount_type" class="min-h-control rounded-md border border-line bg-white px-3">
+            <select id="form.discount_type" wire:model.live="form.discount_type" class="min-h-control rounded-md border border-field bg-white px-3">
                 @foreach ($discountTypes as $value => $text)<option value="{{ $value }}">{{ $text }}</option>@endforeach
             </select>
         </div>
@@ -33,7 +33,7 @@
                     <div class="flex items-center gap-2">
                         <label for="form.charges.{{ $index }}.amount" class="min-w-0 flex-1 break-words text-mute">{{ $chargeName }}</label>
                         <input id="form.charges.{{ $index }}.amount" type="text" inputmode="decimal" autocomplete="off" placeholder="৳" wire:model.live.debounce.500ms="form.charges.{{ $index }}.amount" @error('form.charges.'.$index.'.amount') aria-invalid="true" @enderror
-                            class="min-h-control w-28 rounded-md border border-line bg-white px-3 text-right tabular-nums">
+                            class="min-h-control w-28 rounded-md border border-field bg-white px-3 text-right tabular-nums">
                         <x-icon-button icon="close" :label="__('parts.remove_charge', ['name' => $chargeName])" class="text-act-pay" wire:click="removeCharge({{ $index }})" />
                     </div>
                     @error('form.charges.'.$index.'.amount') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
@@ -60,7 +60,7 @@
                 @if ($usesAdvance)
                     <div class="flex items-center gap-2">
                         <input id="form.advance_used" type="text" inputmode="decimal" autocomplete="off" placeholder="৳" wire:model.live.debounce.500ms="form.advance_used" aria-label="{{ __('parts.from_advance') }}" @error('form.advance_used') aria-invalid="true" @enderror
-                            class="min-h-control w-28 rounded-md border border-line bg-white px-3 text-right font-semibold tabular-nums">
+                            class="min-h-control w-28 rounded-md border border-field bg-white px-3 text-right font-semibold tabular-nums">
                         <x-icon-button icon="close" :label="__('parts.remove_advance')" wire:click="removeAdvance" />
                     </div>
                 @else
@@ -85,13 +85,13 @@
         @if ($isSplit)
             @foreach ($payments as $index => $payment)
                 <div wire:key="payment-{{ $index }}-{{ count($payments) }}" class="flex flex-wrap items-start gap-2">
-                    <select id="form.lines.{{ $index }}.money_account_id" wire:model="form.lines.{{ $index }}.money_account_id" aria-label="{{ __('money.to_which_account') }}" class="min-h-control min-w-32 flex-1 rounded-md border border-line bg-white px-3">
+                    <select id="form.lines.{{ $index }}.money_account_id" wire:model="form.lines.{{ $index }}.money_account_id" aria-label="{{ __('money.to_which_account') }}" class="min-h-control min-w-32 flex-1 rounded-md border border-field bg-white px-3">
                         @foreach ($accounts as $value => $text)<option value="{{ $value }}">{{ $text }}</option>@endforeach
                     </select>
                     <input id="form.lines.{{ $index }}.amount" type="text" inputmode="decimal" autocomplete="off" placeholder="৳" wire:model.live.debounce.500ms="form.lines.{{ $index }}.amount" aria-label="{{ __('money.amount') }}" @error('form.lines.'.$index.'.amount') aria-invalid="true" @enderror
-                        class="min-h-control w-28 rounded-md border border-line bg-white px-3 text-right font-semibold tabular-nums">
+                        class="min-h-control w-28 rounded-md border border-field bg-white px-3 text-right font-semibold tabular-nums">
                     <button type="button" wire:click="fillRest({{ $index }})" class="min-h-control rounded-md bg-brand-pale px-3 text-sm font-medium text-brand-dark hover:bg-line">{{ __('parts.fill_rest') }}</button>
-                    <input type="text" maxlength="100" autocomplete="off" wire:model="form.lines.{{ $index }}.note" aria-label="{{ __('parts.payment_note') }}" placeholder="{{ __('parts.payment_note') }}" class="min-h-control min-w-32 flex-1 rounded-md border border-line bg-white px-3">
+                    <input type="text" maxlength="100" autocomplete="off" wire:model="form.lines.{{ $index }}.note" aria-label="{{ __('parts.payment_note') }}" placeholder="{{ __('parts.payment_note') }}" class="min-h-control min-w-32 flex-1 rounded-md border border-field bg-white px-3">
                     <x-icon-button icon="close" :label="__('money.remove_account')" class="text-act-pay! hover:bg-act-pay/10" wire:click="removePayment({{ $index }})" />
                     @foreach (['money_account_id', 'amount'] as $field) @error('form.lines.'.$index.'.'.$field) <p role="alert" class="w-full text-sm font-medium text-act-pay">{{ $message }}</p> @enderror @endforeach
                 </div>
@@ -101,7 +101,7 @@
                 <div class="relative flex-1">
                     <span class="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-lg text-mute" aria-hidden="true">৳</span>
                     <input id="form.paid_now" type="text" inputmode="decimal" autocomplete="off" placeholder="0" wire:model.live.debounce.500ms="form.paid_now" aria-label="{{ __('parts.received_now') }}" @error('form.paid_now') aria-invalid="true" @enderror
-                        class="min-h-12 w-full scroll-mb-80 rounded-lg border border-line bg-white pr-4 pl-9 text-right text-xl font-bold tabular-nums">
+                        class="min-h-12 w-full scroll-mb-80 rounded-lg border border-field bg-white pr-4 pl-9 text-right text-xl font-bold tabular-nums">
                 </div>
                 <button type="button" wire:click="payAll" title="{{ __('parts.pay_all') }}" class="min-h-control rounded-lg border border-brand/30 bg-brand-pale px-4 font-medium text-brand-dark hover:border-brand">{{ __('parts.exact') }}</button>
             </div>
@@ -117,7 +117,7 @@
             @endif
             <div class="flex items-center gap-3">
                 <label for="form.lines.0.money_account_id" class="text-sm text-mute">{{ __('parts.deposit_to') }}</label>
-                <select id="form.lines.0.money_account_id" wire:model="form.lines.0.money_account_id" class="min-h-control min-w-0 flex-1 rounded-md border border-line bg-white px-3">
+                <select id="form.lines.0.money_account_id" wire:model="form.lines.0.money_account_id" class="min-h-control min-w-0 flex-1 rounded-md border border-field bg-white px-3">
                     @foreach ($accounts as $value => $text)<option value="{{ $value }}">{{ $text }}</option>@endforeach
                 </select>
             </div>

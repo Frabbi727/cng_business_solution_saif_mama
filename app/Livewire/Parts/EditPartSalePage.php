@@ -68,6 +68,6 @@ class EditPartSalePage extends Component
             'sale' => $sale,
             'accounts' => $this->moneyAccounts($sale->paymentLines->pluck('money_account_id')),
             'linked' => $sale->events()->reject(fn (BakiEvent $event): bool => $event->isCancelled())->map(fn (BakiEvent $event): string => $event->inWords())->all(),
-        ])->title($sale->entryTitle());
+        ])->title($sale->entryTitle())->layoutData(['back' => route('parts.sales.show', $sale)]);
     }
 }

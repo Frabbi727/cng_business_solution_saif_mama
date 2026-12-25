@@ -63,6 +63,6 @@ class EditPartsPurchasePage extends Component
 
         return view('livewire.parts.edit-parts-purchase-page', [
             ...$this->partsPurchaseOptions(), 'purchase' => $purchase, 'accounts' => $this->moneyAccounts($purchase->paymentLines->pluck('money_account_id')),
-        ])->title($purchase->entryTitle());
+        ])->title($purchase->entryTitle())->layoutData(['back' => route('parts.stock')]);
     }
 }
