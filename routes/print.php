@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Report;
 use App\Http\Controllers\PrintController;
 use Illuminate\Support\Facades\Route;
 
@@ -8,4 +9,5 @@ Route::middleware('can:sell')->prefix('print')->name('print.')->group(function (
     Route::get('/part-sales/{partSale}', [PrintController::class, 'partSale'])->whereNumber('partSale')->name('part-sales');
     Route::get('/part-returns/{partReturn}', [PrintController::class, 'partReturn'])->whereNumber('partReturn')->name('part-returns');
     Route::get('/receipts/{operation}', [PrintController::class, 'receipt'])->whereNumber('operation')->name('receipts');
+    Route::get('/reports/{report}', [PrintController::class, 'report'])->middleware('can:owner')->whereIn('report', Report::cases())->name('reports');
 });

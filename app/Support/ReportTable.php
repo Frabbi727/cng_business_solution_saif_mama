@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Support;
+
+use Carbon\CarbonImmutable;
+use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator as ArrayPaginator;
+
+/**
+ * One report as columns, rows and totals. The page, the print and the Excel file all show this same table.
+ */
+class ReportTable
+{
+    /**
+     * @param  array<string, array{label: string, type: 'text'|'date'|'money'|'quantity'}>  $columns  by key, the first one names the row
+     * @param  list<array<string, ?string>>|Builder<*>  $rows  values by column key. A row may have a "url" too. A query is for a list that grows without end.
+     * @param  array<string, string>  $totals  by column key
+     * @param  (Closure(mixed): array<string, ?string>)|null  $toRow  makes a row of what the query gives
+     */
+    public function __construct(public array $columns, public array|Builder $rows, public array $totals = [], private ?Closure $toRow = null, public ?string $hint = null) {}
+
+    /**
+     * Every row, a few at a time when they come from a query.
+     *
+     * @return iterable<int, array<string, ?string>>
+     */
+    public function all(): iterable
+    {
+        return $this->rows instanceof Builder ? (clone $this->rows)->lazy(500)->map($this->toRow) : $this->rows;
+    }
+
+    public function page(int $page, int $size = 25): LengthAwarePaginator
+    {
+        if ($this->rows instanceof Builder) {
+            $rows = (clone $this->rows)->paginate($size, page: $page);
+
+            return ($rows->isEmpty() && $page > 1 ? (clone $this->rows)->paginate($size, page: $rows->lastPage()) : $rows)->through($this->toRow);
+        }
+
+        $page = max(1, min($page, (int) ceil(count($this->rows) / $size)));
+
+        return new ArrayPaginator(array_slice($this->rows, ($page - 1) * $size, $size), count($this->rows), $size, $page);
+    }
+
+    /**
+     * A value for the screen or paper.
+     */
+    public function show(string $column, ?string $value): string
+    {
+        return match (true) {
+            $value === null || $value === '' => '',
+            $this->columns[$column]['type'] === 'money' => Money::format($value),
+            $this->columns[$column]['type'] === 'quantity' => Quantity::format($value),
+            $this->columns[$column]['type'] === 'date' => CarbonImmutable::parse($value)->format('d/m/Y'),
+            default => $value,
+        };
+    }
+
+    public function isNumber(string $column): bool
+    {
+        return in_array($this->columns[$column]['type'], ['money', 'quantity'], true);
+    }
+}

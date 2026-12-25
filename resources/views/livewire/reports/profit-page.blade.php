@@ -9,7 +9,8 @@
                 <x-amount :label="__('reports.common_costs')" :value="$profit['common']['total']" class="text-xl" />
                 <x-amount :label="__('reports.real_profit')" :value="$profit['total']" class="text-2xl" />
             </dl>
-            <p class="mt-3 text-sm text-mute">{{ __('reports.profit_hint') }}</p>
+            <p class="my-3 text-sm text-mute">{{ __('reports.profit_hint') }}</p>
+            <x-report-links :report="App\Enums\Report::Profit" :$from :$to />
         </x-card>
         @foreach (['cng' => __('reports.cng_profit'), 'parts' => __('reports.parts_profit'), 'common' => __('reports.common_costs')] as $division => $title)
             @if ($profit[$division]['rows'] !== [])

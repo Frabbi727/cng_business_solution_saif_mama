@@ -10,9 +10,12 @@ use App\Ledger\Document;
 use App\Models\Account;
 use App\Models\CngUnitCost;
 use App\Models\Contract;
+use App\Models\ContractAdjustment;
 use App\Models\ContractReturn;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
 use App\Models\ExpensePayment;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -157,6 +160,73 @@ class ReportService
         return ['profit' => Money::add($sums->profit, '0'), 'daily_cost' => Money::share($sums->common, '1', (string) $month->daysInMonth)];
     }
 
+    /**
+     * Expenses by name, with what they were for.
+     *
+     * @return list<array{name: string, cng: string, parts: string, common: string, total: string}>
+     */
+    public function expensesByName(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $of = fn (Division $division): string => "coalesce(sum(debit - credit) filter (where division = '{$division->value}'), 0)::text as {$division->value}";
+
+        return $this->profitLines($from, $to)->whereIn('account_id', ExpenseCategory::query()->select('account_id'))
+            ->groupBy('accounts.id')->havingRaw('sum(debit - credit) <> 0')->orderBy('accounts.name')
+            ->selectRaw('accounts.name, '.implode(', ', array_map($of, Division::cases())).', sum(debit - credit)::text as total')->get()
+            ->map(fn (object $row): array => ['name' => $row->name, 'cng' => Money::add($row->cng, '0'), 'parts' => Money::add($row->parts, '0'), 'common' => Money::add($row->common, '0'), 'total' => $row->total])->all();
+    }
+
+    /**
+     * What each contract sold on these days has earned so far, from the entries of the sale and of everything that happened to it later.
+     *
+     * @return array<int, array{sale: string, cost: string, interest: string, other: string, loss: string, profit: string}> by contract id
+     */
+    public function contractProfits(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $contracts = fn (): QueryBuilder => DB::table('contracts')->whereNull('cancelled_at')->whereBetween('date', [$from->toDateString(), $to->toDateString()])->select('id');
+        $sources = $contracts()->select(DB::raw("'".(new Contract)->getMorphClass()."' as source_type, id as source_id, id as contract_id"));
+
+        foreach ([CustomerPayment::class, ContractAdjustment::class, ContractReturn::class] as $class) {
+            $event = new $class;
+            $sources->unionAll(DB::table($event->getTable())->whereIn('contract_id', $contracts())->selectRaw("'{$event->getMorphClass()}', id, contract_id"));
+        }
+
+        $of = fn (string $name, AccountCode ...$codes): string => 'coalesce(sum(credit - debit) filter (where code in ('.implode(', ', array_map(fn (AccountCode $code): string => "'{$code->value}'", $codes)).")), 0)::numeric(14, 2)::text as {$name}";
+
+        return DB::query()->fromSub($sources, 'sources')
+            ->join('journal_entries', fn ($join) => $join->on('journal_entries.source_type', '=', 'sources.source_type')->on('journal_entries.source_id', '=', 'sources.source_id'))
+            ->join('journal_lines', 'journal_entry_id', '=', 'journal_entries.id')->join('accounts', 'accounts.id', '=', 'account_id')
+            ->whereIn('type', [AccountType::Income->value, AccountType::Expense->value])->groupBy('contract_id')
+            ->selectRaw(implode(', ', [
+                'contract_id', $of('sale', AccountCode::CngSales, AccountCode::DiscountGiven), $of('cost', AccountCode::CngCost), $of('interest', AccountCode::InterestIncome),
+                $of('other', AccountCode::OtherIncome), $of('loss', AccountCode::SettlementLoss), 'sum(credit - debit)::numeric(14, 2)::text as profit',
+            ]))->get()->mapWithKeys(fn (object $row): array => [$row->contract_id => collect((array) $row)->except('contract_id')->all()])->all();
+    }
+
+    /**
+     * Every account that is not empty at the end of a day. Above zero is a debit balance.
+     *
+     * @return SupportCollection<int, array{code: string, name: string, type: AccountType, balance: string}>
+     */
+    public function accountBalances(CarbonImmutable $day): SupportCollection
+    {
+        return DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')->join('accounts', 'accounts.id', '=', 'account_id')
+            ->where('date', '<=', $day->toDateString())->groupBy('accounts.id')->havingRaw('sum(debit - credit) <> 0')->orderBy('code')
+            ->selectRaw('code, name, type, sum(debit - credit)::text as balance')->get()
+            ->map(fn (object $row): array => ['code' => $row->code, 'name' => (new Account(['code' => $row->code, 'name' => $row->name]))->label(), 'type' => AccountType::from($row->type), 'balance' => $row->balance]);
+    }
+
+    /**
+     * Every line of the books in the order it was written, by day. Corrected entries and what took them back are both there.
+     *
+     * @return Builder<JournalLine>
+     */
+    public function journal(CarbonImmutable $from, CarbonImmutable $to): Builder
+    {
+        return JournalLine::query()->select('journal_lines.*')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')
+            ->whereBetween('journal_entries.date', [$from->toDateString(), $to->toDateString()])
+            ->with(['account', 'entry.source' => $this->loadSources(...)])->orderBy('journal_entries.date')->orderBy('journal_entry_id')->orderBy('journal_lines.id');
+    }
+
     private function profitLines(CarbonImmutable $from, CarbonImmutable $to): QueryBuilder
     {
         return DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')->join('accounts', 'accounts.id', '=', 'account_id')
@@ -176,6 +246,7 @@ class ReportService
             Contract::class => ['customer', 'unit'],
             PartSale::class => ['customer'],
             CustomerPayment::class => ['contract.customer', 'partSale.customer'],
+            Expense::class => ['category', 'staff'],
             ExpensePayment::class => ['expense.category', 'expense.staff'],
             StaffAdvance::class => ['staff'],
             PartReturn::class => ['partSale.customer'],

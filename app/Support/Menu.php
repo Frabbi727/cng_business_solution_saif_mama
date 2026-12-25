@@ -53,9 +53,9 @@ class Menu
             ['key' => 'people', 'owner' => false, 'children' => ['people.customers', 'people.suppliers']],
             ['key' => 'money', 'owner' => false, 'children' => ['money.receive', 'money.pay', 'money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts']],
             ['key' => 'expenses', 'owner' => true, 'children' => ['expenses.new', 'expenses.monthly', 'expenses.unpaid', 'expenses.list', 'expenses.staff']],
-            ['key' => 'reports', 'owner' => true, 'children' => ['reports.profit']],
+            ['key' => 'reports', 'owner' => true, 'children' => ['reports.profit', 'reports.cash', 'reports.baki', 'reports.dena', 'reports.cng-stock', 'reports.parts-stock', 'reports.expenses', 'reports.cng-profit']],
             ['key' => 'activity', 'owner' => true, 'route' => 'activity'],
-            ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.lists', 'settings.users', 'settings.money']],
+            ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.lists', 'settings.users', 'settings.money', 'reports.trial-balance', 'reports.balance-sheet', 'reports.journal']],
         ];
     }
 }

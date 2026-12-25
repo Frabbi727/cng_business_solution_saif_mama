@@ -1,0 +1,226 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\AccountType;
+use App\Enums\Report;
+use App\Enums\UnitStatus;
+use App\Models\CngUnit;
+use App\Models\Contract;
+use App\Models\Customer;
+use App\Models\Expense;
+use App\Models\JournalLine;
+use App\Models\MoneyAccount;
+use App\Models\Part;
+use App\Models\Supplier;
+use App\Support\Money;
+use App\Support\Quantity;
+use App\Support\ReportTable;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Lays out each report as a table. The amounts come from the services that own them.
+ */
+class ReportTables
+{
+    public function __construct(
+        private ReportService $reports,
+        private LedgerService $ledger,
+        private ContractCalculator $contracts,
+        private ExpenseCalculator $expenses,
+    ) {}
+
+    public function make(Report $report, CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        return match ($report) {
+            Report::Profit => $this->profit($from, $to),
+            Report::Cash => $this->cash($from, $to),
+            Report::Baki => $this->baki(),
+            Report::Dena => $this->dena(),
+            Report::CngStock => $this->cngStock(),
+            Report::PartsStock => $this->partsStock(),
+            Report::Expenses => $this->expenses($from, $to),
+            Report::CngProfit => $this->cngProfit($from, $to),
+            Report::TrialBalance => $this->trialBalance($to),
+            Report::BalanceSheet => $this->balanceSheet($to),
+            Report::Journal => $this->journal($from, $to),
+        };
+    }
+
+    private function profit(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $profit = $this->reports->profit($from, $to);
+        $rows = [];
+
+        foreach (['cng' => __('reports.cng_profit'), 'parts' => __('reports.parts_profit'), 'common' => __('reports.common_costs')] as $division => $label) {
+            foreach ($profit[$division]['rows'] as $row) {
+                $rows[] = ['name' => $row['name'], 'for' => $label, 'amount' => $row['amount']];
+            }
+        }
+
+        return new ReportTable($this->columns(['name' => 'text', 'for' => 'text', 'amount' => 'money']), $rows, ['amount' => $profit['total']], hint: __('reports.profit_hint'));
+    }
+
+    private function cash(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $rows = MoneyAccount::query()->with('account')->orderBy('id')->get()->map(fn (MoneyAccount $account): array => [
+            'name' => $account->name,
+            ...collect($this->reports->statement($account, $from, $to))->only(['opening', 'in', 'out', 'closing'])->all(),
+            'url' => route('money.accounts.statement', ['moneyAccount' => $account, 'preset' => 'own', 'from' => $from->toDateString(), 'to' => $to->toDateString()]),
+        ])->all();
+
+        return $this->table(['name' => 'text', 'opening' => 'money', 'in' => 'money', 'out' => 'money', 'closing' => 'money'], $rows, ['opening', 'in', 'out', 'closing'], count($rows) > 1 ? __('reports.cash_hint') : null);
+    }
+
+    private function baki(): ReportTable
+    {
+        $baki = array_filter($this->ledger->customerBalances(Customer::query()->pluck('id')->all()), fn (string $balance): bool => ! Money::isZero($balance));
+        $toCollect = $this->contracts->toCollect();
+        $overdue = [];
+
+        foreach (Contract::query()->whereKey(array_keys($toCollect))->pluck('customer_id', 'id') as $contractId => $customerId) {
+            if (! Money::isZero($toCollect[$contractId]['overdue'])) {
+                $overdue[$customerId]['amount'] = Money::add($overdue[$customerId]['amount'] ?? '0', $toCollect[$contractId]['overdue']);
+                $overdue[$customerId]['since'] = min($overdue[$customerId]['since'] ?? '9999', $toCollect[$contractId]['since']);
+            }
+        }
+
+        $rows = Customer::query()->findMany(array_keys($baki))->map(fn (Customer $customer): array => [
+            'name' => $customer->name, 'phone' => $customer->phone, 'baki' => $baki[$customer->id],
+            'overdue' => $overdue[$customer->id]['amount'] ?? '0.00', 'since' => $overdue[$customer->id]['since'] ?? null, 'url' => route('people.customers.show', $customer),
+        ])->sort($this->largestFirst('baki'))->values()->all();
+
+        return $this->table(['name' => 'text', 'phone' => 'text', 'since' => 'date', 'overdue' => 'money', 'baki' => 'money'], $rows, ['overdue', 'baki']);
+    }
+
+    private function dena(): ReportTable
+    {
+        $dena = array_filter($this->ledger->supplierBalances(Supplier::query()->pluck('id')->all()), fn (string $balance): bool => ! Money::isZero($balance));
+        $suppliers = Supplier::query()->findMany(array_keys($dena))->map(fn (Supplier $supplier): array => [
+            'name' => $supplier->name, 'about' => __('accounts.2000'), 'amount' => $dena[$supplier->id], 'url' => route('people.suppliers.show', $supplier),
+        ])->sort($this->largestFirst('amount'));
+        $ids = $this->expenses->unpaidIds();
+        $dues = $this->expenses->dues($ids);
+        $bills = Expense::query()->with(['category', 'staff'])->orderBy('date')->orderBy('id')->findMany($ids)->map(fn (Expense $expense): array => [
+            'name' => $expense->entryTitle(), 'about' => __('expenses.unpaid').', '.$expense->entryDetail(), 'amount' => $dues[$expense->id], 'url' => route('expenses.edit', $expense),
+        ]);
+
+        return $this->table(['name' => 'text', 'about' => 'text', 'amount' => 'money'], [...$suppliers, ...$bills], ['amount']);
+    }
+
+    private function cngStock(): ReportTable
+    {
+        $rows = CngUnit::query()->where('status', UnitStatus::InStock)->with(['brand', 'cngModel', 'color', 'purchase'])->orderBy('id')->get()->map(fn (CngUnit $unit): array => [
+            'name' => $unit->name(), 'chassis' => $unit->chassis_no, 'engine' => $unit->engine_no, 'bought_on' => $unit->purchase?->date->toDateString(), 'cost' => $unit->total_cost, 'url' => route('cng.stock.show', $unit),
+        ])->all();
+
+        return $this->table(['name' => 'text', 'chassis' => 'text', 'engine' => 'text', 'bought_on' => 'date', 'cost' => 'money'], $rows, ['cost']);
+    }
+
+    private function partsStock(): ReportTable
+    {
+        $rows = Part::query()->where(fn ($query) => $query->where('is_active', true)->orWhere('qty_on_hand', '>', 0))->with(['brand', 'unit'])->orderBy('name')->orderBy('id')->get()->map(fn (Part $part): array => [
+            'name' => $part->fullName(), 'low' => $part->is_active && $part->isLow() ? __('parts.low') : null, 'qty' => $part->qty_on_hand, 'unit' => $part->unit->name,
+            'average' => Quantity::isZero($part->qty_on_hand) ? null : Money::share($part->stock_value, '1', $part->qty_on_hand), 'value' => $part->stock_value, 'url' => route('parts.stock.show', $part),
+        ])->all();
+
+        return $this->table(['name' => 'text', 'low' => 'text', 'qty' => 'quantity', 'unit' => 'text', 'average' => 'money', 'value' => 'money'], $rows, ['value']);
+    }
+
+    private function expenses(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        return $this->table(['name' => 'text', 'cng' => 'money', 'parts' => 'money', 'common' => 'money', 'total' => 'money'], $this->reports->expensesByName($from, $to), ['cng', 'parts', 'common', 'total']);
+    }
+
+    private function cngProfit(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $contracts = Contract::query()->standing()->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->with(['customer', 'unit.brand', 'unit.cngModel', 'unit.color'])->orderByDesc('date')->orderByDesc('id')->get();
+        $profits = $this->reports->contractProfits($from, $to);
+        $rows = $contracts->map(fn (Contract $contract): array => [
+            'name' => $contract->unit->name(), 'contract' => $contract->contract_no, 'date' => $contract->date->toDateString(), 'chassis' => $contract->unit->chassis_no, 'customer' => $contract->customer->name,
+            ...$profits[$contract->id], 'url' => route('cng.contracts.show', $contract),
+        ])->all();
+        $amounts = ['sale', 'cost', 'interest', 'other', 'loss', 'profit'];
+
+        return $this->table(['name' => 'text', 'contract' => 'text', 'date' => 'date', 'chassis' => 'text', 'customer' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts, __('reports.cng_profit_hint'));
+    }
+
+    private function trialBalance(CarbonImmutable $day): ReportTable
+    {
+        $rows = $this->reports->accountBalances($day)->map(function (array $account): array {
+            $isDebit = Money::compare($account['balance'], '0') > 0;
+
+            return ['name' => $account['name'], 'code' => $account['code'], 'debit' => $isDebit ? $account['balance'] : null, 'credit' => $isDebit ? null : Money::negate($account['balance'])];
+        })->all();
+
+        return $this->table(['name' => 'text', 'code' => 'text', 'debit' => 'money', 'credit' => 'money'], $rows, ['debit', 'credit'], $this->upTo($day));
+    }
+
+    private function balanceSheet(CarbonImmutable $day): ReportTable
+    {
+        $accounts = $this->reports->accountBalances($day)->groupBy(fn (array $account): string => $account['type']->value);
+        $rows = [];
+
+        foreach (['assets' => AccountType::Asset, 'liabilities' => AccountType::Liability, 'owner_part' => AccountType::Equity] as $section => $type) {
+            foreach ($accounts->get($type->value, []) as $account) {
+                $rows[] = ['name' => $account['name'], 'section' => __("reports.{$section}"), 'amount' => $type->growsWithDebit() ? $account['balance'] : Money::negate($account['balance'])];
+            }
+        }
+
+        $profit = Money::negate(Money::sum($accounts->only([AccountType::Income->value, AccountType::Expense->value])->flatten(1)->pluck('balance')));
+        $rows[] = ['name' => __('reports.profit_so_far'), 'section' => __('reports.owner_part'), 'amount' => $profit];
+        $sum = fn (string $section): string => Money::format(Money::sum(collect($rows)->where('section', __("reports.{$section}"))->pluck('amount')));
+
+        return new ReportTable($this->columns(['name' => 'text', 'section' => 'text', 'amount' => 'money']), $rows,
+            hint: $this->upTo($day).' '.__('reports.sheet_sums', ['assets' => $sum('assets'), 'liabilities' => $sum('liabilities'), 'owner' => $sum('owner_part')]));
+    }
+
+    private function journal(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $lines = $this->reports->journal($from, $to);
+        $sums = (clone $lines)->toBase()->reorder()->select(DB::raw('coalesce(sum(debit), 0)::numeric(16, 2)::text as debit, coalesce(sum(credit), 0)::numeric(16, 2)::text as credit'))->first();
+        $show = fn (string $amount): ?string => Money::isZero($amount) ? null : $amount;
+
+        return new ReportTable(
+            $this->columns(['name' => 'text', 'date' => 'date', 'entry' => 'text', 'about' => 'text', 'debit' => 'money', 'credit' => 'money']), $lines, ['debit' => $sums->debit, 'credit' => $sums->credit],
+            fn (JournalLine $line): array => [
+                'name' => $line->account->label(), 'date' => $line->entry->date->toDateString(), 'entry' => (string) $line->journal_entry_id,
+                'about' => ($line->entry->reverses_id === null ? '' : __('reports.taken_back', ['entry' => $line->entry->reverses_id]).' ').$line->entry->source->entryTitle(),
+                'debit' => $show($line->debit), 'credit' => $show($line->credit),
+            ],
+        );
+    }
+
+    private function upTo(CarbonImmutable $day): string
+    {
+        return __('reports.up_to', ['date' => $day->format('d/m/Y')]);
+    }
+
+    /**
+     * @param  array<string, string>  $columns  types by key
+     * @param  list<array<string, ?string>>  $rows
+     * @param  list<string>  $summed  columns with a total
+     */
+    private function table(array $columns, array $rows, array $summed, ?string $hint = null): ReportTable
+    {
+        $totals = array_map(fn (string $column): string => Money::sum(array_filter(array_column($rows, $column))), array_combine($summed, $summed));
+
+        return new ReportTable($this->columns($columns), $rows, $totals, hint: $hint);
+    }
+
+    /**
+     * @param  array<string, string>  $types
+     * @return array<string, array{label: string, type: string}>
+     */
+    private function columns(array $types): array
+    {
+        return collect($types)->map(fn (string $type, string $key): array => ['label' => __("reports.column.{$key}"), 'type' => $type])->all();
+    }
+
+    private function largestFirst(string $column): \Closure
+    {
+        return fn (array $a, array $b): int => Money::compare($b[$column], $a[$column]) ?: strcmp($a['name'], $b['name']);
+    }
+}

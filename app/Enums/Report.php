@@ -1,0 +1,42 @@
+<?php
+
+namespace App\Enums;
+
+/**
+ * The reports of the owner, and the pages for an accountant. The value is the address of the page.
+ */
+enum Report: string
+{
+    case Profit = 'profit';
+    case Cash = 'cash';
+    case Baki = 'baki';
+    case Dena = 'dena';
+    case CngStock = 'cng-stock';
+    case PartsStock = 'parts-stock';
+    case Expenses = 'expenses';
+    case CngProfit = 'cng-profit';
+    case TrialBalance = 'trial-balance';
+    case BalanceSheet = 'balance-sheet';
+    case Journal = 'journal';
+
+    public function label(): string
+    {
+        return __('menu.'.str_replace('-', '_', 'reports_'.$this->value));
+    }
+
+    /**
+     * Baki, dena and stock are always as they are now.
+     */
+    public function isAboutNow(): bool
+    {
+        return in_array($this, [self::Baki, self::Dena, self::CngStock, self::PartsStock], true);
+    }
+
+    /**
+     * Counts everything up to the last day, not only what happened between the days.
+     */
+    public function isUpToLastDay(): bool
+    {
+        return in_array($this, [self::TrialBalance, self::BalanceSheet], true);
+    }
+}

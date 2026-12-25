@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\LogAction;
+use App\Enums\Report;
 use App\Models\ActivityLog;
 use App\Models\Contract;
 use App\Models\ContractAdjustment;
@@ -13,9 +14,12 @@ use App\Models\PartSale;
 use App\Services\ActivityLogger;
 use App\Services\ContractCalculator;
 use App\Services\PartSaleCalculator;
+use App\Services\ReportTables;
+use App\Support\Day;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection as SupportCollection;
 use Illuminate\View\View;
 
@@ -59,6 +63,18 @@ class PrintController extends Controller
         $this->logger->record(LogAction::Printed, $partReturn, 'log.document.printed', $partReturn->logSummary());
 
         return view('print.part-return', ['return' => $partReturn, 'correctedOn' => $this->correctedOn(collect([$partReturn]))]);
+    }
+
+    /**
+     * A report with every row, for the days in the address.
+     */
+    public function report(Report $report, Request $request, ReportTables $tables): View
+    {
+        $from = $report->isAboutNow() ? CarbonImmutable::today() : Day::parse((string) $request->string('from'));
+        $to = $report->isAboutNow() ? $from : Day::parse((string) $request->string('to'));
+        abort_if($from === null || $to === null || $from->greaterThan($to), 404);
+
+        return view('print.report', ['report' => $report, 'from' => $from, 'to' => $to, 'table' => $tables->make($report, $from, $to)]);
     }
 
     /**
