@@ -1,7 +1,7 @@
-{{-- Shows a whole transaction before it is saved. Pair with askToReview() of the App\Livewire\Concerns\ConfirmsActions trait. --}}
+{{-- Shows a whole transaction before it is saved. Pair with askToReview() of the App\Livewire\Concerns\ConfirmsActions trait. One that is already open came back with the Back button, after its answer, so it goes away. --}}
 @props(['review', 'token'])
 @if ($review)
-    <dialog wire:key="review-{{ $token }}" wire:ignore.self x-data x-init="$el.showModal()"
+    <dialog wire:key="review-{{ $token }}" wire:ignore.self x-data x-init="$el.open ? $el.remove() : $el.showModal()"
         x-on:cancel.prevent="$wire.cancelConfirmation()" aria-labelledby="review-title"
         class="m-auto max-h-[calc(100dvh-2rem)] w-[min(34rem,calc(100vw-2rem))] rounded-xl backdrop:bg-black/50">
         <div class="flex max-h-[calc(100dvh-2rem)] flex-col">

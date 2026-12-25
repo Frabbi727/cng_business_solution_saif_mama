@@ -1,7 +1,7 @@
-{{-- Pair with the App\Livewire\Concerns\ConfirmsActions trait. --}}
+{{-- Pair with the App\Livewire\Concerns\ConfirmsActions trait. One that is already open came back with the Back button, after its answer, so it goes away. --}}
 @props(['message', 'token'])
 @if ($message)
-    <dialog wire:key="confirm-{{ $token }}" wire:ignore.self x-data x-init="$el.showModal()"
+    <dialog wire:key="confirm-{{ $token }}" wire:ignore.self x-data x-init="$el.open ? $el.remove() : $el.showModal()"
         x-on:cancel.prevent="$wire.cancelConfirmation()" aria-labelledby="confirm-title" aria-describedby="confirm-message"
         class="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl p-6 backdrop:bg-black/50">
         <h2 id="confirm-title" class="text-lg font-semibold">{{ __('common.confirm_title') }}</h2>

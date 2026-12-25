@@ -201,7 +201,15 @@ class PartReplay
         $needsAverage = $document instanceof PartReturn || $document instanceof PartAdjustment;
 
         return ! ($needsAverage && Quantity::isZero($part->qty_on_hand))
-            && DB::query()->fromSub($this->movements($part), 'movements')->where('date', '>', $document->date->toDateString())->doesntExist();
+            && ! $this->hasEntriesAfter($part, $document->date);
+    }
+
+    /**
+     * Whether anything happened to the product on a later day, so its cost will be worked out again from this day.
+     */
+    public function hasEntriesAfter(Part $part, CarbonImmutable $day): bool
+    {
+        return DB::query()->fromSub($this->movements($part), 'movements')->where('date', '>', $day->toDateString())->exists();
     }
 
     /**

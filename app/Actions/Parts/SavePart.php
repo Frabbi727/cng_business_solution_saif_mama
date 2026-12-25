@@ -49,6 +49,18 @@ class SavePart
     }
 
     /**
+     * Change only the selling price. Earlier bills keep theirs.
+     *
+     * @param  string  $price  a checked amount
+     */
+    public function changePrice(int $partId, string $price): Part
+    {
+        Gate::authorize('owner');
+
+        return DB::transaction(fn (): Part => $this->store(Part::query()->lockForUpdate()->findOrFail($partId), ['sale_price' => $price]));
+    }
+
+    /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
      *

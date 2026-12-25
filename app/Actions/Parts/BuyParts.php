@@ -37,10 +37,11 @@ class BuyParts
         private LedgerService $ledger,
         private PartReplay $replay,
         private ActivityLogger $logger,
+        private SavePart $parts,
     ) {}
 
     /**
-     * @param  array<string, mixed>  $data  date, supplier_id, invoice_no, note, items, extra_cost, extra_lines, paid_now, paid_lines
+     * @param  array<string, mixed>  $data  date, supplier_id, invoice_no, note, items, extra_cost, extra_lines, paid_now, paid_lines, and sale_price to change the selling price of the one product bought
      *
      * @throws BelowZeroException
      * @throws RequestAlreadySavedException
@@ -57,6 +58,11 @@ class BuyParts
                 'created_by' => Auth::id(),
             ]);
             $this->posting->apply($clean['date'], $acceptBelowZero, fn () => $this->write($purchase, $clean));
+
+            if ($clean['sale_price'] !== null) {
+                $this->parts->changePrice($clean['items'][0]['part_id'], $clean['sale_price']);
+            }
+
             $this->logger->record(LogAction::Created, $purchase, 'log.document.created', $purchase->logSummary(), [], $purchase->logValues());
 
             return $purchase;
@@ -103,6 +109,18 @@ class BuyParts
         [$clean, $errors] = $this->readPurchase($data, $existing);
         [$clean['items'], $itemErrors] = $this->items($data['items'] ?? null, $existing);
         $errors += $itemErrors;
+
+        // Correcting a purchase never changes the selling price.
+        $typedPrice = $existing === null ? Typed::text($data['sale_price'] ?? null) : '';
+        $clean['sale_price'] = Money::parse($typedPrice);
+
+        if ($typedPrice !== '') {
+            $errors += array_filter(['sale_price' => match (true) {
+                $clean['sale_price'] === null => __('money.wrong_amount'),
+                count($clean['items']) > 1 => __('parts.one_product'),
+                default => null,
+            }]);
+        }
 
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);

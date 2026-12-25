@@ -220,6 +220,14 @@ function partRow(Part $part, string $qty, string $total): array
     return ['part_id' => (string) $part->id, 'qty' => $qty, 'total' => $total];
 }
 
+/** @return array{string, string} */
+function stockOf(Part $part): array
+{
+    $part->refresh();
+
+    return [$part->qty_on_hand, $part->stock_value];
+}
+
 /**
  * @param  list<array<string, mixed>>  $items
  * @param  array<string, mixed>  $data
