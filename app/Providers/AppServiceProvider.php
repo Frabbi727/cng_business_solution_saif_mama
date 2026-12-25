@@ -33,6 +33,7 @@ use App\Models\Staff;
 use App\Models\StaffAdvance;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Models\SupplierReturn;
 use App\Models\Unit;
 use App\Models\User;
 use App\Services\OperationRunner;
@@ -83,6 +84,7 @@ class AppServiceProvider extends ServiceProvider
             'contract_reschedule' => ContractReschedule::class,
             'contract_return' => ContractReturn::class,
             'supplier_payment' => SupplierPayment::class,
+            'supplier_return' => SupplierReturn::class,
             'cng_unit_cost' => CngUnitCost::class,
             'day_close' => DayClose::class,
             'money_account' => MoneyAccount::class,

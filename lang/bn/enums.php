@@ -81,6 +81,7 @@ return [
         'purchase' => 'কেনা',
         'cng_unit_cost' => 'সিএনজির খরচ',
         'supplier_payment' => 'সাপ্লায়ারের টাকা',
+        'supplier_return' => 'সাপ্লায়ারকে ফেরত',
         'contract' => 'চুক্তি',
         'cng_unit' => 'সিএনজি',
         'customer_payment' => 'কাস্টমারের টাকা',

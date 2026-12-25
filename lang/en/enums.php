@@ -81,6 +81,7 @@ return [
         'purchase' => 'Purchase',
         'cng_unit_cost' => 'CNG cost',
         'supplier_payment' => 'Supplier payment',
+        'supplier_return' => 'Return to supplier',
         'contract' => 'Contract',
         'cng_unit' => 'CNG',
         'customer_payment' => 'Customer payment',

@@ -10,6 +10,7 @@ use App\Models\PartReturn;
 use App\Models\PartReturnItem;
 use App\Models\PartSaleItem;
 use App\Models\PurchaseItem;
+use App\Models\SupplierReturnItem;
 use App\Support\Money;
 use App\Support\Quantity;
 use Carbon\CarbonImmutable;
@@ -101,6 +102,10 @@ class PartReplay
             } elseif ($event instanceof PartReturnItem) {
                 $worked = $document->part_sale_id === null ? ['cost' => $average($event->qty), 'discount' => '0.00'] : $this->returned($part, $event, $document);
                 [$qtyChange, $valueChange] = $event->back_to_stock ? [$event->qty, $worked['cost']] : ['0.000', '0.00'];
+            } elseif ($event instanceof SupplierReturnItem) {
+                $this->refuseShort($part, $event->qty, $qty, $document);
+                $cost = self::cost($event->qty, $qty, $value);
+                [$qtyChange, $valueChange, $worked] = [bcsub('0', $event->qty, 3), Money::negate($cost), ['cost' => $cost]];
             } else {
                 $qtyChange = $event->reason === PartAdjustmentReason::Count ? bcsub($event->counted_qty, $qty, 3) : $event->qty_change;
                 $taken = bcsub('0', $qtyChange, 3);
@@ -202,7 +207,7 @@ class PartReplay
     /**
      * What happened to a product, in order.
      *
-     * @return Generator<int, PurchaseItem|PartSaleItem|PartReturnItem|PartAdjustment>
+     * @return Generator<int, PurchaseItem|PartSaleItem|PartReturnItem|SupplierReturnItem|PartAdjustment>
      */
     private function events(Part $part, (Model&Document)|null $only): Generator
     {
@@ -215,6 +220,7 @@ class PartReplay
                 'purchase' => PurchaseItem::query()->with('purchase'),
                 'part_sale' => PartSaleItem::query()->with('sale'),
                 'part_return' => PartReturnItem::query()->with('return'),
+                'supplier_return' => SupplierReturnItem::query()->with('return'),
                 'part_adjustment' => PartAdjustment::query(),
             })->findMany($rows->pluck('id'))->keyBy('id'));
 
@@ -236,6 +242,7 @@ class PartReplay
         return $of('purchase', 'purchases', 'purchase_items', 'purchase_id', 'qty', 'line_total + extra_share')
             ->unionAll($of('part_sale', 'part_sales', 'part_sale_items', 'part_sale_id', '-qty', '-cost_total'))
             ->unionAll($of('part_return', 'part_returns', 'part_return_items', 'part_return_id', 'case when back_to_stock then qty else 0 end', 'case when back_to_stock then cost else 0 end'))
+            ->unionAll($of('supplier_return', 'supplier_returns', 'supplier_return_items', 'supplier_return_id', '-qty', '-cost'))
             ->unionAll(DB::table('part_adjustments')->where('part_id', $part->id)->whereNull('cancelled_at')
                 ->selectRaw("'part_adjustment' as document, id, id as document_id, date, sequence, qty_change as qty, value_change as value"));
     }

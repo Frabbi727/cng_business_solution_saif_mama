@@ -26,6 +26,7 @@ return [
     'parts_sell' => 'মবিল বিক্রি',
     'parts_sales' => 'মবিলের বিল',
     'parts_returns' => 'মবিল ফেরত',
+    'parts_supplier_returns' => 'সাপ্লায়ারকে ফেরত',
     'parts_count' => 'গণনা বা নষ্ট',
     'parts_buy' => 'মবিল কিনুন',
     'parts_stock' => 'মবিল স্টক',

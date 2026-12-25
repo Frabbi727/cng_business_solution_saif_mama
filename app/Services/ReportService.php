@@ -29,6 +29,7 @@ use App\Models\Staff;
 use App\Models\StaffAdvance;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Models\SupplierReturn;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -261,6 +262,7 @@ class ReportService
             Purchase::class => ['supplier'],
             CngUnitCost::class => ['unit'],
             SupplierPayment::class => ['supplier'],
+            SupplierReturn::class => ['supplier'],
             Contract::class => ['customer', 'unit'],
             PartSale::class => ['customer'],
             CustomerPayment::class => ['contract.customer', 'partSale.customer'],

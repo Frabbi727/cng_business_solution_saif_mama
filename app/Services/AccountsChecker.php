@@ -239,7 +239,7 @@ class AccountsChecker
             ->map(fn (string $columns, string $table): string => "(select string_agg(concat_ws('/', id, {$columns}), ',' order by id) from {$table} where contract_id = contracts.id and cancelled_at is null)");
         $kisti = "(select string_agg(concat_ws('/', number, due_date, amount), ',' order by number) from contract_installments where contract_id = contracts.id)";
 
-        $partRows = collect(['part_sale_items' => 'cost_total', 'part_return_items' => 'cost, discount', 'part_adjustments' => 'qty_change, value_change'])
+        $partRows = collect(['part_sale_items' => 'cost_total', 'part_return_items' => 'cost, discount', 'supplier_return_items' => 'cost', 'part_adjustments' => 'qty_change, value_change'])
             ->map(fn (string $columns, string $table): string => "(select string_agg(concat_ws('/', id, {$columns}), ',' order by id) from {$table} where part_id = parts.id)");
         $products = DB::table('parts')->selectRaw("id, concat_ws('|', qty_on_hand, stock_value, {$partRows->join(', ')}) as value")->pluck('value', 'id');
 

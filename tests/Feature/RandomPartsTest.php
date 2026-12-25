@@ -6,13 +6,17 @@ use App\Actions\Parts\CorrectPartReturn;
 use App\Actions\Parts\CorrectPartSale;
 use App\Actions\Parts\CorrectPartSaleWaiver;
 use App\Actions\Parts\CorrectPartsPurchase;
+use App\Actions\Parts\CorrectSupplierReturn;
+use App\Actions\Parts\ReturnToSupplier;
 use App\Enums\AccountCode;
 use App\Models\Customer;
 use App\Models\MoneyAccount;
 use App\Models\Part;
+use App\Models\Supplier;
 use App\Models\User;
 use App\Services\AccountsChecker;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -24,7 +28,7 @@ use Illuminate\Validation\ValidationException;
 function plainPartsAccounts(array $events, int $parts): array
 {
     $share = fn (int $amount, int $part, int $whole): int => $whole === 0 ? 0 : intdiv(2 * $amount * $part + $whole, 2 * $whole);
-    $sum = ['cash' => 0, 'baki' => 0, 'sales' => 0, 'discount' => 0, 'cost' => 0, 'loss' => 0, 'forgiven' => 0];
+    $sum = ['cash' => 0, 'baki' => 0, 'sales' => 0, 'discount' => 0, 'cost' => 0, 'loss' => 0, 'forgiven' => 0, 'dena' => 0];
     $live = array_filter($events, fn (array $event): bool => ! $event['deleted']);
 
     foreach ($live as $event) {
@@ -34,6 +38,7 @@ function plainPartsAccounts(array $events, int $parts): array
             'buy' => -$event['total'],
             'sale', 'payment' => $event['paid'],
             'return' => -$event['refund'],
+            'to supplier' => $event['refund'],
             default => 0,
         };
         $sum['baki'] += match ($event['kind']) {
@@ -42,6 +47,7 @@ function plainPartsAccounts(array $events, int $parts): array
             'return' => $event['refund'] - $event['value'],
             default => 0,
         };
+        $sum['dena'] += $event['kind'] === 'to supplier' ? $event['refund'] - $event['value'] : 0;
         $sum['sales'] += $gross;
         $sum['discount'] += $event['kind'] === 'sale' ? $of['discount'] : 0;
         $sum['forgiven'] += $event['kind'] === 'maf' ? $event['paid'] : 0;
@@ -72,6 +78,9 @@ function plainPartsAccounts(array $events, int $parts): array
                 $sum['sales'] -= $event['value'] + $portion($sale['discount']);
                 [$change, $worth] = $event['back'] ? [$event['qty'], $portion($costs[$event['sale']])] : [0, 0];
                 $sum['cost'] -= $worth;
+            } elseif ($event['kind'] === 'to supplier') {
+                [$change, $worth] = [-$event['qty'], -$take($event['qty'])];
+                $sum['loss'] -= $worth + $event['value'];
             } else {
                 $change = $event['kind'] === 'count' ? $event['qty'] - $qty : -$event['qty'];
                 $worth = $change < 0 ? -$take(-$change) : $share($knownValue, $change, $knownQty);
@@ -129,7 +138,13 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
     $returnForm = function (array $event) use (&$events, $parts, $taka): array {
         return partReturnForm($events[$event['sale']]['model'], [returnRow($parts[$event['part']], (string) $event['qty'], $taka($event['value']), $event['back'])], ['date' => $event['date']]);
     };
+    $supplier = Supplier::factory()->create();
+    $backForm = fn (array $event): array => [
+        'date' => $event['date'], 'supplier_id' => (string) $supplier->id, 'refund' => $taka($event['refund']), 'lines' => $line, 'note' => '',
+        'items' => [['part_id' => (string) $parts[$event['part']]->id, 'qty' => (string) $event['qty'], 'value' => $taka($event['value'])]],
+    ];
     $fixes = [
+        'to supplier' => CorrectSupplierReturn::class,
         'buy' => CorrectPartsPurchase::class, 'sale' => CorrectPartSale::class, 'payment' => CorrectCustomerPayment::class, 'maf' => CorrectPartSaleWaiver::class,
         'return' => CorrectPartReturn::class, 'count' => CorrectPartAdjustment::class, 'damage' => CorrectPartAdjustment::class,
     ];
@@ -159,7 +174,12 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
                 $kind = $between(0, 1) === 0 ? 'count' : 'damage';
                 $event = ['kind' => $kind, 'part' => $part, 'qty' => $between($kind === 'count' ? 0 : 1, $kind === 'count' ? 40 : 4), 'date' => $someDay, 'deleted' => false];
                 $events[] = [...$event, 'model' => adjustStock($parts[$part], $kind, (string) $event['qty'], ['date' => $someDay])];
-            } elseif ($chance <= 70 && $sales !== []) {
+            } elseif ($chance <= 56) {
+                $kind = 'to supplier';
+                $value = $between(100, 90000);
+                $event = ['kind' => $kind, 'part' => $part, 'qty' => $between(1, 8), 'value' => $value, 'refund' => $between(0, $value), 'date' => $someDay, 'deleted' => false];
+                $events[] = [...$event, 'model' => app(ReturnToSupplier::class)->handle((string) Str::uuid(), $backForm($event))];
+            } elseif ($chance <= 76 && $sales !== []) {
                 $sale = $sales[$between(0, count($sales) - 1)];
                 $kind = $events[$sale]['walkIn'] ? 'return' : ['payment', 'maf', 'return', 'return'][$between(0, 3)];
 
@@ -183,6 +203,7 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
                     'sale' => $terms($between(1, 12)),
                     'return' => ['qty' => $between(1, $events[$event['sale']]['qty']), 'value' => $value = $between(0, 50000), 'refund' => $refund($event['sale'], $value, $id)],
                     'count', 'damage' => ['qty' => $between(1, 15)],
+                    'to supplier' => ['qty' => $between(1, 8), 'value' => $value = $between(100, 90000), 'refund' => $between(0, $value)],
                     default => ['paid' => $between(100, 60000)],
                 }];
                 $kind = $event['kind'].($isDeleted ? ' deleted' : ' changed');
@@ -190,6 +211,7 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
                     'buy' => [...$purchase($new), 'supplier_id' => $event['model']->supplier_id],
                     'sale' => $saleForm($new),
                     'return' => $returnForm($new),
+                    'to supplier' => $backForm($new),
                     'count', 'damage' => ['date' => $event['date'], 'part_id' => (string) $parts[$event['part']]->id, 'kind' => $event['kind'], 'qty' => (string) $new['qty'], 'note' => ''],
                     default => $paymentForm($new),
                 });
@@ -214,7 +236,7 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
     $books = array_map($paisa, [
         'cash' => MoneyAccount::sole()->balance(), 'baki' => balanceOf(AccountCode::CustomerBaki), 'sales' => balanceOf(AccountCode::PartsSales),
         'discount' => balanceOf(AccountCode::DiscountGiven), 'cost' => balanceOf(AccountCode::PartsCost), 'loss' => balanceOf(AccountCode::StockLoss),
-        'forgiven' => balanceOf(AccountCode::SettlementLoss), 'stock' => balanceOf(AccountCode::PartsStock),
+        'forgiven' => balanceOf(AccountCode::SettlementLoss), 'dena' => balanceOf(AccountCode::SupplierDena), 'stock' => balanceOf(AccountCode::PartsStock),
     ]);
     $signs = ['sales' => 1, 'discount' => $books['discount'] < 0 ? -1 : 1];
     expect(array_map(fn (int $amount, string $key): int => $amount * ($signs[$key] ?? 1), $books, array_keys($books)))->toBe(array_values($plain['sums']))
@@ -223,7 +245,7 @@ it('matches a plain calculation through 150 mixed steps', function (int $seed) {
         ->and(app(AccountsChecker::class)->run())->toBe([])
         ->and($done['refused'] ?? 0)->toBeLessThan(90);
 
-    foreach (['buy', 'sale', 'return', 'sale changed', 'buy changed'] as $kind) {
+    foreach (['buy', 'sale', 'return', 'to supplier', 'sale changed', 'buy changed'] as $kind) {
         expect($done[$kind] ?? 0)->toBeGreaterThan(1);
     }
-})->with([1, 2, 3]);
+})->with([1, 3, 4]);

@@ -31,7 +31,7 @@ return [
     'pay' => 'Pay',
     'history' => 'Purchases and payments',
     'dena_added' => 'Added',
-    'dena_paid' => 'Paid',
+    'dena_paid' => 'Reduced',
     'confirm_pay' => 'Pay :amount to :name?',
     'confirm_refund' => 'Take back :amount of the advance from :name?',
     'stays_as_advance' => ':amount will stay as an advance.',

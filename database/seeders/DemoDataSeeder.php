@@ -23,6 +23,7 @@ use App\Actions\Parts\AdjustStock;
 use App\Actions\Parts\BuyParts;
 use App\Actions\Parts\HoldCart;
 use App\Actions\Parts\ReturnParts;
+use App\Actions\Parts\ReturnToSupplier;
 use App\Actions\Parts\SavePart;
 use App\Actions\Parts\SellParts;
 use App\Actions\Parts\WaivePartSale;
@@ -262,6 +263,10 @@ class DemoDataSeeder extends Seeder
 
         $this->on(25, fn () => $this->buyParts('Dhaka Lubricants', ['D1001' => ['30', '15300'], 'D1021' => ['20', '11400']], '10000', 'bank', 'DL-1048'));
         $this->on(12, fn () => $this->paySupplier('Dhaka Lubricants', '40000', 'bank'));
+        $this->on(17, fn () => app(ReturnToSupplier::class)->handle($this->id(), [
+            'date' => $this->date(), 'supplier_id' => (string) $this->suppliers['Dhaka Lubricants']->id, 'refund' => '', 'lines' => $this->lines('cash'), 'note' => 'Old stock',
+            'items' => [['part_id' => (string) $this->parts['D2001']->id, 'qty' => '5', 'value' => '1750']],
+        ]));
         $this->on(18, fn () => $this->adjust('D3001', 'damage', '2', 'Leaking bottles'));
 
         // Everything sold, so the page shows a product that is out of stock and one that is low.

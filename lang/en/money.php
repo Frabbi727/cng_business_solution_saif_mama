@@ -115,7 +115,7 @@ return [
     'account_twice' => 'Choose each account only once.',
     'lines_differ' => 'The amounts must add up to :total.',
     'remove_account' => 'Remove this account',
-    'add_another_account' => 'Pay from one more account',
+    'add_another_account' => 'Add another account',
     'saved_before' => 'This was already saved by an earlier tap, before you changed it. Check the saved entry first.',
     'to_which_account' => 'Into which account',
     'deleted_together' => 'Deleting also deletes:',

@@ -8,7 +8,10 @@
             </div>
             <x-party-balance :balance="$balance" class="text-2xl" />
         </div>
-        <div><x-button :href="route('money.pay', ['supplier' => $supplier->id])">{{ __('people.pay') }}</x-button></div>
+        <div class="flex flex-wrap gap-3">
+            <x-button :href="route('money.pay', ['supplier' => $supplier->id])">{{ __('people.pay') }}</x-button>
+            <x-button variant="plain" :href="route('parts.supplier-returns.new', ['supplier' => $supplier->id])">{{ __('parts.new_supplier_return') }}</x-button>
+        </div>
         <x-person-buttons :person="$supplier" />
     </x-card>
     @if ($isEditing)

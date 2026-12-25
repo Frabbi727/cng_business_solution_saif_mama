@@ -31,7 +31,7 @@ return [
     'pay' => 'টাকা দিন',
     'history' => 'কেনা আর টাকা দেওয়া',
     'dena_added' => 'যোগ',
-    'dena_paid' => 'দিলাম',
+    'dena_paid' => 'কমল',
     'confirm_pay' => ':name-কে :amount দিচ্ছেন?',
     'confirm_refund' => ':name-এর কাছ থেকে অগ্রিমের :amount ফেরত নিচ্ছেন?',
     'stays_as_advance' => ':amount অগ্রিম হিসেবে থাকবে।',

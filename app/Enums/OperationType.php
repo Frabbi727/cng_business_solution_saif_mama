@@ -18,6 +18,7 @@ enum OperationType: string
     case PartSaleWaiver = 'part_sale_waiver';
     case PartReturn = 'part_return';
     case PartAdjustment = 'part_adjustment';
+    case SupplierReturn = 'supplier_return';
     case Expense = 'expense';
     case ExpensePayment = 'expense_payment';
     case StaffAdvance = 'staff_advance';

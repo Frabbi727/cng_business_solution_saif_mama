@@ -26,6 +26,7 @@ return [
     'parts_sell' => 'Sell Mobil',
     'parts_sales' => 'Mobil sales',
     'parts_returns' => 'Mobil return',
+    'parts_supplier_returns' => 'Return to supplier',
     'parts_count' => 'Count or damage',
     'parts_buy' => 'Buy Mobil',
     'parts_stock' => 'Mobil stock',
