@@ -221,4 +221,6 @@ return [
     'take_new_prices' => 'নতুন দাম নিন',
     'earlier_prices' => 'আগের বিক্রির দাম: :prices',
     'price_until' => ':amount (:date পর্যন্ত)',
+    'print_barcode' => 'বারকোড স্টিকার প্রিন্ট করুন',
+    'how_many_stickers' => 'কয়টা স্টিকার',
 ];

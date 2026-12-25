@@ -221,4 +221,6 @@ return [
     'take_new_prices' => 'Take the new prices',
     'earlier_prices' => 'Earlier selling prices: :prices',
     'price_until' => ':amount until :date',
+    'print_barcode' => 'Print barcode stickers',
+    'how_many_stickers' => 'How many stickers',
 ];
