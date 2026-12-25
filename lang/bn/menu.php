@@ -25,6 +25,8 @@ return [
     'parts' => 'মবিল ও পার্টস',
     'parts_sell' => 'পার্টস বিক্রি',
     'parts_sales' => 'পার্টসের বিল',
+    'parts_returns' => 'পার্টস ফেরত',
+    'parts_count' => 'গণনা বা নষ্ট',
     'parts_buy' => 'পার্টস কিনুন',
     'parts_stock' => 'পার্টস স্টক',
     'money_pay' => 'সাপ্লায়ারকে টাকা দিন',

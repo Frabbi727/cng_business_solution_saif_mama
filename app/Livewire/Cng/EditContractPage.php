@@ -10,7 +10,6 @@ use App\Livewire\Concerns\EditsDocument;
 use App\Livewire\Concerns\HasSaleForm;
 use App\Models\Contract;
 use App\Models\ContractEvent;
-use App\Support\Money;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Component;
@@ -65,9 +64,7 @@ class EditContractPage extends Component
             ...$this->saleOptions($contract),
             'contract' => $contract,
             'accounts' => $this->moneyAccounts($contract->paymentLines->pluck('money_account_id')),
-            'linked' => $contract->events()->reject(fn (ContractEvent $event): bool => $event->isCancelled())->map(fn (ContractEvent $event): string => implode(', ', array_filter([
-                $event->entryTitle(), $event->date->format('d/m/Y'), Money::isZero($event->shownAmount()) ? null : Money::format($event->shownAmount()),
-            ])))->all(),
+            'linked' => $contract->events()->reject(fn (ContractEvent $event): bool => $event->isCancelled())->map(fn (ContractEvent $event): string => $event->inWords())->all(),
         ])->title($contract->entryTitle());
     }
 }

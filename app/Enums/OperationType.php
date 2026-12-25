@@ -16,6 +16,8 @@ enum OperationType: string
     case ContractChange = 'contract_change';
     case PartSale = 'part_sale';
     case PartSaleWaiver = 'part_sale_waiver';
+    case PartReturn = 'part_return';
+    case PartAdjustment = 'part_adjustment';
     case Correction = 'correction';
     case Deletion = 'deletion';
     case DayClose = 'day_close';

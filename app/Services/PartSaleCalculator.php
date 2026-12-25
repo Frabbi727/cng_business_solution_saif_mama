@@ -19,33 +19,40 @@ class PartSaleCalculator
     }
 
     /**
-     * What is owed, received and forgiven, of many bills in one query. A deleted bill owes nothing.
+     * What is owed, received, forgiven, taken back and refunded, of many bills in one query. A deleted bill owes nothing.
      *
      * @param  list<int>|null  $ids  null for every bill
-     * @return array<int, array{due: string, paid: string, waived: string}> by sale id
+     * @return array<int, array{due: string, paid: string, waived: string, returned: string, refunded: string}> by sale id
      */
     public function sums(?array $ids): array
     {
-        $added = fn (string $table) => DB::table($table)->whereNull('cancelled_at')->whereNotNull('part_sale_id')
-            ->when($ids !== null, fn ($query) => $query->whereIn('part_sale_id', $ids))->groupBy('part_sale_id')->selectRaw('part_sale_id, sum(amount) as amount');
+        $added = fn (string $table, string $columns = 'sum(amount) as amount') => DB::table($table)->whereNull('cancelled_at')->whereNotNull('part_sale_id')
+            ->when($ids !== null, fn ($query) => $query->whereIn('part_sale_id', $ids))->groupBy('part_sale_id')->selectRaw('part_sale_id, '.$columns);
 
         return DB::table('part_sales')->when($ids !== null, fn ($query) => $query->whereIn('part_sales.id', $ids))
             ->leftJoinSub($added('customer_payments'), 'payments', 'payments.part_sale_id', '=', 'part_sales.id')
             ->leftJoinSub($added('part_sale_waivers'), 'waivers', 'waivers.part_sale_id', '=', 'part_sales.id')
-            ->selectRaw('part_sales.id, cancelled_at is null as counts, total, paid_now + coalesce(payments.amount, 0) as paid, coalesce(waivers.amount, 0) as waived')
+            ->leftJoinSub($added('part_returns', 'sum(value) as value, sum(refund) as refund'), 'returns', 'returns.part_sale_id', '=', 'part_sales.id')
+            ->selectRaw('part_sales.id, cancelled_at is null as counts, total, paid_now + coalesce(payments.amount, 0) as paid, coalesce(waivers.amount, 0) as waived, coalesce(returns.value, 0) as returned, coalesce(returns.refund, 0) as refunded')
             ->get()->mapWithKeys(fn (object $row): array => [$row->id => [
-                'due' => $row->counts ? Money::sub(Money::sub($row->total, $row->paid), $row->waived) : '0.00',
+                'due' => $row->counts ? Money::add(Money::sub($row->total, Money::sum([$row->paid, $row->waived, $row->returned])), $row->refunded) : '0.00',
                 'paid' => Money::add($row->paid, '0'),
                 'waived' => Money::add($row->waived, '0'),
+                'returned' => Money::add($row->returned, '0'),
+                'refunded' => Money::add($row->refunded, '0'),
             ]])->all();
     }
 
     /**
-     * @throws ValidationException when more was received and forgiven than the bill is
+     * @throws ValidationException when more was received, forgiven and taken back than the bill is, or more was refunded than received
      */
     public function refuseOverpaid(PartSale $sale): void
     {
-        $due = $this->due($sale);
+        ['due' => $due, 'paid' => $paid, 'refunded' => $refunded] = $this->sums([$sale->id])[$sale->id];
+
+        if (Money::compare($refunded, $paid) > 0) {
+            throw ValidationException::withMessages(['item' => __('parts.refunded_too_much', ['sale' => $sale->sale_no, 'paid' => Money::format($paid), 'refunded' => Money::format($refunded)])]);
+        }
 
         if (Money::compare($due, '0') < 0) {
             throw ValidationException::withMessages(['item' => __('parts.overpaid', ['sale' => $sale->sale_no, 'amount' => Money::format(Money::negate($due))])]);

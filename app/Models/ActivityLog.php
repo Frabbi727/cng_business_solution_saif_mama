@@ -25,7 +25,7 @@ class ActivityLog extends Model
 
     private const MONEY_FIELDS = ['amount', 'fee', 'goods_total', 'extra_cost', 'sale_price', 'down_payment', 'interest_total', 'received', 'agreed_value', 'refund', 'total', 'paid_now'];
 
-    private const QUANTITY_FIELDS = ['min_stock'];
+    private const QUANTITY_FIELDS = ['min_stock', 'counted_qty', 'qty_change'];
 
     protected $guarded = [];
 

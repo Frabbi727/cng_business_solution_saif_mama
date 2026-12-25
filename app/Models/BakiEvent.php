@@ -23,9 +23,9 @@ abstract class BakiEvent extends Model implements Document
     protected $guarded = ['id'];
 
     /**
-     * What it is about.
+     * What it is about. Null for parts that were sold before the app.
      */
-    abstract public function bill(): Contract|PartSale;
+    abstract public function bill(): Contract|PartSale|null;
 
     /**
      * The amount to show for this event in a list.
@@ -48,6 +48,14 @@ abstract class BakiEvent extends Model implements Document
         return false;
     }
 
+    /**
+     * One line for a list of what is deleted together, such as "Customer payment R-00001, 20/12/2026, ৳100".
+     */
+    public function inWords(): string
+    {
+        return implode(', ', array_filter([$this->entryTitle(), $this->date->format('d/m/Y'), Money::isZero($this->shownAmount()) ? null : Money::format($this->shownAmount())]));
+    }
+
     protected function division(): Division
     {
         return $this->bill() instanceof PartSale ? Division::Parts : Division::Cng;
@@ -55,7 +63,7 @@ abstract class BakiEvent extends Model implements Document
 
     public function entryDetail(): ?string
     {
-        return collect([$this->bill()->billNo(), $this->bill()->customer?->name, $this->note])->filter()->join(', ');
+        return collect([$this->bill()?->billNo(), $this->bill()?->customer?->name, $this->note])->filter()->join(', ');
     }
 
     public function correctionUrl(): string
@@ -65,7 +73,7 @@ abstract class BakiEvent extends Model implements Document
 
     public function logSummary(): array
     {
-        return ['type' => 'trans:enums.item_type.'.$this->getMorphClass(), 'name' => $this->bill()->billNo(), 'amount' => Money::format($this->shownAmount())];
+        return ['type' => 'trans:enums.item_type.'.$this->getMorphClass(), 'name' => $this->bill()?->billNo() ?? __('parts.sold_before_app'), 'amount' => Money::format($this->shownAmount())];
     }
 
     /**
@@ -75,7 +83,7 @@ abstract class BakiEvent extends Model implements Document
     protected function withoutEmpty(array $values): array
     {
         return array_filter([
-            $this->bill() instanceof PartSale ? 'sale_no' : 'contract_no' => $this->bill()->billNo(),
+            $this->bill() instanceof Contract ? 'contract_no' : 'sale_no' => $this->bill()?->billNo(),
             'date' => $this->date->toDateString(),
             ...$values,
             'note' => $this->note,

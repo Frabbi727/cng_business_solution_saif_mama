@@ -36,6 +36,8 @@
             <x-amount :label="__('parts.total')" :value="$sale->total" />
             <x-amount :label="__('parts.received')" :value="$sums['paid']" />
             @unless (App\Support\Money::isZero($sums['waived']))<x-amount :label="__('enums.adjustment_type.waiver')" :value="$sums['waived']" />@endunless
+            @unless (App\Support\Money::isZero($sums['returned']))<x-amount :label="__('parts.returned')" :value="$sums['returned']" />@endunless
+            @unless (App\Support\Money::isZero($sums['refunded']))<x-amount :label="__('parts.given_back')" :value="$sums['refunded']" />@endunless
         </dl>
         @if ($sale->note)<p class="break-words text-mute">{{ __('money.note') }}: {{ $sale->note }}</p>@endif
     </x-card>
@@ -47,12 +49,18 @@
             </dl>
         </x-card>
     @endif
-    @if (! App\Support\Money::isZero($sums['due']))
+    @unless ($sale->isCancelled())
         <div class="flex flex-wrap gap-3">
-            <x-button :href="route('money.receive', ['customer' => $sale->customer_id])">{{ __('menu.money_receive') }}</x-button>
-            @can('owner')<x-button variant="plain" wire:click="startMaf">{{ __('enums.adjustment_type.waiver') }}</x-button>@endcan
+            @unless (App\Support\Money::isZero($sums['due']))
+                <x-button :href="route('money.receive', ['customer' => $sale->customer_id])">{{ __('menu.money_receive') }}</x-button>
+                @can('owner')<x-button variant="plain" wire:click="startMaf">{{ __('enums.adjustment_type.waiver') }}</x-button>@endcan
+            @endunless
+            @can('owner')
+                <x-button variant="plain" :href="route('parts.returns', ['sale' => $sale->id])">{{ __('menu.parts_returns') }}</x-button>
+                <x-button variant="plain" :href="route('parts.sales.edit', $sale)">{{ __('cng.correct_sale') }}</x-button>
+            @endcan
         </div>
-    @endif
+    @endunless
     @can('owner')
         @if ($isForgiving)
             <x-card :title="__('enums.adjustment_type.waiver')">

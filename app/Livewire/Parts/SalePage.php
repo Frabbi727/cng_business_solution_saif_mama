@@ -5,6 +5,7 @@ namespace App\Livewire\Parts;
 use App\Actions\Parts\WaivePartSale;
 use App\Livewire\Concerns\SavesOnce;
 use App\Models\BakiEvent;
+use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleWaiver;
 use App\Services\DayCloseService;
@@ -77,14 +78,18 @@ class SalePage extends Component
     public function render(PartSaleCalculator $calculator): View
     {
         $sale = PartSale::query()->with(['customer', 'items.part.brand', 'items.part.unit', 'creator', 'canceller'])->findOrFail($this->saleId);
-        $cost = Gate::allows('owner') ? Money::sum($sale->items->pluck('cost_total')) : null;
+        $sums = $calculator->sums([$sale->id])[$sale->id];
+        $events = $sale->events();
+        // Goods that came back into stock did not cost anything in the end.
+        $costBack = Money::sum($events->whereInstanceOf(PartReturn::class)->reject(fn (PartReturn $return): bool => $return->isCancelled())->map(fn (PartReturn $return): string => $return->costBack()));
+        $cost = Gate::allows('owner') ? Money::sub(Money::sum($sale->items->pluck('cost_total')), $costBack) : null;
 
         return view('livewire.parts.sale-page', [
             'sale' => $sale,
-            'sums' => $calculator->sums([$sale->id])[$sale->id],
-            'events' => $sale->events()->when($cost === null, fn ($events) => $events->reject(fn (BakiEvent $event): bool => $event->isCancelled())),
+            'sums' => $sums,
+            'events' => $events->when($cost === null, fn ($events) => $events->reject(fn (BakiEvent $event): bool => $event->isCancelled())),
             'cost' => $cost,
-            'profit' => $cost === null ? null : Money::sub($sale->total, $cost),
+            'profit' => $cost === null ? null : Money::sub(Money::sub($sale->total, $sums['returned']), $cost),
         ])->title($sale->sale_no);
     }
 }

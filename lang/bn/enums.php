@@ -53,6 +53,8 @@ return [
         'part' => 'মাল',
         'part_sale' => 'পার্টসের বিল',
         'part_sale_waiver' => 'পার্টসের মাফ',
+        'part_return' => 'পার্টস ফেরত',
+        'part_adjustment' => 'স্টক গণনা বা নষ্ট',
         'part_category' => 'পার্টসের ক্যাটাগরি',
         'unit' => 'ইউনিট',
         'shop_setting' => 'সেটিংস',
@@ -113,5 +115,9 @@ return [
     'adjustment_type' => [
         'waiver' => 'মাফ',
         'charge' => 'লেট ফি',
+    ],
+    'part_adjustment_reason' => [
+        'count' => 'স্টক গণনা',
+        'damage' => 'নষ্ট মাল',
     ],
 ];

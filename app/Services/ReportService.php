@@ -15,6 +15,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
+use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleWaiver;
 use App\Models\Purchase;
@@ -121,6 +122,7 @@ class ReportService
             Contract::class => ['customer', 'unit'],
             PartSale::class => ['customer'],
             CustomerPayment::class => ['contract.customer', 'partSale.customer'],
+            PartReturn::class => ['partSale.customer'],
             PartSaleWaiver::class => ['partSale.customer'],
             ContractReturn::class => ['contract.customer'],
         ]);

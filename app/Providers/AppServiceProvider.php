@@ -18,7 +18,9 @@ use App\Models\ExpenseCategory;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
+use App\Models\PartAdjustment;
 use App\Models\PartCategory;
+use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleWaiver;
 use App\Models\Purchase;
@@ -80,6 +82,8 @@ class AppServiceProvider extends ServiceProvider
             'money_account' => MoneyAccount::class,
             'money_entry' => MoneyEntry::class,
             'part' => Part::class,
+            'part_return' => PartReturn::class,
+            'part_adjustment' => PartAdjustment::class,
             'part_sale' => PartSale::class,
             'part_sale_waiver' => PartSaleWaiver::class,
             'part_category' => PartCategory::class,

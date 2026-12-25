@@ -66,7 +66,7 @@ class PartSale extends Model implements Document
      */
     public function events(): Collection
     {
-        return collect([CustomerPayment::class, PartSaleWaiver::class])
+        return collect([CustomerPayment::class, PartSaleWaiver::class, PartReturn::class])
             ->flatMap(fn (string $model): EloquentCollection => $model::query()->with(['paymentLines', 'creator'])->where('part_sale_id', $this->id)->get()->each->setRelation('partSale', $this))
             ->sortBy('sequence')->values();
     }

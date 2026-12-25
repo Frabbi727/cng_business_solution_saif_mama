@@ -112,5 +112,8 @@ return [
         'items' => 'মাল',
         'total' => 'মোট',
         'paid_now' => 'এখন পেলাম',
+        'counted_qty' => 'গণনা',
+        'qty_change' => 'স্টকে বদল',
+        'part' => 'মাল',
     ],
 ];

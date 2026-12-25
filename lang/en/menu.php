@@ -25,6 +25,8 @@ return [
     'parts' => 'Mobil and parts',
     'parts_sell' => 'Sell parts',
     'parts_sales' => 'Parts sales',
+    'parts_returns' => 'Parts return',
+    'parts_count' => 'Count or damage',
     'parts_buy' => 'Buy parts',
     'parts_stock' => 'Parts stock',
     'money_pay' => 'Pay supplier',

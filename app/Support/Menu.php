@@ -9,7 +9,7 @@ use App\Models\User;
  */
 class Menu
 {
-    private const OWNER_PAGES = ['cng.buy', 'parts.buy', 'people.suppliers', 'money.pay', 'money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts'];
+    private const OWNER_PAGES = ['cng.buy', 'parts.buy', 'parts.returns', 'parts.count', 'people.suppliers', 'money.pay', 'money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts'];
 
     /**
      * The menu this user may open.
@@ -49,7 +49,7 @@ class Menu
         return [
             ['key' => 'home', 'owner' => false, 'route' => 'home'],
             ['key' => 'cng', 'owner' => false, 'children' => ['cng.sell', 'cng.buy', 'cng.stock', 'cng.contracts']],
-            ['key' => 'parts', 'owner' => false, 'children' => ['parts.sell', 'parts.buy', 'parts.stock', 'parts.sales']],
+            ['key' => 'parts', 'owner' => false, 'children' => ['parts.sell', 'parts.buy', 'parts.stock', 'parts.sales', 'parts.returns', 'parts.count']],
             ['key' => 'people', 'owner' => false, 'children' => ['people.customers', 'people.suppliers']],
             ['key' => 'money', 'owner' => false, 'children' => ['money.receive', 'money.pay', 'money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts']],
             ['key' => 'activity', 'owner' => true, 'route' => 'activity'],

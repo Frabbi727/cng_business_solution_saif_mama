@@ -53,6 +53,8 @@ return [
         'part' => 'Product',
         'part_sale' => 'Parts bill',
         'part_sale_waiver' => 'Maf on parts',
+        'part_return' => 'Parts return',
+        'part_adjustment' => 'Stock count or damage',
         'part_category' => 'Parts category',
         'unit' => 'Unit',
         'shop_setting' => 'Settings',
@@ -113,5 +115,9 @@ return [
     'adjustment_type' => [
         'waiver' => 'Maf',
         'charge' => 'Late fee',
+    ],
+    'part_adjustment_reason' => [
+        'count' => 'Stock count',
+        'damage' => 'Damaged stock',
     ],
 ];

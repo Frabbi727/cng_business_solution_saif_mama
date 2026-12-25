@@ -7,7 +7,9 @@ use App\Actions\Customers\ReceivePayment;
 use App\Actions\DocumentCorrection;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
+use App\Actions\Parts\AdjustStock;
 use App\Actions\Parts\BuyParts;
+use App\Actions\Parts\ReturnParts;
 use App\Actions\Parts\SellParts;
 use App\Actions\Parts\WaivePartSale;
 use App\Enums\AccountCode;
@@ -22,6 +24,8 @@ use App\Models\CustomerPayment;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
+use App\Models\PartAdjustment;
+use App\Models\PartReturn;
 use App\Models\PartSale;
 use App\Models\PartSaleWaiver;
 use App\Models\Purchase;
@@ -218,6 +222,41 @@ function receivePartsBaki(PartSale $sale, string $amount, ?string $date = null):
 function waiveParts(PartSale $sale, string $amount, string $reason = 'মাফ'): PartSaleWaiver
 {
     return app(WaivePartSale::class)->handle((string) Str::uuid(), $sale->id, ['date' => today()->toDateString(), 'amount' => $amount, 'reason' => $reason]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function returnRow(Part $part, string $qty, string $value, bool $backToStock = true): array
+{
+    return ['part_id' => (string) $part->id, 'qty' => $qty, 'value' => $value, 'back_to_stock' => $backToStock ? '1' : '0'];
+}
+
+/**
+ * @param  list<array<string, mixed>>  $items
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function partReturnForm(?PartSale $sale, array $items, array $data = []): array
+{
+    return [...['date' => today()->toDateString(), 'part_sale_id' => (string) $sale?->id, 'items' => $items, 'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']], 'note' => ''], ...$data];
+}
+
+/**
+ * @param  list<array<string, mixed>>  $items
+ * @param  array<string, mixed>  $data
+ */
+function returnParts(?PartSale $sale, array $items, array $data = [], bool $acceptBelowZero = true): PartReturn
+{
+    return app(ReturnParts::class)->handle((string) Str::uuid(), partReturnForm($sale, $items, $data), $acceptBelowZero);
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ */
+function adjustStock(Part $part, string $reason, string $qty, array $data = []): PartAdjustment
+{
+    return app(AdjustStock::class)->handle((string) Str::uuid(), [...['date' => today()->toDateString(), 'part_id' => (string) $part->id, 'kind' => $reason, 'qty' => $qty, 'note' => ''], ...$data]);
 }
 
 /**

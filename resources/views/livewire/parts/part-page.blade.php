@@ -19,6 +19,7 @@
                 @endif
             @endcan
         </dl>
+        @can('owner')<div><x-button variant="plain" :href="route('parts.count', ['part' => $part->id])">{{ __('menu.parts_count') }}</x-button></div>@endcan
         <x-person-buttons :person="$part" />
     </x-card>
     @if ($isEditing)

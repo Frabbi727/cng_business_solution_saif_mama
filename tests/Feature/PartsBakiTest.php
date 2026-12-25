@@ -52,7 +52,7 @@ it('receives a kisti and parts baki in one tap, on one printed receipt', functio
 
     expect([$kisti->receipt_no, $parts->receipt_no])->toBe(['R-00001', 'R-00002'])->and([$kisti->operation_id, $parts->operation_id])->toBe([$operation->id, $operation->id])
         ->and($parts)->contract_id->toBeNull()->part_sale_id->toBe($this->sale->id)->interest_part->toBe('0.00')
-        ->and($this->calculator->sums([$this->sale->id])[$this->sale->id])->toBe(['due' => '2000.00', 'paid' => '24000.00', 'waived' => '0.00'])
+        ->and($this->calculator->sums([$this->sale->id])[$this->sale->id])->toMatchArray(['due' => '2000.00', 'paid' => '24000.00', 'waived' => '0.00'])
         ->and(app(ContractCalculator::class)->due($this->contract))->toBe('302500.00')
         ->and(Money::sub($this->cash->balance(), $before))->toBe('31500.00')
         ->and(app(LedgerService::class)->customerBalance($this->customer))->toBe('304500.00');
@@ -104,7 +104,7 @@ it('forgives parts baki as a parts loss', function () {
 
     $line = JournalLine::query()->whereHas('entry', fn ($entry) => $entry->where('source_type', 'part_sale_waiver'))->where('debit', '>', 0)->sole();
     expect($line)->division->toBe(Division::Parts)->account_id->toBe(Account::fixed(AccountCode::SettlementLoss)->id)
-        ->and($this->calculator->sums([$this->sale->id])[$this->sale->id])->toBe(['due' => '4500.00', 'paid' => '20000.00', 'waived' => '1500.00'])
+        ->and($this->calculator->sums([$this->sale->id])[$this->sale->id])->toMatchArray(['due' => '4500.00', 'paid' => '20000.00', 'waived' => '1500.00'])
         ->and(CustomerPayment::count())->toBe(0);
 });
 

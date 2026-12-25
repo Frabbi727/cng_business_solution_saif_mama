@@ -112,5 +112,8 @@ return [
         'items' => 'products',
         'total' => 'total',
         'paid_now' => 'received now',
+        'counted_qty' => 'counted',
+        'qty_change' => 'change in stock',
+        'part' => 'product',
     ],
 ];
