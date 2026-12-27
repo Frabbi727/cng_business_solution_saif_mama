@@ -8,7 +8,7 @@
             <div class="min-w-0 flex-1"><x-field :name="'form.'.$field.'.'.$index.'.money_account_id'" :label="$label" :options="$accounts" /></div>
             @if (count($rows) > 1)
                 <div class="min-w-0 flex-1"><x-field :name="'form.'.$field.'.'.$index.'.amount'" :label="__('money.amount')" inputmode="decimal" autocomplete="off" placeholder="৳" class="tabular-nums" /></div>
-                <button type="button" wire:click="removeLine('{{ $field }}', {{ $index }})" class="min-h-control min-w-11 rounded-lg border border-line px-3 text-act-pay" aria-label="{{ __('money.remove_account') }}">×</button>
+                <button type="button" wire:click="removeLine('{{ $field }}', {{ $index }})" class="min-h-control min-w-11 rounded-md border border-line px-3 text-act-pay hover:border-act-pay" aria-label="{{ __('money.remove_account') }}">×</button>
             @endif
         </div>
         @if ($notes)<x-field :name="'form.'.$field.'.'.$index.'.note'" :label="__('parts.payment_note')" maxlength="100" autocomplete="off" />@endif

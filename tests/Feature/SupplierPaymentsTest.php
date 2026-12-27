@@ -49,7 +49,7 @@ it('uses an advance for the next purchase without another entry', function () {
 it('asks before more is paid than owed', function () {
     buyCng([cngRow()], ['supplier_id' => $this->supplier->id]);
     $page = Livewire::test(PayPage::class)->set('form.supplier_id', (string) $this->supplier->id)->set('form.amount', '1200')->call('save');
-    expect($page->get('confirmMessage'))->toContain(__('people.stays_as_advance', ['amount' => '৳200']));
+    expect($page->get('confirmReview')['warnings'])->toContain(__('people.stays_as_advance', ['amount' => '৳200']));
     $page->confirmNow()->assertHasNoErrors();
     expect(($this->dena)())->toBe('-200.00');
 });
@@ -98,7 +98,7 @@ it('lets the owner pay a switched-off supplier who is still owed money', functio
     $this->supplier->update(['is_active' => false]);
     Livewire::test(PayPage::class)->assertSee('Bajaj House');
     ($this->pay)('1000');
-    Livewire::test(PayPage::class)->assertDontSee('Bajaj House');
+    expect(Livewire::test(PayPage::class)->viewData('suppliers'))->not->toHaveKey($this->supplier->id);
 });
 
 it('refuses wrong payments', function (array $data, string $field) {

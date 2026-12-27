@@ -125,7 +125,7 @@ it('does not warn when money comes in, or when an account just reaches zero', fu
 
 it('asks once, asks again below zero, then saves', function () {
     $page = Livewire::test(OwnerMoneyPage::class)->set('form.amount', '1,500')->set('form.note', 'বাজার')->call('save')->assertHasNoErrors();
-    expect($page->get('confirmMessage'))->toContain('৳1,500')->and(MoneyEntry::count())->toBe(0);
+    expect($page->get('confirmReview')['route'])->toBe(['from' => $this->cash->name, 'to' => __('money.the_owner'), 'amount' => '৳1,500'])->and(MoneyEntry::count())->toBe(0);
 
     $page->confirmNow();
     expect($page->get('confirmMessage'))->toContain($this->cash->name)->and(MoneyEntry::count())->toBe(0);

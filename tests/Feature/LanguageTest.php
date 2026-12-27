@@ -64,8 +64,8 @@ it('refuses a language the app does not have', function () {
     expect($user->fresh()->locale)->toBe('bn');
 });
 
-it('has a name and a question for every kind of money entry', function (string $locale) {
-    $keys = collect(MoneyEntryType::cases())->flatMap(fn ($type) => [$type->labelKey(), $type->confirmKey()]);
+it('has a name for every kind of money entry', function (string $locale) {
+    $keys = collect(MoneyEntryType::cases())->map(fn ($type) => $type->labelKey());
 
     expect($keys->diff(translationKeys($locale))->values()->all())->toBe([]);
 })->with(['bn', 'en']);

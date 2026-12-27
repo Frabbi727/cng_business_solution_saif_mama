@@ -2,7 +2,6 @@
 
 namespace App\Livewire\Concerns;
 
-use App\Enums\SupplierPaymentType;
 use App\Models\Supplier;
 use App\Services\LedgerService;
 use App\Support\Money;
@@ -32,11 +31,20 @@ trait HasSupplierPaymentForm
         $balances = app(LedgerService::class)->supplierBalances($suppliers->modelKeys());
 
         return [
-            'types' => collect(SupplierPaymentType::cases())->mapWithKeys(fn (SupplierPaymentType $type): array => [$type->value => $type->label()])->all(),
             'suppliers' => ['' => __('common.choose')] + $suppliers
                 ->filter(fn (Supplier $supplier): bool => $supplier->is_active || ! Money::isZero($balances[$supplier->id]) || (string) $supplier->id === $chosen)
-                ->pluck('name', 'id')->all(),
+                ->mapWithKeys(fn (Supplier $supplier): array => [$supplier->id => $this->nameWithBalance($supplier, $balances[$supplier->id])])->all(),
+            'supplier' => $suppliers->first(fn (Supplier $supplier): bool => (string) $supplier->id === $chosen),
             'balance' => ctype_digit($chosen) ? $balances[(int) $chosen] ?? null : null,
         ];
+    }
+
+    private function nameWithBalance(Supplier $supplier, string $balance): string
+    {
+        return match (Money::compare($balance, '0')) {
+            1 => "{$supplier->name} (".__('people.dena').' '.Money::format($balance).')',
+            -1 => "{$supplier->name} (".__('people.advance').' '.Money::format(Money::negate($balance)).')',
+            default => $supplier->name,
+        };
     }
 }

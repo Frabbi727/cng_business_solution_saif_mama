@@ -10,12 +10,13 @@
                 @foreach ($review['warnings'] as $warning)
                     <p class="rounded-md bg-sun px-3 py-2 text-sm font-medium text-sun-ink">{{ $warning }}</p>
                 @endforeach
+                @if ($review['route'] ?? null)<x-money-route :from="$review['route']['from']" :to="$review['route']['to']" :amount="$review['route']['amount']" />@endif
                 <dl class="flex flex-wrap gap-x-8 gap-y-2">
                     @foreach ($review['facts'] as $fact)
                         <div class="min-w-0"><dt class="text-sm text-mute">{{ $fact['label'] }}</dt><dd class="font-semibold break-words">{{ $fact['value'] }}</dd></div>
                     @endforeach
                 </dl>
-                <ul class="divide-y divide-line border-y border-line">
+                @if ($review['items'])<ul class="divide-y divide-line border-y border-line">
                     @foreach ($review['items'] as $item)
                         <li class="flex items-start justify-between gap-4 py-2">
                             <div class="min-w-0">
@@ -23,11 +24,12 @@
                                 <p class="text-sm text-mute tabular-nums">{{ $item['detail'] }}</p>
                                 @if ($item['discount'])<p class="text-sm font-medium text-brand-dark tabular-nums">{{ __('cng.discount') }}: {{ $item['discount'] }}</p>@endif
                             </div>
-                            <p class="font-semibold whitespace-nowrap tabular-nums">{{ $item['total'] }}</p>
+                            @if ($item['tone'] ?? null)<x-badge :tone="$item['tone']" class="tabular-nums">{{ $item['total'] }}</x-badge>@else<p class="font-semibold whitespace-nowrap tabular-nums">{{ $item['total'] }}</p>@endif
                         </li>
                     @endforeach
-                </ul>
+                </ul>@endif
                 @if ($review['bar'] ?? [])<x-money-bar :parts="$review['bar']" />@endif
+                @if ($review['footnote'] ?? null)<p class="text-sm text-mute">{{ $review['footnote'] }}</p>@endif
                 <dl class="flex flex-col gap-1">
                     @foreach ($review['sums'] as $sum)
                         <div @class([

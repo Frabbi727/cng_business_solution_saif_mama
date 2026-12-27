@@ -10,6 +10,8 @@ use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Services\DayCloseService;
 use App\Support\Money;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 
@@ -18,7 +20,7 @@ use Livewire\Attributes\Locked;
  */
 trait RecordsMoneyEntry
 {
-    use ConfirmsActions, MapsFormErrors, OwnerOnly;
+    use ConfirmsActions, MapsFormErrors, OwnerOnly, ReviewsMoney, ShowsMoneyHistory;
 
     /** One id per entry, so a repeated tap cannot save it twice. */
     #[Locked]
@@ -49,17 +51,29 @@ trait RecordsMoneyEntry
     {
         $data = $this->withFormErrors(fn (): array => app(RecordMoneyEntry::class)->validate($this->form));
         $names = MoneyAccount::query()->pluck('name', 'id');
-
-        $missed = app(DayCloseService::class)->isClosed($data['date']) ? __('money.missed_before_count').' ' : '';
+        $type = $data['type'];
+        $account = $names[$data['money_account_id']];
+        $isTransfer = $type === MoneyEntryType::Transfer;
+        $hasFee = ! Money::isZero($data['fee']);
 
         $this->savedEarlierId = null;
-        $this->askToConfirm($missed.__($data['type']->confirmKey(), [
-            'amount' => Money::format($data['amount']),
-            'fee' => Money::format($data['fee']),
-            'account' => $names[$data['money_account_id']],
-            'to' => $names[$data['to_money_account_id']] ?? '',
-            'date' => $data['date']->format('d/m/Y'),
-        ]), 'store', [$this->requestId, $this->form, false]);
+        $this->askToReview($this->moneyInRows(
+            $type->label(),
+            [
+                'from' => $type->comesIn() ? $type->otherSide() : $account,
+                'to' => $isTransfer ? $names[$data['to_money_account_id']] : ($type->comesIn() ? $account : $type->otherSide()),
+                'amount' => $data['amount'],
+            ],
+            $data['date'],
+            $data['note'],
+            [
+                ...($hasFee ? [['label' => __('money.charge_from', ['name' => $account]), 'value' => Money::format($data['fee']), 'tone' => '']] : []),
+                ...$this->accountSums($isTransfer
+                    ? [$data['money_account_id'] => Money::negate(Money::add($data['amount'], $data['fee'])), $data['to_money_account_id'] => $data['amount']]
+                    : [$data['money_account_id'] => $type->comesIn() ? $data['amount'] : Money::negate($data['amount'])]),
+            ],
+            app(DayCloseService::class)->isClosed($data['date']) ? [__('money.missed_before_count')] : [],
+        ), 'store', [$this->requestId, $this->form, false]);
     }
 
     /**
@@ -82,6 +96,34 @@ trait RecordsMoneyEntry
 
         $this->startEntry(MoneyEntryType::from($form['type']));
         $this->notify(__('settings.saved'));
+    }
+
+    /**
+     * Earlier entries of these kinds, found by kind, account, note or amount.
+     *
+     * @param  list<MoneyEntryType>  $types
+     */
+    private function entryHistory(array $types): LengthAwarePaginator
+    {
+        return $this->historyRows(
+            MoneyEntry::query()->with(['moneyAccount', 'toMoneyAccount'])->whereIn('type', $types),
+            fn (Builder $query, string $words, string $like) => $query
+                ->orWhereLike('note', $like)
+                ->orWhereIn('type', array_filter($types, fn (MoneyEntryType $type): bool => mb_stripos($type->label(), $words) !== false))
+                ->orWhereHas('moneyAccount', fn (Builder $account) => $account->whereLike('name', $like))
+                ->orWhereHas('toMoneyAccount', fn (Builder $account) => $account->whereLike('name', $like)),
+            fn (MoneyEntry $entry): array => [
+                'way' => $entry->type === MoneyEntryType::Transfer ? 'moved' : ($entry->type->comesIn() ? 'in' : 'out'),
+                'title' => $entry->toMoneyAccount === null ? $entry->entryTitle() : $entry->moneyAccount->name.' → '.$entry->toMoneyAccount->name,
+                'detail' => match (true) {
+                    $entry->toMoneyAccount === null => $entry->moneyAccount->name,
+                    Money::isZero($entry->fee) => '',
+                    default => __('money.fee_of', ['fee' => Money::format($entry->fee)]),
+                },
+                'note' => $entry->note,
+                'url' => route('money.entries.edit', $entry),
+            ],
+        );
     }
 
     /**
