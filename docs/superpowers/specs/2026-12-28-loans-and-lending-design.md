@@ -74,6 +74,7 @@ Lending interest is not account 4100, which is CNG kisti interest and belongs to
 - "Already running" moves no cash and makes no profit or loss. The other side is owner capital, as `documents/04-accounting.md` says for opening balances.
 - `journal_lines` gets `loan_id` and `borrower_id`. A line on 2300 must name its loan and a line on 1400 its borrower, as customer dues must name the customer.
 - 6930 is a fixed account, not an expense name the owner can pick, so nobody can post to it by hand. Expense totals on Home, the daily cost and the Expenses report must include it. **[Call]**
+- When the lender pays a supplier directly, enter the loan into a money account and then pay the supplier from it on the same day. **[Call]**
 - A processing fee the bank keeps is entered as a normal expense under Bank charge. The loan is still the full amount owed. **[Call]**
 
 **Refused**
@@ -91,7 +92,8 @@ Lending interest is not account 4100, which is CNG kisti interest and belongs to
 1. Term loan 10,00,000 into the bank. Repay 47,000, of which 9,000 is interest. Owed 9,62,000. Bank +9,53,000. Profit −9,000.
 2. CC: take 5,00,000, pay back 2,00,000, bank adds 12,400. Owed 3,12,400. Profit −12,400.
 3. Lend 50,000 from cash with 5,000 interest agreed. 22,000 comes back: 20,000 principal, 2,000 interest. Still out 30,000. Profit +2,000.
-4. Delete the repayment of 1: owed 10,00,000 and profit as if it never happened.
+4. Pay the CC of 2 off in full with 3,12,400 and 0 interest. Owed 0. Profit still −12,400, not −24,800.
+5. Delete the repayment of 1: owed 10,00,000 and profit as if it never happened.
 
 ## 6. Loans taken
 
@@ -112,7 +114,11 @@ Lending interest is not account 4100, which is CNG kisti interest and belongs to
 - The plan is what the bank promised; the amount owed always comes from the books. Paid principal can differ from the planned principal because the bank's figure wins.
 - **Change the plan** starts a new one from what is owed now, after extra principal is paid or more money is taken. Payments dated from the new plan's first day count for it; that day is after the last payment. The old plan stays in the history. If what is owed later no longer fits the plan, the page says so and offers this button.
 
-**Suggested split** when saving a payment: the interest of the oldest unpaid row, not more than the amount; the rest is principal. For a loan without a plan, interest is empty and must be typed, 0 allowed.
+**Suggested split** when saving a payment: go through the unpaid rows, oldest first, as far as the amount reaches. In each row the interest not yet paid comes first, then principal. Rows whose due date is still to come beyond the next one suggest no interest, because paying early is paying principal. For a loan without a plan, interest is empty and must be typed, 0 allowed.
+
+**Interest is never counted twice.** Interest the bank has added is already an expense and is part of what is owed, so paying it back is principal. When a loan has any "bank added interest", the payment page suggests 0 interest and says why: "The bank's interest is already in what you owe."
+
+**A loan that was already running** takes a plan of only the installments still to come, from what is owed now. Its "repaid" and "interest" figures start at zero on the day it was entered, and the page says so.
 
 **State**
 - Completed: nothing owed. No row is overdue any more, even if the plan has rows left.
