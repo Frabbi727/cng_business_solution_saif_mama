@@ -2,6 +2,9 @@
 
 Built for a phone first. Large buttons, few fields, today's date already filled. Labels are in simple Bangla; the names below are Banglish so they are easy to match.
 
+## Choosing a money account
+Everywhere an account is picked, the owner sees its balance beside its name, and one line under it with what it holds now and after the entry. It turns red below zero; saving then asks again, as always. A correction shows the balance only, because the old entry is already counted. A salesman sees only the names.
+
 ## Menu
 Home, CNG, Parts, Customer, Supplier, Khoroch, Report, Settings
 

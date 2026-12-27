@@ -74,7 +74,7 @@
         @if ($isSplit)
             @foreach ($payments as $index => $payment)
                 <div wire:key="payment-{{ $index }}-{{ count($payments) }}" class="flex flex-wrap items-start gap-2">
-                    <select id="form.lines.{{ $index }}.money_account_id" wire:model="form.lines.{{ $index }}.money_account_id" aria-label="{{ __('money.to_which_account') }}" class="min-h-control min-w-32 flex-1 rounded-md border border-field bg-white px-3">
+                    <select id="form.lines.{{ $index }}.money_account_id" wire:model="form.lines.{{ $index }}.money_account_id" aria-label="{{ __('money.to_which_account') }}" class="min-h-control w-full rounded-md border border-field bg-white px-3 text-ellipsis">
                         @foreach ($accounts as $value => $text)<option value="{{ $value }}">{{ $text }}</option>@endforeach
                     </select>
                     <input id="form.lines.{{ $index }}.amount" type="text" inputmode="decimal" autocomplete="off" placeholder="৳" wire:model.live.debounce.500ms="form.lines.{{ $index }}.amount" aria-label="{{ __('money.amount') }}" @error('form.lines.'.$index.'.amount') aria-invalid="true" @enderror

@@ -4,8 +4,8 @@
 <fieldset {{ $attributes->class('flex flex-col gap-3') }}>
     <legend class="sr-only">{{ $label }}</legend>
     @foreach ($rows as $index => $line)
-        <div wire:key="{{ $field }}-{{ $index }}-{{ count($rows) }}" class="flex items-end gap-2">
-            <div class="min-w-0 flex-1"><x-field :name="'form.'.$field.'.'.$index.'.money_account_id'" :label="$label" :options="$accounts" /></div>
+        <div wire:key="{{ $field }}-{{ $index }}-{{ count($rows) }}" class="flex flex-wrap items-end gap-2">
+            <div class="w-full min-w-0"><x-field :name="'form.'.$field.'.'.$index.'.money_account_id'" :label="$label" :options="$accounts" /></div>
             @if (count($rows) > 1)
                 <div class="min-w-0 flex-1"><x-field :name="'form.'.$field.'.'.$index.'.amount'" :label="__('money.amount')" inputmode="decimal" autocomplete="off" placeholder="৳" class="tabular-nums" /></div>
                 <button type="button" wire:click="removeLine('{{ $field }}', {{ $index }})" class="min-h-control min-w-11 rounded-md border border-line px-3 text-act-pay hover:border-act-pay" aria-label="{{ __('money.remove_account') }}">×</button>
