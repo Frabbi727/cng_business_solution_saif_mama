@@ -10,6 +10,11 @@
         <x-payment-lines field="extra_lines" :lines="$form['extra_lines'] ?? []" :$accounts :label="__('money.from_account')" />
     </div>
 </div>
+{{-- One line for both, because they may leave the same account. --}}
+<x-balance-after :parts="[
+    ['out' => true, 'lines' => 'form.paid_lines', 'amounts' => ['form.paid_now']],
+    ['out' => true, 'lines' => 'form.extra_lines', 'amounts' => ['form.extra_cost']],
+]" />
 @if ($note)<x-field name="form.note" :label="__('money.note')" maxlength="300" />@endif
 <dl class="grid grid-cols-2 gap-4 rounded-xl bg-brand-pale p-4 text-brand-dark">
     <div><dt>{{ __('cng.goods_total') }}</dt><dd class="text-2xl font-bold whitespace-nowrap tabular-nums">{{ App\Support\Money::format($totals['goods']) }}</dd></div>

@@ -57,7 +57,7 @@
                         </ul>
                         <div class="flex flex-col gap-4 p-4 sm:px-6">
                             @error('form.amounts') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
-                            <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes />
+                            <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes way="in" :amounts="['form.amounts', 'form.sales']" />
                             <div class="grid gap-4 sm:grid-cols-2">
                                 @can('owner')<x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />@else @error('form.date') <p role="alert" class="font-medium text-act-pay">{{ $message }}</p> @enderror @endcan
                                 <x-field name="form.note" :label="__('money.note')" maxlength="300" />

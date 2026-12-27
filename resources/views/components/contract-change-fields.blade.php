@@ -3,10 +3,10 @@
 <div class="grid gap-4 sm:grid-cols-2">
     @if ($change === 'settle')
         <x-money-field name="form.received" :label="__('people.received_now')" :hint="__('cng.settle_hint')" wire:model.live.debounce.500ms="form.received" />
-        <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" />
+        <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" way="in" amounts="form.received" />
     @elseif ($change === 'payment')
         <x-money-field name="form.amount" :label="__('people.received_now')" />
-        <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes />
+        <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes way="in" amounts="form.amount" />
     @elseif ($change === 'waive')
         <x-money-field name="form.amount" :label="__('cng.maf_amount')" />
     @elseif ($change === 'fee')
@@ -18,7 +18,7 @@
     @elseif ($change === 'return')
         <x-money-field name="form.agreed_value" :label="__('cng.agreed_value')" :hint="__('cng.agreed_value_hint')" wire:model.live.debounce.500ms="form.agreed_value" />
         <x-money-field name="form.refund" :label="__('cng.refund')" :hint="__('cng.refund_hint')" wire:model.live.debounce.500ms="form.refund" />
-        <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.from_account')" />
+        <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.from_account')" way="out" amounts="form.refund" />
     @endif
     <x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />
 </div>

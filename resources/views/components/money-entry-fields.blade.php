@@ -16,4 +16,12 @@
     @endif
     <x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />
 </div>
+@if ($transfer)
+    <x-balance-after :parts="[
+        ['out' => true, 'account' => 'form.money_account_id', 'amounts' => ['form.amount', 'form.fee']],
+        ['out' => false, 'account' => 'form.to_money_account_id', 'amounts' => ['form.amount']],
+    ]" />
+@elseif ($comesIn !== null)
+    <x-balance-after :parts="[['out' => ! $comesIn, 'account' => 'form.money_account_id', 'amounts' => ['form.amount']]]" />
+@endif
 <x-field name="form.note" :label="__('money.note')" maxlength="300" />

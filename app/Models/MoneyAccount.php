@@ -5,11 +5,13 @@ namespace App\Models;
 use App\Enums\AccountType;
 use App\Enums\MoneyAccountType;
 use App\Services\LedgerService;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Collection;
 
 /**
  * A place where the shop keeps money. It has its own account in the books, with the same name.
@@ -72,6 +74,20 @@ class MoneyAccount extends Model
     public function balance(?CarbonImmutable $asOf = null): string
     {
         return app(LedgerService::class)->balance($this->account, $asOf);
+    }
+
+    /**
+     * What each of these accounts holds now, in one query.
+     *
+     * @param  Collection<int, self>  $accounts
+     * @return array<int, string> by money account id
+     */
+    public static function balances(Collection $accounts): array
+    {
+        $sums = JournalLine::query()->toBase()->whereIn('account_id', $accounts->pluck('account_id'))
+            ->groupBy('account_id')->selectRaw('account_id, sum(debit - credit)::text as balance')->pluck('balance', 'account_id');
+
+        return $accounts->mapWithKeys(fn (self $account): array => [$account->id => Money::add($sums[$account->account_id] ?? '0', '0')])->all();
     }
 
     /**

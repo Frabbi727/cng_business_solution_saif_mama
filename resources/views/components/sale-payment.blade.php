@@ -114,6 +114,8 @@
         @endif
         @error('form.paid_now') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
         @error('form.lines') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
+        {{-- Change is given back, so the account never gets more than the total. --}}
+        @if ($due !== null)<x-balance-after :parts="[['out' => false, 'lines' => 'form.lines', 'fixed' => Money::sub($bill['total'], $due)]]" />@endif
     @endif
     <div x-data="{ open: @js(! $isNew) }">
         @if ($isNew)<button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" class="flex min-h-8 w-full items-center justify-between text-sm text-mute hover:text-ink pointer-coarse:min-h-control">{{ __('money.note') }}<x-icon name="chevron" class="size-4 rotate-90" /></button>@endif

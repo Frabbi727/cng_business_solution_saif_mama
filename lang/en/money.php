@@ -119,6 +119,7 @@ return [
     'from_which_account' => 'From which account',
     'check_entry' => 'Check and save',
     'save_now' => 'Yes, save',
+    'below_zero' => 'Less than zero',
     'account_now' => ':name now',
     'account_after' => ':name after this',
     'charge_from' => 'Charge, also from :name',

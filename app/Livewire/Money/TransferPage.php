@@ -35,7 +35,7 @@ class TransferPage extends Component
     public function render(): View
     {
         return view('livewire.money.transfer-page', [
-            'accounts' => $this->accountOptions(),
+            'accounts' => $this->moneyAccounts(),
             'entries' => $this->entryHistory([MoneyEntryType::Transfer]),
         ])->title(__('menu.money_transfer'));
     }

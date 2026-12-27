@@ -20,7 +20,7 @@ use Livewire\Attributes\Locked;
  */
 trait RecordsMoneyEntry
 {
-    use ConfirmsActions, MapsFormErrors, OwnerOnly, ReviewsMoney, ShowsMoneyHistory;
+    use ConfirmsActions, ListsMoneyAccounts, MapsFormErrors, OwnerOnly, ReviewsMoney, ShowsMoneyHistory;
 
     /** One id per entry, so a repeated tap cannot save it twice. */
     #[Locked]
@@ -124,15 +124,5 @@ trait RecordsMoneyEntry
                 'url' => route('money.entries.edit', $entry),
             ],
         );
-    }
-
-    /**
-     * @return array<int, string>
-     */
-    protected function accountOptions(): array
-    {
-        return MoneyAccount::active()->with('account')->orderBy('id')->get()
-            ->mapWithKeys(fn (MoneyAccount $account): array => [$account->id => $account->name.' ('.Money::format($account->balance()).')'])
-            ->all();
     }
 }

@@ -39,7 +39,7 @@ class OwnerMoneyPage extends Component
             'out' => $out,
             'comesIn' => MoneyEntryType::tryFrom(Typed::text($this->form['type'] ?? null))?->comesIn(),
             'entries' => $this->entryHistory($types),
-            'accounts' => $this->accountOptions(),
+            'accounts' => $this->moneyAccounts(),
         ])->title(__('menu.money_owner'));
     }
 }

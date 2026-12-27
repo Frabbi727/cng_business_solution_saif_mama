@@ -119,6 +119,7 @@ return [
     'from_which_account' => 'কোন অ্যাকাউন্ট থেকে',
     'check_entry' => 'মিলিয়ে সেভ করুন',
     'save_now' => 'হ্যাঁ, সেভ করুন',
+    'below_zero' => 'শূন্যের নিচে',
     'account_now' => ':name এ এখন আছে',
     'account_after' => ':name এ এরপর থাকবে',
     'charge_from' => 'চার্জ, এটিও :name থেকে',

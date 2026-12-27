@@ -13,7 +13,7 @@
     @endif
 </div>
 <x-money-field name="form.amount" :label="__('money.amount')" lead />
-<x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="($form['type'] ?? null) === SupplierPaymentType::Refunded->value ? __('money.to_which_account') : __('money.from_which_account')" />
+<x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="($form['type'] ?? null) === SupplierPaymentType::Refunded->value ? __('money.to_which_account') : __('money.from_which_account')" :way="($form['type'] ?? null) === SupplierPaymentType::Refunded->value ? 'in' : 'out'" amounts="form.amount" />
 <div class="grid gap-4 sm:grid-cols-2">
     <x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />
     <x-field name="form.note" :label="__('money.note')" maxlength="300" />

@@ -28,5 +28,5 @@
 @endif
 <dl class="flex items-baseline justify-between gap-4 border-y border-line py-3"><dt class="font-semibold">{{ __('parts.total') }}</dt><dd class="text-2xl font-bold tabular-nums">{{ App\Support\Money::format($value) }}</dd></dl>
 <x-money-field name="form.refund" :label="__('parts.supplier_refund')" :hint="__('parts.supplier_refund_hint')" />
-<x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_account')" />
+<x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_account')" way="in" amounts="form.refund" />
 <x-field name="form.note" :label="__('money.note')" maxlength="300" />
