@@ -12,6 +12,7 @@ Route::middleware('auth')->group(function () {
     require __DIR__.'/parts.php';
     require __DIR__.'/people.php';
     require __DIR__.'/money.php';
+    require __DIR__.'/loans.php';
     require __DIR__.'/expenses.php';
     require __DIR__.'/reports.php';
     require __DIR__.'/print.php';

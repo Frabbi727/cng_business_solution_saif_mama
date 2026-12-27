@@ -64,6 +64,16 @@ return [
         'own' => 'Own dates',
         'all' => 'All',
     ],
+    'lending_interest' => [
+        'none' => 'No interest',
+        'fixed' => 'A fixed amount',
+        'percent' => 'A percentage',
+    ],
+    'lending_state' => [
+        'out' => 'Out',
+        'overdue' => 'Overdue',
+        'returned' => 'Returned',
+    ],
     'item_type' => [
         'held_cart' => 'Held cart',
         'brand' => 'Brand',
@@ -77,6 +87,9 @@ return [
         'part_return' => 'Mobil return',
         'part_adjustment' => 'Stock count or damage',
         'staff' => 'Staff',
+        'borrower' => 'Borrower',
+        'lending' => 'Money lent',
+        'lending_collection' => 'Lent money back',
         'staff_advance' => 'Staff advance',
         'expense' => 'Expense',
         'expense_payment' => 'Expense payment',

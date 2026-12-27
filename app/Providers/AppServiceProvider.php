@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Borrower;
 use App\Models\Brand;
 use App\Models\ChargeType;
 use App\Models\CngColor;
@@ -19,6 +20,8 @@ use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\ExpensePayment;
 use App\Models\HeldCart;
+use App\Models\Lending;
+use App\Models\LendingCollection;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
@@ -97,6 +100,9 @@ class AppServiceProvider extends ServiceProvider
             'expense' => Expense::class,
             'expense_payment' => ExpensePayment::class,
             'recurring_expense' => RecurringExpense::class,
+            'borrower' => Borrower::class,
+            'lending' => Lending::class,
+            'lending_collection' => LendingCollection::class,
             'part_return' => PartReturn::class,
             'part_adjustment' => PartAdjustment::class,
             'part_sale' => PartSale::class,

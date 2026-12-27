@@ -16,7 +16,7 @@ Allowed stored balances: `parts.qty_on_hand`, `parts.stock_value`, `cng_units.to
 
 **journal_entries**: `operation_id`, `date`, `event` (e.g. `transfer`), `source_type`, `source_id`, `reverses_id` nullable unique → journal_entries, `created_at`. Notes and names stay on the business row and the operation.
 
-**journal_lines**: `journal_entry_id`, `account_id`, `debit` default 0, `credit` default 0, `division` (cng, parts, common). `customer_id`, `supplier_id` and `staff_id` are nullable; baki, dena and staff advance must name theirs.
+**journal_lines**: `journal_entry_id`, `account_id`, `debit` default 0, `credit` default 0, `division` (cng, parts, common). `customer_id`, `supplier_id`, `staff_id` and `borrower_id` are nullable; baki, dena, staff advance and money lent must name theirs.
 - Check: `(debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0)`
 
 Triggers (migration `2026_12_25_000400_create_ledger_tables.php`):
@@ -114,6 +114,17 @@ Purchases, unit costs, contracts and everything on a contract, and everything th
 **expense_payments** (T): `expense_id`, `amount`
 
 **staff_advances** (T): `staff_id`, `amount`
+
+## Money lent
+**borrowers**: `name`, `phone` nullable, `note` nullable. Kept apart from customers.
+
+**lendings** (T): `borrower_id`, `description` nullable, `amount`, `already_running` default false, `return_date` nullable, `interest_type` (none, fixed, percent), `interest_value` (what was typed), `interest` (in taka, what counts)
+- Check: `amount > 0`, interest is not negative, and `return_date` is not before `date`
+
+**lending_collections** (T): `lending_id`, `amount`, `principal`, `interest`
+- Check: `amount > 0 AND amount = principal + interest`
+
+What is still out, and whether it is overdue, is calculated.
 
 ## Settings
 **settings**: `key` unique, `value` jsonb

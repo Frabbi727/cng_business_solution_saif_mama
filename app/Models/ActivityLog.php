@@ -23,7 +23,7 @@ class ActivityLog extends Model
     /** Fields that hold an enum value, and the texts that name it. */
     private const ENUM_FIELDS = ['role' => 'user_role', 'interest_mode' => 'interest_mode', 'used_for' => 'brand_use', 'kind' => 'product_kind', 'division' => 'division'];
 
-    private const MONEY_FIELDS = ['amount', 'fee', 'goods_total', 'extra_cost', 'carrying_cost', 'decoration_cost', 'sale_price', 'down_payment', 'interest_total', 'received', 'agreed_value', 'refund', 'total', 'paid_now', 'advance_used'];
+    private const MONEY_FIELDS = ['amount', 'fee', 'goods_total', 'extra_cost', 'carrying_cost', 'decoration_cost', 'sale_price', 'down_payment', 'interest_total', 'received', 'agreed_value', 'refund', 'total', 'paid_now', 'advance_used', 'principal', 'interest'];
 
     private const QUANTITY_FIELDS = ['min_stock', 'counted_qty', 'qty_change'];
 
@@ -99,7 +99,7 @@ class ActivityLog extends Model
             $enumText !== null && Lang::has($enumText) => __($enumText),
             in_array($field, self::MONEY_FIELDS, true) => Money::format((string) $value),
             in_array($field, self::QUANTITY_FIELDS, true) => Quantity::format((string) $value),
-            $field === 'date' || $field === 'first_due_date' || $field === 'due_date' => CarbonImmutable::parse($value)->format('d/m/Y'),
+            $field === 'date' || $field === 'first_due_date' || $field === 'due_date' || $field === 'return_date' => CarbonImmutable::parse($value)->format('d/m/Y'),
             $field === 'locale' => SetLocale::LOCALES[$value] ?? $value,
             default => (string) $value,
         };

@@ -9,6 +9,8 @@ use App\Actions\DocumentCorrection;
 use App\Actions\Expenses\GiveAdvance;
 use App\Actions\Expenses\PayExpense;
 use App\Actions\Expenses\RecordExpense;
+use App\Actions\Lending\LendMoney;
+use App\Actions\Lending\ReceiveLending;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
 use App\Actions\Parts\AdjustStock;
@@ -20,6 +22,7 @@ use App\Enums\AccountCode;
 use App\Enums\Division;
 use App\Enums\OperationType;
 use App\Models\Account;
+use App\Models\Borrower;
 use App\Models\Brand;
 use App\Models\CngModel;
 use App\Models\CngUnit;
@@ -30,6 +33,8 @@ use App\Models\CustomerPayment;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\ExpensePayment;
+use App\Models\Lending;
+use App\Models\LendingCollection;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
@@ -468,3 +473,39 @@ function bookBalances(): array
 // Tap the button of the question that is on the screen now.
 Testable::macro('confirmNow', fn (): Testable => $this->call('confirmed', (string) $this->get('confirmToken')));
 Testable::macro('confirmPreviewNow', fn (): Testable => $this->call('confirmPreview', $this->get('correctionId')));
+
+/**
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function lendingForm(?Borrower $borrower, string $amount, array $data = []): array
+{
+    return [...[
+        'borrower_id' => (string) $borrower?->id, 'new_borrower' => null, 'description' => '', 'amount' => $amount, 'already_running' => false, 'date' => today()->toDateString(), 'return_date' => '',
+        'interest_type' => 'none', 'interest_value' => '', 'note' => '', 'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']],
+    ], ...$data];
+}
+
+/** @param array<string, mixed> $data */
+function lendMoney(?Borrower $borrower, string $amount, array $data = [], bool $acceptBelowZero = true): Lending
+{
+    return app(LendMoney::class)->handle((string) Str::uuid(), lendingForm($borrower, $amount, $data), $acceptBelowZero);
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function moneyBackForm(Lending $lending, string $amount, string $principal, string $interest, array $data = []): array
+{
+    return [...[
+        'lending_id' => (string) $lending->id, 'amount' => $amount, 'principal' => $principal, 'interest' => $interest, 'date' => today()->toDateString(), 'note' => '',
+        'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']],
+    ], ...$data];
+}
+
+/** @param array<string, mixed> $data */
+function receiveLending(Lending $lending, string $amount, string $principal, string $interest, array $data = []): LendingCollection
+{
+    return app(ReceiveLending::class)->handle((string) Str::uuid(), moneyBackForm($lending, $amount, $principal, $interest, $data));
+}

@@ -19,6 +19,8 @@ use App\Models\ExpenseCategory;
 use App\Models\ExpensePayment;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\Lending;
+use App\Models\LendingCollection;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\PartReturn;
@@ -332,6 +334,8 @@ class ReportService
             Expense::class => ['category', 'staff'],
             ExpensePayment::class => ['expense.category', 'expense.staff'],
             StaffAdvance::class => ['staff'],
+            Lending::class => ['borrower'],
+            LendingCollection::class => ['lending.borrower'],
             PartReturn::class => ['partSale.customer'],
             PartSaleWaiver::class => ['partSale.customer'],
             ContractReturn::class => ['contract.customer'],

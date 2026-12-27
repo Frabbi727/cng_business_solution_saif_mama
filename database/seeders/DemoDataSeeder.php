@@ -15,6 +15,8 @@ use App\Actions\Expenses\PayExpense;
 use App\Actions\Expenses\PayRecurringExpense;
 use App\Actions\Expenses\RecordExpense;
 use App\Actions\Expenses\SaveRecurringExpense;
+use App\Actions\Lending\LendMoney;
+use App\Actions\Lending\ReceiveLending;
 use App\Actions\Lists\SaveListItem;
 use App\Actions\Money\CloseDay;
 use App\Actions\Money\RecordMoneyEntry;
@@ -42,6 +44,7 @@ use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\JournalEntry;
+use App\Models\Lending;
 use App\Models\MoneyAccount;
 use App\Models\Operation;
 use App\Models\Part;
@@ -308,7 +311,23 @@ class DemoDataSeeder extends Seeder
         $this->on(65, fn () => $this->money('deposit_paid', '20000', 'bank', 'Shop deposit'));
         $this->on(33, fn () => $this->money('transfer', '100000', 'cash', 'To the bank', 'bank'));
         $this->on(19, fn () => $this->money('owner_out', '15000', 'cash', 'Owner took'));
+        $this->lendMoney();
         $this->on(13, fn () => $this->money('other_income', '1500', 'cash', 'Old drums sold'));
+    }
+
+    /**
+     * One borrower who is paying back with interest, and one who should have paid by now.
+     */
+    private function lendMoney(): void
+    {
+        $lend = fn (string $name, string $phone, string $amount, array $data): Lending => app(LendMoney::class)->handle($this->id(), [
+            'borrower_id' => '', 'new_borrower' => ['name' => $name, 'phone' => $phone, 'note' => ''], 'description' => '', 'amount' => $amount, 'already_running' => false, 'date' => $this->date(),
+            'return_date' => '', 'interest_type' => 'none', 'interest_value' => '', 'note' => '', 'lines' => $this->lines('cash'), ...$data,
+        ]);
+
+        $lending = $this->on(48, fn (): Lending => $lend('Habib Khan', '01711000071', '20000', ['description' => 'Shop stock', 'interest_type' => 'fixed', 'interest_value' => '2000', 'return_date' => today()->addDays(90)->toDateString()]));
+        $this->on(37, fn (): Lending => $lend('Monir Hossain', '01711000072', '5000', ['return_date' => today()->addDays(20)->toDateString()]));
+        $this->on(15, fn () => app(ReceiveLending::class)->handle($this->id(), ['lending_id' => (string) $lending->id, 'amount' => '8800', 'principal' => '8000', 'interest' => '800', 'date' => $this->date(), 'note' => '', 'lines' => $this->lines('cash')]));
     }
 
     private function closeDay(): void

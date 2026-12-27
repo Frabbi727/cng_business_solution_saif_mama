@@ -64,6 +64,16 @@ return [
         'own' => 'নিজের তারিখ',
         'all' => 'সব',
     ],
+    'lending_interest' => [
+        'none' => 'সুদ নেই',
+        'fixed' => 'নির্দিষ্ট টাকা',
+        'percent' => 'শতাংশ',
+    ],
+    'lending_state' => [
+        'out' => 'বাকি আছে',
+        'overdue' => 'সময় পার',
+        'returned' => 'ফেরত এসেছে',
+    ],
     'item_type' => [
         'held_cart' => 'তুলে রাখা কার্ট',
         'brand' => 'ব্র্যান্ড',
@@ -77,6 +87,9 @@ return [
         'part_return' => 'মবিল ফেরত',
         'part_adjustment' => 'স্টক গণনা বা নষ্ট',
         'staff' => 'স্টাফ',
+        'borrower' => 'যাকে ধার দেওয়া',
+        'lending' => 'ধার দেওয়া',
+        'lending_collection' => 'ধারের টাকা ফেরত',
         'staff_advance' => 'স্টাফের অগ্রিম',
         'expense' => 'খরচ',
         'expense_payment' => 'খরচের টাকা দেওয়া',

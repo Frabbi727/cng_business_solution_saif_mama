@@ -11,6 +11,7 @@ The owner never sees this. The agent must follow it exactly.
 | 1210 | Parts stock | asset |
 | 1300 | Staff advance | asset |
 | 1310 | Security deposit | asset |
+| 1400 | Money lent | asset |
 | 2000 | Supplier dena | liability |
 | 2100 | Interest not yet earned | liability |
 | 2200 | Unpaid bills | liability |
@@ -19,6 +20,7 @@ The owner never sees this. The agent must follow it exactly.
 | 4000 | CNG sales | income |
 | 4010 | Parts sales | income |
 | 4100 | Interest income | income |
+| 4120 | Interest from lending | income |
 | 4200 | Late fee and other income | income |
 | 5000 | CNG cost of sales | expense |
 | 5010 | Parts cost of sales | expense |
@@ -48,6 +50,9 @@ Skip any line whose amount is zero.
 | Expense | Expense: full amount | Staff advance: advance used; Unpaid bills: the rest |
 | Pay expense (also when paid at once) | Unpaid bills | Cash |
 | Staff advance | Staff advance | Cash |
+| Lend money | Money lent | Cash |
+| Money that was already lent before the app | Money lent | Owner capital |
+| Lent money comes back | Cash: amount | Money lent: principal; Interest from lending: interest |
 | Owner takes money | Owner drawings | Cash |
 | Owner puts money in | Cash | Owner capital |
 | Transfer between money accounts | Receiving account: amount; Bank charge: fee | Giving account: amount + fee |
@@ -101,6 +106,15 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 - A return without a name has no baki, so its value goes straight back in money.
 - CNG extra cost is split equally between units; the owner can change the split. The last unit takes the rounding difference.
 
+## Money lent
+- The principal never touches profit. Interest is income on the day it is received; the agreed interest is only an expectation and is not posted.
+- A percentage is of the whole amount, once, not for each year.
+- Suggested split of a payment: interest = amount × interest left ÷ (principal left + interest left). The last payment takes all that is left. The owner can type over it, but principal + interest must equal the amount.
+- More principal than is still out is refused, also when it comes from a correction. Interest above what was agreed is allowed.
+- Overdue means the expected date has passed and principal is still out. Without a date it is never overdue.
+- A lending cannot be deleted while money back on it stands.
+- Everything here has division `common`.
+
 ## Correcting and deleting
 Section 11 of the design is the rule. In short:
 - Only the owner corrects or deletes, always with a reason, after a preview of what changes.
@@ -133,8 +147,9 @@ Entered once, on the start date, as one entry. Debit cash, stock, customer baki,
 7. Assets = liabilities + equity + profit.
 8. Going through every CNG, contract and product again changes nothing.
 9. Advance given less advance used = account 1300, for each member of staff.
+10. Money lent less principal back = account 1400, for each borrower.
 
-After each correction only the entries, day closes, customers and staff it touched are checked. Everything is checked nightly and on the owner's first visit of the day.
+After each correction only the entries, day closes, customers, staff and borrowers it touched are checked. Everything is checked nightly and on the owner's first visit of the day.
 
 ## Golden scenario
 Keep this as one automated test. All amounts in taka.

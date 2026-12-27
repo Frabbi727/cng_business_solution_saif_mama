@@ -3,7 +3,7 @@
 @php
     $kinds = [
         'kisti' => [__('home.kisti_to_collect'), 'phone', true], 'low' => [__('home.low_stock'), 'parts', false],
-        'missing' => [__('expenses.not_entered'), 'expenses', false], 'below' => [__('home.below_cost'), 'tag', true],
+        'lent' => [__('home.lent_due'), 'loans', true], 'missing' => [__('expenses.not_entered'), 'expenses', false], 'below' => [__('home.below_cost'), 'tag', true],
     ];
     $waiting = array_filter($counts);
 @endphp

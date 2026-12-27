@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\LendingState;
+use App\Models\Lending;
+use App\Support\Money;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What came back on money lent, and what is still out. Always added up from the records.
+ */
+class LendingCalculator
+{
+    /**
+     * A deleted lending has nothing out.
+     *
+     * @param  list<int>|null  $ids  null for every lending
+     * @return array<int, array{back: string, interest: string, left: string, interest_left: string}> by lending id
+     */
+    public function sums(?array $ids): array
+    {
+        $back = DB::table('lending_collections')->whereNull('cancelled_at')->when($ids !== null, fn ($query) => $query->whereIn('lending_id', $ids))
+            ->groupBy('lending_id')->selectRaw('lending_id, sum(principal) as principal, sum(interest) as interest');
+
+        return DB::table('lendings')->when($ids !== null, fn ($query) => $query->whereIn('lendings.id', $ids))
+            ->leftJoinSub($back, 'back', 'lending_id', '=', 'lendings.id')
+            ->selectRaw(<<<'SQL'
+                lendings.id, coalesce(back.principal, 0)::text as back, coalesce(back.interest, 0)::text as interest,
+                (case when cancelled_at is null then lendings.amount - coalesce(back.principal, 0) else 0 end)::text as left_out,
+                (case when cancelled_at is null then greatest(lendings.interest - coalesce(back.interest, 0), 0) else 0 end)::text as interest_left
+            SQL)->get()
+            ->mapWithKeys(fn (object $row): array => [$row->id => [
+                'back' => Money::add($row->back, '0'), 'interest' => Money::add($row->interest, '0'),
+                'left' => Money::add($row->left_out, '0'), 'interest_left' => Money::add($row->interest_left, '0'),
+            ]])->all();
+    }
+
+    /**
+     * @param  array{left: string}  $sums
+     */
+    public function state(Lending $lending, array $sums): LendingState
+    {
+        return match (true) {
+            Money::compare($sums['left'], '0') <= 0 => LendingState::Returned,
+            $lending->return_date !== null && $lending->return_date->toDateString() < today()->toDateString() => LendingState::Overdue,
+            default => LendingState::Out,
+        };
+    }
+
+    /**
+     * Lendings whose money should be back by today, the longest waiting first, each with its "left".
+     *
+     * @return Collection<int, array{lending: Lending, left: string}>
+     */
+    public function dueBack(): Collection
+    {
+        $due = Lending::query()->standing()->with('borrower')->where('return_date', '<=', today()->toDateString())->orderBy('return_date')->orderBy('id')->get();
+        $sums = $this->sums($due->modelKeys());
+
+        return $due->toBase()->map(fn (Lending $lending): array => ['lending' => $lending, 'left' => $sums[$lending->id]['left']])
+            ->reject(fn (array $row): bool => Money::isZero($row['left']))->values();
+    }
+
+    /**
+     * How a payment is divided when nobody says otherwise: the interest in proportion, and all that is left of it with the last payment.
+     *
+     * @param  int|null  $without  a payment that is being corrected, so it does not count yet
+     * @return array{principal: string, interest: string}
+     */
+    public function suggest(Lending $lending, string $amount, ?int $without = null): array
+    {
+        $sums = $this->sums([$lending->id])[$lending->id];
+
+        if ($without !== null && ($old = $lending->collections()->standing()->find($without)) !== null) {
+            $sums['left'] = Money::add($sums['left'], $old->principal);
+            $agreedLeft = Money::sub($lending->interest, Money::sub($sums['interest'], $old->interest));
+            $sums['interest_left'] = Money::compare($agreedLeft, '0') > 0 ? $agreedLeft : '0.00';
+        }
+
+        $all = Money::add($sums['left'], $sums['interest_left']);
+        $interest = match (true) {
+            Money::isZero($sums['interest_left']) => '0.00',
+            // More than all that is left can only be more interest.
+            Money::compare($amount, $all) >= 0 => Money::sub($amount, $sums['left']),
+            default => Money::share($amount, $sums['interest_left'], $all),
+        };
+
+        return ['principal' => Money::sub($amount, $interest), 'interest' => $interest];
+    }
+
+    /**
+     * The sums of several lendings together.
+     *
+     * @param  iterable<Lending>  $lendings
+     * @param  array<int, array{back: string, interest: string, left: string, interest_left: string}>  $sums
+     * @return array{lent: string, back: string, interest: string, left: string, overdue: string}
+     */
+    public function totals(iterable $lendings, array $sums): array
+    {
+        $totals = ['lent' => '0.00', 'back' => '0.00', 'interest' => '0.00', 'left' => '0.00', 'overdue' => '0.00'];
+
+        foreach ($lendings as $lending) {
+            $sum = $sums[$lending->id];
+            $isOverdue = $this->state($lending, $sum) === LendingState::Overdue;
+
+            foreach (['lent' => $lending->amount, 'back' => $sum['back'], 'interest' => $sum['interest'], 'left' => $sum['left'], 'overdue' => $isOverdue ? $sum['left'] : '0'] as $key => $amount) {
+                $totals[$key] = Money::add($totals[$key], $amount);
+            }
+        }
+
+        return $totals;
+    }
+}

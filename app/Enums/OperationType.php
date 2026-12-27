@@ -22,6 +22,8 @@ enum OperationType: string
     case Expense = 'expense';
     case ExpensePayment = 'expense_payment';
     case StaffAdvance = 'staff_advance';
+    case Lending = 'lending';
+    case LendingCollection = 'lending_collection';
     case Correction = 'correction';
     case Deletion = 'deletion';
     case DayClose = 'day_close';

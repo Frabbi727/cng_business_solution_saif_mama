@@ -12,6 +12,7 @@ enum AccountCode: string
     case PartsStock = '1210';
     case StaffAdvance = '1300';
     case SecurityDeposit = '1310';
+    case MoneyLent = '1400';
     case SupplierDena = '2000';
     case UnearnedInterest = '2100';
     case UnpaidBills = '2200';
@@ -22,6 +23,7 @@ enum AccountCode: string
     case DiscountGiven = '4090';
     case InterestIncome = '4100';
     case ExtraCharges = '4110';
+    case LendingInterest = '4120';
     case OtherIncome = '4200';
     case CngCost = '5000';
     case PartsCost = '5010';

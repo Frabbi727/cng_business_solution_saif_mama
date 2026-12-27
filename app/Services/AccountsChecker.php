@@ -9,6 +9,7 @@ use App\Ledger\EntryDraft;
 use App\Ledger\HasEntries;
 use App\Models\Account;
 use App\Models\AccountCheck;
+use App\Models\Borrower;
 use App\Models\CngUnit;
 use App\Models\Contract;
 use App\Models\Customer;
@@ -39,6 +40,7 @@ class AccountsChecker
         private ContractCalculator $contracts,
         private PartSaleCalculator $partSales,
         private ExpenseCalculator $expenses,
+        private LendingCalculator $lendings,
         private PartReplay $partReplay,
         private UnitReplay $unitReplay,
         private ContractReplay $contractReplay,
@@ -60,6 +62,7 @@ class AccountsChecker
             ...($only === null ? $this->entriesWithoutDocument() : []),
             ...$this->differingBaki($only),
             ...$this->differingAdvances($only),
+            ...$this->differingLent($only),
             ...($only === null ? $this->differingSums() : []),
             ...$this->differingCloses($only),
             ...($only === null ? $this->differingReplays() : []),
@@ -163,6 +166,29 @@ class AccountsChecker
         }
 
         return $problems;
+    }
+
+    /**
+     * What each borrower still has: by the books and by the lendings.
+     *
+     * @return list<array{key: string, data: array<string, string>}>
+     */
+    private function differingLent(?Operation $only): array
+    {
+        $account = Account::fixed(AccountCode::MoneyLent)->id;
+        $ids = $only === null ? Borrower::query()->pluck('id')->all() : DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')
+            ->where('operation_id', $only->id)->where('account_id', $account)->distinct()->pluck('borrower_id')->all();
+        $borrowerOf = DB::table('lendings')->whereIn('borrower_id', $ids)->pluck('borrower_id', 'id');
+        $sums = $this->lendings->sums($borrowerOf->keys()->all());
+        $books = $this->ledger->borrowerBalances($ids);
+        $wanted = array_fill_keys($ids, '0.00');
+
+        foreach ($borrowerOf as $id => $borrowerId) {
+            $wanted[$borrowerId] = Money::add($wanted[$borrowerId], $sums[$id]['left']);
+        }
+
+        return Borrower::query()->findMany($ids)->filter(fn (Borrower $borrower): bool => Money::compare($books[$borrower->id], $wanted[$borrower->id]) !== 0)
+            ->map(fn (Borrower $borrower): array => $this->problem('loans.check_lent_differs', ['name' => $borrower->name, 'books' => Money::format($books[$borrower->id]), 'wanted' => Money::format($wanted[$borrower->id])]))->values()->all();
     }
 
     /**
