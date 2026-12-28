@@ -25,7 +25,7 @@ class LoanSchedule
         if ($count === 1) {
             $interest = match (true) {
                 $amount !== null => Money::sub($amount, $principal),
-                $rate !== null => self::interest($principal, $rate, (int) $from->diffInMonths($first)),
+                $rate !== null => self::interestUntil($principal, $rate, $from, $first),
                 default => '0.00',
             };
 
@@ -84,10 +84,20 @@ class LoanSchedule
             $left = Money::sub($left, self::lower(self::above($left), $open));
         }
 
-        // More than all that is owed can only be interest.
-        $principal = self::lower(Money::sub($amount, $interest), Money::add($owed, '0'));
+        // With more than all that is owed the parts stay below the amount: only the lender knows what the rest is.
+        return ['principal' => self::lower(Money::sub($amount, $interest), Money::add($owed, '0')), 'interest' => $interest];
+    }
 
-        return ['principal' => $principal, 'interest' => Money::sub($amount, $principal)];
+    /**
+     * By the month when it is whole months, also from the end of one month to the end of another. Otherwise by the day.
+     */
+    private static function interestUntil(string $left, string $rate, CarbonImmutable $from, CarbonImmutable $day): string
+    {
+        $months = (int) round($from->diffInMonths($day));
+
+        return $from->addMonthsNoOverflow($months)->isSameDay($day)
+            ? self::interest($left, $rate, $months)
+            : Money::share($left, bcmul($rate, (string) (int) round($from->diffInDays($day)), 2), '36500');
     }
 
     private static function interest(string $left, string $rate, int $months): string

@@ -36,6 +36,16 @@ it('has everything due on one day for a one-time repayment', function () {
         ->and(loanRows('50000', 1, '55000', '12')[0])->toMatchArray(['principal' => '50000.00', 'interest' => '5000.00']);
 });
 
+it('counts a month from month end to month end, and part of a month by its days', function (string $from, string $due, string $interest) {
+    expect(loanRows('100000', 1, null, '12', first: $due, from: $from)[0]['interest'])->toBe($interest);
+})->with([
+    ['2027-01-31', '2027-02-28', '1000.00'],
+    ['2027-03-31', '2027-04-30', '1000.00'],
+    ['2027-01-01', '2027-12-31', '11967.12'],
+    ['2027-01-01', '2027-01-16', '493.15'],
+    ['2027-01-05', '2027-01-05', '0.00'],
+]);
+
 it('refuses installments that are too small', function (array $plan) {
     expect(loanRows(...$plan))->toBe([]);
 })->with([
@@ -60,5 +70,5 @@ it('suggests interest for what is due and the next row, and only principal beyon
     'two at once, one of them early' => ['22000', '2026-12-20', ['21000.00', '1000.00']],
     'late ones and the next' => ['33000', '2027-02-10', ['30000.00', '3000.00']],
     'on the due day' => ['11000', '2027-01-05', ['10000.00', '1000.00']],
-    'more than is owed' => ['104000', '2026-12-20', ['100000.00', '4000.00']],
+    'more than is owed, the rest is not called interest' => ['104000', '2026-12-20', ['100000.00', '1000.00']],
 ]);

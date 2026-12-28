@@ -96,6 +96,7 @@ return [
     'how_often' => 'কত দিন পর পর',
     'first_due_date' => 'প্রথম কিস্তির তারিখ',
     'last_due_date' => 'শেষ কিস্তির তারিখ',
+    'last_installment' => 'শেষ কিস্তি',
     'plan_interest' => 'সব কিস্তিতে মোট সুদ',
     'approved' => 'মঞ্জুর হওয়া টাকা',
     'rate' => 'বছরে সুদ কত শতাংশ',

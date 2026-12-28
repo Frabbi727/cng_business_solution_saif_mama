@@ -10,6 +10,7 @@ use App\Exceptions\BelowZeroException;
 use App\Exceptions\RequestAlreadySavedException;
 use App\Models\Borrower;
 use App\Models\Lending;
+use App\Models\LendingCollection;
 use App\Services\ActivityLogger;
 use App\Services\LedgerService;
 use App\Services\LendingCalculator;
@@ -97,7 +98,7 @@ class LendMoney
             return;
         }
 
-        $collections = $lending->collections()->standing()->orderBy('date')->get();
+        $collections = $lending->collections()->standing()->with(LendingCollection::entryRelations())->orderBy('date')->get();
 
         if ($collections->isNotEmpty() && $collections->first()->date->lessThan($lending->date)) {
             throw ValidationException::withMessages(['date' => __('loans.back_before', ['date' => $collections->first()->date->format('d/m/Y')])]);

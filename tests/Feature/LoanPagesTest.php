@@ -76,6 +76,23 @@ it('leaves the interest to the owner when there is no plan, and suggests none wh
     Livewire::test(LoanEntryPage::class, ['loan' => $loan->fresh(), 'type' => LoanEntryType::Repaid])->assertSee(__('loans.interest_is_in'))->set('form.amount', '100')->assertSet('form.interest', '0.00')->assertSet('form.principal', '100.00');
 });
 
+it('fills in no more than is owed, and refuses more before the review', function () {
+    $loan = addLoan('10000', ['installments' => '2', 'installment_amount' => '5500', 'first_due_date' => '2026-12-25']);
+    loanEntry(LoanEntryType::Interest, $loan, '100');
+    loanEntry(LoanEntryType::Repaid, $loan, '5500');
+
+    Livewire::test(LoanEntryPage::class, ['loan' => $loan->fresh(), 'type' => LoanEntryType::Repaid])
+        ->assertSet('form.amount', '4600.00')->assertSet('form.principal', '4600.00')->assertSet('form.interest', '0.00')
+        ->set('form.amount', '5000')->set('form.principal', '5000')->call('save')->assertHasErrors('form.principal')->assertSet('confirmReview', null);
+});
+
+it('shows a last installment that is not like the others before saving', function () {
+    $page = Livewire::test(AddLoanPage::class)->set('form.name', 'BRAC term')->set('form.lender', 'BRAC Bank')->set('form.amount', '100000')->set('form.interest_rate', '12')
+        ->set('form.installments', '12')->set('form.installment_amount', '1010')->set('form.first_due_date', '2027-01-20')->call('save')->assertHasNoErrors();
+
+    expect(array_column($page->get('confirmReview')['facts'], 'value', 'label'))->toHaveKey(__('loans.last_installment'), '৳1,00,883.16');
+});
+
 it('takes more money and adds interest, and warns past the limit and about a repeat', function () {
     $loan = addLoan('1000', ['kind' => 'cc', 'approved_amount' => '1500']);
     $page = Livewire::test(LoanEntryPage::class, ['loan' => $loan->fresh(), 'type' => LoanEntryType::Taken])->set('form.amount', '600')->call('save');

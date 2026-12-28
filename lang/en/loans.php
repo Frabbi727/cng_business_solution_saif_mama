@@ -96,6 +96,7 @@ return [
     'how_often' => 'How often',
     'first_due_date' => 'First one due on',
     'last_due_date' => 'Last one due on',
+    'last_installment' => 'Last installment',
     'plan_interest' => 'Interest in all installments',
     'approved' => 'Approved amount',
     'rate' => 'Interest a year, in percent',

@@ -116,10 +116,11 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 - The principal never touches profit. Interest is an expense on the day it is paid or the bank adds it, and never twice: paying back added interest is principal.
 - What the bank says is the truth. The app only suggests a split. Principal + interest must equal the amount.
 - More principal than was owed at the end of any day is refused, also when it comes from a correction or deletion.
-- Schedule with a rate: interest of a row = what is left × rate ÷ 12 × months between. Without a rate the interest is spread evenly. The last row clears the loan.
-- Payments cover the oldest row first, by their total. Suggested interest: the interest still open in each row, up to the next one to come. Beyond that everything is principal.
+- Schedule with a rate: interest of a row = what is left × rate ÷ 12 × months between. A one-time repayment that is not whole months counts days ÷ 365. Without a rate the interest is spread evenly. The last row clears the loan.
+- Payments cover the oldest row first, by their total. Suggested interest: the interest still open in each row, up to the next one to come. Beyond that everything is principal, up to what is owed; the app never calls the rest interest.
 - A new plan starts from what is owed, today or the day after the last payment. Payments from that day on count for it.
-- The plan "does not fit" when what is owed differs from it by one installment or more.
+- The plan "does not fit" when less is owed than planned by a tenth of an installment or more. More owed than planned: the same tenth with a rate; without a rate, when the installments left cannot pay it.
+- Never asks for more than what is owed plus the open interest of the rows that are due.
 - Overdue: a row or the end date of a CC has passed and money is owed. Completed: nothing is owed. A CC at zero stays active until it is closed.
 - Everything here has division `common`.
 

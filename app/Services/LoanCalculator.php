@@ -7,6 +7,7 @@ use App\Enums\LoanEntryType;
 use App\Enums\LoanState;
 use App\Models\Loan;
 use App\Models\LoanEntry;
+use App\Models\LoanPlan;
 use App\Support\KistiSchedule;
 use App\Support\LoanSchedule;
 use App\Support\Money;
@@ -49,7 +50,7 @@ class LoanCalculator
                 'amount' => match (true) {
                     Money::isZero($row['details']['owed']) => '0.00',
                     $ends !== null => $ends <= $today ? $row['details']['owed'] : '0.00',
-                    default => Money::sum(array_map(fn (array $installment): string => Money::sub($installment['amount'], $installment['covered']), $open)),
+                    default => $this->toPay($row['loan'], $open, $row['details']['owed']),
                 },
             ];
         })->reject(fn (array $row): bool => Money::isZero($row['amount']))->values();
@@ -69,17 +70,16 @@ class LoanCalculator
         $isOwed = Money::compare($owed, '0') > 0;
         $rows = $loan->isCc() ? [] : $this->rows($loan, $loan->standingEntries);
         $open = array_values(array_filter($rows, fn (array $row): bool => $isOwed && $row['state'] !== KistiState::Paid));
-        $leftOf = fn (array $row): string => Money::sub($row['amount'], $row['covered']);
         $late = array_filter($open, fn (array $row): bool => $row['state'] === KistiState::Overdue);
         $hasEnded = $isOwed && $loan->end_date !== null && $loan->end_date->toDateString() < today()->toDateString();
-        $overdue = $hasEnded ? $owed : Money::sum(array_map($leftOf, $late));
+        $overdue = $hasEnded ? $owed : $this->toPay($loan, $late, $owed);
         $plan = $loan->plan;
 
         return [
             'taken' => $taken, 'repaid' => Money::sum($of(LoanEntryType::Repaid)->pluck('principal')),
             'interest_paid' => $paid, 'interest_added' => $added, 'interest' => Money::add($paid, $added),
             'owed' => $owed, 'was_running' => $of(LoanEntryType::Owed)->isNotEmpty(),
-            'rows' => $rows, 'next' => $open === [] ? null : ['due_date' => $open[0]['due_date'], 'left' => $leftOf($open[0])],
+            'rows' => $rows, 'next' => $open === [] ? null : ['due_date' => $open[0]['due_date'], 'left' => $this->toPay($loan, [$open[0]], $owed)],
             'left_count' => count($open), 'overdue' => $overdue,
             'monthly' => $open === [] || $plan->installments === 1 ? '0.00' : Money::share($plan->installment_amount, '1', (string) $plan->every_months),
             'state' => match (true) {
@@ -88,7 +88,7 @@ class LoanCalculator
                 $isOwed || ($loan->isCc() ? $loan->closed_at === null : Money::isZero($taken)) => LoanState::Active,
                 default => LoanState::Completed,
             },
-            'fits' => ! $isOwed || $loan->isCc() || $plan === null || $this->fits($plan->installment_amount, $rows, $open, $owed),
+            'fits' => ! $isOwed || $loan->isCc() || $plan === null || $this->fits($plan, $open, $owed),
             'can_take' => $loan->isCc() && $loan->approved_amount !== null ? $this->atLeastZero(Money::sub($loan->approved_amount, $owed)) : null,
         ];
     }
@@ -103,14 +103,16 @@ class LoanCalculator
     {
         $entries = $loan->standingEntries->where('id', '<>', $without);
 
+        $owed = $this->atLeastZero(Money::sum($entries->map->owedChange()));
+
         // The interest the lender added is already a cost, so paying it back is principal.
         if ($this->hasAddedInterest($loan)) {
-            return ['principal' => Money::add($amount, '0'), 'interest' => '0.00'];
+            return ['principal' => Money::add(Money::compare($amount, $owed) > 0 ? $owed : $amount, '0'), 'interest' => '0.00'];
         }
 
         $rows = $loan->isCc() ? [] : $this->rows($loan, $entries);
 
-        return $rows === [] ? null : LoanSchedule::suggest($rows, $amount, $day, $this->atLeastZero(Money::sum($entries->map->owedChange())));
+        return $rows === [] ? null : LoanSchedule::suggest($rows, $amount, $day, $owed);
     }
 
     public function hasAddedInterest(Loan $loan): bool
@@ -151,18 +153,44 @@ class LoanCalculator
     }
 
     /**
-     * Whether the plan still pays off about what is owed. The lender divides each payment a little differently, so less than one installment does not matter.
+     * What to pay for these rows. After extra principal is paid the rows can ask for more than the loan still needs.
      *
-     * @param  list<array<string, mixed>>  $rows
+     * @param  array<array-key, array<string, mixed>>  $rows
+     */
+    private function toPay(Loan $loan, array $rows, string $owed): string
+    {
+        $left = Money::sum(array_map(fn (array $row): string => Money::sub($row['amount'], $row['covered']), $rows));
+        $interest = $this->hasAddedInterest($loan) ? '0' : Money::sum(array_map(fn (array $row): string => $this->atLeastZero(Money::sub($row['interest'], $row['covered'])), $rows));
+        $most = Money::add($owed, $interest);
+
+        return Money::compare($left, $most) > 0 ? $most : $left;
+    }
+
+    /**
+     * Whether the plan still pays off about what is owed. The lender divides each payment a little differently, so a tenth of an installment does not matter.
+     * Without a rate the plan only guesses the interest, and real interest is higher at first. Then more may be owed, as long as the installments can still pay it.
+     *
      * @param  list<array<string, mixed>>  $open
      */
-    private function fits(?string $installment, array $rows, array $open, string $owed): bool
+    private function fits(LoanPlan $plan, array $open, string $owed): bool
     {
-        $planned = Money::sum(array_map(fn (array $row): string => Money::sub($row['principal'], $this->atLeastZero(Money::sub($row['covered'], $row['interest']))), $open));
-        $difference = Money::sub($owed, $planned);
-        $difference = Money::compare($difference, '0') < 0 ? Money::negate($difference) : $difference;
+        if ($open === []) {
+            return false;
+        }
 
-        return $open !== [] && (count($rows) === 1 ? Money::isZero($difference) : Money::compare($difference, (string) $installment) < 0);
+        $planned = Money::sum(array_map(fn (array $row): string => Money::sub($row['principal'], $this->atLeastZero(Money::sub($row['covered'], $row['interest']))), $open));
+        $extra = Money::sub($planned, $owed);
+
+        if ($plan->installments === 1) {
+            return Money::isZero($extra);
+        }
+
+        $slack = Money::share($plan->installment_amount, '1', '10');
+        $left = Money::sum(array_map(fn (array $row): string => Money::sub($row['amount'], $row['covered']), $open));
+        $most = $plan->interest_rate === null ? Money::sub($left, $planned) : $slack;
+
+        // One taka for each installment is what the lender may round away.
+        return Money::compare($extra, $slack) < 0 && Money::compare(Money::negate($extra), Money::add($most, (string) $plan->installments)) <= 0;
     }
 
     private function atLeastZero(string $amount): string

@@ -135,12 +135,14 @@ class SaveLoanEntry
         $date = Day::parse(Typed::text($data['date'] ?? null));
         $note = BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null;
         $isRepaid = $type === LoanEntryType::Repaid;
+        $owed = $isRepaid && $existing === null ? $this->calculator->details($loan)['owed'] : null;
         $errors = array_filter([
             'amount' => $amount === null ? __('money.wrong_amount') : null,
             'principal' => match (true) {
                 ! $isRepaid || $amount === null || $interest === null => null,
                 $principal === null => __('money.wrong_amount'),
                 Money::compare(Money::add($principal, $interest), $amount) !== 0 => __('loans.loan_split_differs', ['amount' => Money::format($amount)]),
+                $owed !== null && Money::compare($principal, $owed) > 0 => __('loans.more_than_owed', ['amount' => Money::format($owed)]),
                 default => null,
             },
             'interest' => $isRepaid && $interest === null ? __('loans.write_interest') : null,

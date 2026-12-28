@@ -21,6 +21,7 @@ use App\Services\AccountsChecker;
 use App\Services\LedgerService;
 use App\Services\LoanCalculator;
 use App\Services\ReportService;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -195,7 +196,7 @@ it('is completed when nothing is owed, also with rows left', function () {
 it('starts a new plan from what is owed, and keeps the old one', function () {
     $loan = addLoan('100000', $this->plan);
     loanEntry(LoanEntryType::Repaid, $loan, '61000', ['principal' => '60000', 'interest' => '1000']);
-    expect(($this->details)($loan)['fits'])->toBeTrue();
+    expect(($this->details)($loan)['fits'])->toBeFalse();
     loanEntry(LoanEntryType::Taken, $loan, '20000');
     expect(($this->details)($loan)['fits'])->toBeFalse();
 
@@ -209,6 +210,51 @@ it('starts a new plan from what is owed, and keeps the old one', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-21 11:00', 'Asia/Dhaka'));
     loanEntry(LoanEntryType::Repaid, $loan, '10500', ['principal' => '10000', 'interest' => '500']);
     expect(($this->details)($loan)['left_count'])->toBe(5);
+});
+
+it('never asks for more than is owed after extra principal, and says the plan no longer fits', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-02-01 11:00', 'Asia/Dhaka'));
+    $loan = addLoan('100000', ['date' => '2026-01-01', 'interest_rate' => '12', 'installments' => '12', 'installment_amount' => '8885', 'first_due_date' => '2026-02-01']);
+    loanEntry(LoanEntryType::Repaid, $loan, '50000', ['date' => '2026-02-01', 'principal' => '49000', 'interest' => '1000']);
+    expect(($this->details)($loan)['fits'])->toBeFalse();
+
+    foreach (['2026-08-01' => '510', '2026-09-01' => '426.25', '2026-10-01' => '341.66', '2026-11-01' => '256.23', '2026-12-01' => '169.94'] as $date => $interest) {
+        loanEntry(LoanEntryType::Repaid, $loan, '8885', ['date' => $date, 'principal' => bcsub('8885', $interest, 2), 'interest' => $interest]);
+    }
+
+    $details = ($this->details)($loan);
+    $openInterest = Money::sum(array_map(fn (array $row): string => bccomp($row['interest'], $row['covered'], 2) > 0 ? bcsub($row['interest'], $row['covered'], 2) : '0', $details['rows']));
+    expect($details['owed'])->toBe('8279.08')->and($details['fits'])->toBeFalse()
+        ->and($details['overdue'])->toBe(Money::add('8279.08', $openInterest))
+        ->and(app(LoanCalculator::class)->dueNow()->sole()['amount'])->toBe($details['overdue'])
+        ->and(app(LoanCalculator::class)->suggest($loan->fresh(), '12193.46', today()->toImmutable()))->toBe(['principal' => '8279.08', 'interest' => $openInterest]);
+});
+
+it('fits the plan while the lender only divides the payments differently', function () {
+    $this->travelTo(CarbonImmutable::parse('2027-06-01 11:00', 'Asia/Dhaka'));
+    $loan = addLoan('100000', ['date' => '2026-12-05', 'installments' => '60', 'installment_amount' => '2225', 'first_due_date' => '2027-01-01']);
+
+    foreach (['01' => '1000', '02' => '988', '03' => '975', '04' => '963', '05' => '950', '06' => '938'] as $month => $interest) {
+        loanEntry(LoanEntryType::Repaid, $loan, '2225', ['date' => "2027-{$month}-01", 'principal' => bcsub('2225', $interest, 2), 'interest' => $interest]);
+        expect(($this->details)($loan)['fits'])->toBeTrue();
+    }
+});
+
+it('says the plan no longer fits when a forgotten payment is dated before it', function () {
+    $loan = addLoan('1000000', ['date' => '2026-10-01', 'interest_rate' => '9']);
+    app(ChangeLoanPlan::class)->handle((string) Str::uuid(), $loan->id, ['installments' => '24', 'installment_amount' => '47000', 'every_months' => '1', 'first_due_date' => '2027-01-01', 'interest_rate' => '9']);
+    expect(($this->details)($loan)['fits'])->toBeTrue();
+    loanEntry(LoanEntryType::Repaid, $loan, '47000', ['date' => '2026-11-01', 'principal' => '39500', 'interest' => '7500']);
+    expect(($this->details)($loan)['fits'])->toBeFalse();
+});
+
+it('moves the first day of the plan with the first entry of the loan', function () {
+    $loan = addLoan('1000000', ['interest_rate' => '9', 'installments' => '24', 'installment_amount' => '47000', 'first_due_date' => '2026-12-27']);
+    app(SaveLoan::class)->handle(['name' => 'Bank loan', 'lender' => 'BRAC Bank', 'kind' => 'term', 'date' => '2026-11-20', 'interest_rate' => '9'], $loan->id);
+    correctDocument(CorrectLoanEntry::class, $loan->entries()->sole(), loanEntryForm('1000000', ['date' => '2026-11-20']));
+    loanEntry(LoanEntryType::Repaid, $loan, '47000', ['date' => '2026-12-15', 'principal' => '39500', 'interest' => '7500']);
+
+    expect($loan->fresh()->plan->starts_on->toDateString())->toBe('2026-11-20')->and(($this->details)($loan))->toMatchArray(['left_count' => 23, 'fits' => true]);
 });
 
 it('refuses a plan for a CC and for a loan with nothing owed', function () {

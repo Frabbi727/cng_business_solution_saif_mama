@@ -37,6 +37,7 @@ trait ReviewsLoanPlan
                 ['label' => __('loans.installments'), 'value' => count($rows).' × '.Money::format($rows[0]['amount'])],
                 ['label' => __('loans.first_due_date'), 'value' => $day($rows[0])],
                 ...(count($rows) === 1 ? [] : [['label' => __('loans.last_due_date'), 'value' => $day(array_last($rows))]]),
+                ...(array_last($rows)['amount'] === $rows[0]['amount'] ? [] : [['label' => __('loans.last_installment'), 'value' => Money::format(array_last($rows)['amount'])]]),
             ],
             'sums' => [['label' => __('loans.plan_interest'), 'value' => Money::format(Money::sum(array_column($rows, 'interest'))), 'tone' => '']],
         ];

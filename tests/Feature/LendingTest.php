@@ -256,3 +256,20 @@ it('is only for the owner', function () {
     expect(fn () => lendMoney($this->rahim, '1'))->toThrow(AuthorizationException::class)
         ->and(fn () => receiveLending($lending, '1', '1', '0'))->toThrow(AuthorizationException::class);
 });
+
+it('corrects a lending that has several payments back', function () {
+    $lending = lendMoney(Borrower::factory()->create(), '500');
+    receiveLending($lending, '100', '100', '0');
+    receiveLending($lending, '50', '50', '0');
+    correctDocument(CorrectLending::class, $lending, lendingForm($lending->borrower, '500', ['note' => 'নতুন']));
+
+    expect($lending->fresh()->note)->toBe('নতুন')->and(app(AccountsChecker::class)->run())->toBe([]);
+});
+
+it('refuses more principal back than is left before the review', function () {
+    $lending = lendMoney(Borrower::factory()->create(), '500');
+    expect(fn () => app(ReceiveLending::class)->validate(moneyBackForm($lending, '600', '600', '0')))->toThrow(ValidationException::class);
+    $back = receiveLending($lending, '500', '500', '0');
+    correctDocument(CorrectLendingCollection::class, $back, moneyBackForm($lending, '400', '400', '0'));
+    expect($back->fresh()->principal)->toBe('400.00');
+});

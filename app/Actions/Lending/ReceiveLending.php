@@ -111,12 +111,17 @@ class ReceiveLending
         ];
         $lentOn = $clean['lending_id'] === null ? null : Lending::query()->findOrFail($clean['lending_id'])->date;
         $canAdd = $clean['amount'] !== null && $clean['principal'] !== null && $clean['interest'] !== null;
+        $left = $clean['lending_id'] === null ? null : Money::add(
+            $this->calculator->sums([$clean['lending_id']])[$clean['lending_id']]['left'],
+            (int) $existing?->lending_id === (int) $clean['lending_id'] ? $existing->principal : '0',
+        );
         $errors = array_filter([
             'lending_id' => $clean['lending_id'] === null ? __('loans.choose_lending') : null,
             'amount' => $clean['amount'] === null ? __('money.wrong_amount') : null,
             'principal' => match (true) {
                 $clean['principal'] === null => __('money.wrong_amount'),
                 $canAdd && Money::compare(Money::add($clean['principal'], $clean['interest']), $clean['amount']) !== 0 => __('loans.split_differs', ['amount' => Money::format($clean['amount'])]),
+                $canAdd && $left !== null && Money::compare($clean['principal'], $left) > 0 => __('loans.more_than_left', ['amount' => Money::format($left)]),
                 default => null,
             },
             'interest' => $clean['interest'] === null ? __('money.wrong_amount') : null,
