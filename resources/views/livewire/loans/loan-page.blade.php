@@ -11,15 +11,15 @@
         :tabs="[...($hasSchedule ? ['schedule' => __('loans.schedule')] : []), 'history' => [__('loans.history'), $entries->count()], 'about' => __('loans.about')]">
         <x-slot:about><span>{{ $loan->lender }}, {{ $loan->kind->label() }}</span></x-slot:about>
         <x-slot:actions>
-            @if ($isOwed)<x-button :href="route('loans.taken.pay', $loan)"><x-icon name="out" />{{ __($hasSchedule ? 'loans.pay_installment' : 'enums.loan_entry_type.repaid') }}</x-button>@endif
+            @if ($isOwed)<x-button :href="route('loans.taken.pay', $loan)"><x-icon name="out" />{{ __($hasSchedule ? 'loans.pay_installment' : 'loans.do.repaid') }}</x-button>@endif
             @if ($loan->isCc() && ! $isClosed)
-                <x-button variant="plain" :href="route('loans.taken.take', $loan)"><x-icon name="in" />{{ __('loans.take_money') }}</x-button>
-                <x-button variant="plain" :href="route('loans.taken.interest', $loan)"><x-icon name="plus" />{{ __('enums.loan_entry_type.interest') }}</x-button>
+                <x-button variant="plain" :href="route('loans.taken.take', $loan)"><x-icon name="in" />{{ __('loans.do.taken') }}</x-button>
+                <x-button variant="plain" :href="route('loans.taken.interest', $loan)"><x-icon name="plus" />{{ __('loans.do.interest') }}</x-button>
             @endif
             <x-more-menu>
                 @unless ($loan->isCc())
-                    <x-menu-item icon="in" :href="route('loans.taken.take', $loan)">{{ __('loans.take_money') }}</x-menu-item>
-                    <x-menu-item icon="plus" :href="route('loans.taken.interest', $loan)">{{ __('enums.loan_entry_type.interest') }}</x-menu-item>
+                    <x-menu-item icon="in" :href="route('loans.taken.take', $loan)">{{ __('loans.do.taken') }}</x-menu-item>
+                    <x-menu-item icon="plus" :href="route('loans.taken.interest', $loan)">{{ __('loans.do.interest') }}</x-menu-item>
                     @if ($isOwed)<x-menu-item icon="calendar" :href="route('loans.taken.plan', $loan)">{{ __($loan->plan ? 'loans.change_plan' : 'loans.make_plan') }}</x-menu-item>@endif
                 @endunless
                 <x-menu-item icon="edit" :href="route('loans.taken.edit', $loan)">{{ __('loans.change_loan') }}</x-menu-item>

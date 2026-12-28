@@ -26,7 +26,7 @@
                     <td class="text-mute tabular-nums max-sm:hidden">{{ $next ?? $limit }}</td>
                     <td class="text-right font-semibold whitespace-nowrap tabular-nums">{{ Money::format($details['owed']) }}</td>
                     <x-row-actions>
-                        @unless (Money::isZero($details['owed']))<x-icon-button icon="out" :href="route('loans.taken.pay', $loan)" :label="__('enums.loan_entry_type.repaid').': '.$loan->name" />@endunless
+                        @unless (Money::isZero($details['owed']))<x-icon-button icon="out" :href="route('loans.taken.pay', $loan)" :label="__('loans.do.repaid').': '.$loan->name" />@endunless
                         <x-icon-button icon="eye" :href="route('loans.taken.show', $loan)" :label="__('common.view').' '.$loan->name" class="max-sm:hidden" />
                     </x-row-actions>
                 </tr>

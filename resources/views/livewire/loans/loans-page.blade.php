@@ -10,7 +10,7 @@
         @if ($next)
             <div class="flex w-full flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                 <p class="min-w-0 break-words"><span class="block text-sm text-mute">{{ __('loans.next_payment') }}</span><span class="font-semibold tabular-nums">{{ $next['loan']->name }}, {{ Carbon\CarbonImmutable::parse($next['details']['next']['due_date'])->format('d/m/Y') }}, {{ Money::format($next['details']['next']['left']) }}</span></p>
-                <x-button variant="plain" :href="route('loans.taken.pay', $next['loan'])"><x-icon name="out" />{{ __('enums.loan_entry_type.repaid') }}</x-button>
+                <x-button variant="plain" :href="route('loans.taken.pay', $next['loan'])"><x-icon name="out" />{{ __('loans.do.repaid') }}</x-button>
             </div>
         @endif
     </div>
