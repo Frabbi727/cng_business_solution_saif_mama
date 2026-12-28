@@ -57,7 +57,7 @@ class LoanCalculator
     }
 
     /**
-     * @return array{taken: string, repaid: string, interest_paid: string, interest_added: string, interest: string, owed: string, was_running: bool,
+     * @return array{taken: string, repaid: string, waived: string, interest_paid: string, interest_added: string, interest: string, owed: string, was_running: bool,
      *     rows: list<array<string, mixed>>, next: ?array{due_date: string, left: string}, left_count: int, overdue: string, monthly: string, state: LoanState, fits: bool, can_take: ?string}
      */
     public function details(Loan $loan): array
@@ -76,7 +76,7 @@ class LoanCalculator
         $plan = $loan->plan;
 
         return [
-            'taken' => $taken, 'repaid' => Money::sum($of(LoanEntryType::Repaid)->pluck('principal')),
+            'taken' => $taken, 'repaid' => Money::sum($of(LoanEntryType::Repaid)->pluck('principal')), 'waived' => Money::sum($of(LoanEntryType::Waived)->pluck('amount')),
             'interest_paid' => $paid, 'interest_added' => $added, 'interest' => Money::add($paid, $added),
             'owed' => $owed, 'was_running' => $of(LoanEntryType::Owed)->isNotEmpty(),
             'rows' => $rows, 'next' => $open === [] ? null : ['due_date' => $open[0]['due_date'], 'left' => $this->toPay($loan, [$open[0]], $owed)],

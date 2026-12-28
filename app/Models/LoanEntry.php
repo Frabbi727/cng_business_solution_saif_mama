@@ -41,11 +41,11 @@ class LoanEntry extends Model implements Document
     }
 
     /**
-     * How much more is owed because of this. Below zero when it was paid back.
+     * How much more is owed because of this. Below zero when it was paid back or let go.
      */
     public function owedChange(): string
     {
-        return $this->type === LoanEntryType::Repaid ? Money::negate($this->principal) : $this->amount;
+        return in_array($this->type, [LoanEntryType::Repaid, LoanEntryType::Waived], true) ? Money::negate($this->principal) : $this->amount;
     }
 
     public function entryDrafts(): array
@@ -62,6 +62,7 @@ class LoanEntry extends Model implements Document
             // The money of an older loan was already spent on what the owner has in the shop.
             LoanEntryType::Owed => [EntryLine::debit(Account::fixed(AccountCode::OwnerCapital), $this->amount), EntryLine::credit($loans, $this->amount, loanId: $this->loan_id)],
             LoanEntryType::Repaid => [EntryLine::debit($loans, $this->principal, loanId: $this->loan_id), EntryLine::debit($interest, $this->interest), ...$this->moneyOut(PaymentPurpose::Payment)],
+            LoanEntryType::Waived => [EntryLine::debit($loans, $this->amount, loanId: $this->loan_id), EntryLine::credit(Account::fixed(AccountCode::OtherIncome), $this->amount)],
             LoanEntryType::Interest => [EntryLine::debit($interest, $this->amount), EntryLine::credit($loans, $this->amount, loanId: $this->loan_id)],
         })];
     }

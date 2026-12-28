@@ -133,7 +133,7 @@ it('reports what is out, what came back and the interest', function () {
     receiveLending($lending, '22000', '20000', '2000');
     $report = fn (Report $report) => app(ReportTables::class)->make($report, today()->startOfMonth()->toImmutable(), today()->toImmutable());
 
-    expect($report(Report::MoneyLent)->totals)->toBe(['lent' => '50000.00', 'back' => '20000.00', 'overdue' => '30000.00', 'left' => '30000.00'])
+    expect($report(Report::MoneyLent)->totals)->toBe(['lent' => '50000.00', 'back' => '20000.00', 'waived' => '0.00', 'overdue' => '30000.00', 'left' => '30000.00'])
         ->and($report(Report::MoneyBack)->totals)->toBe(['principal' => '20000.00', 'interest' => '2000.00', 'total' => '22000.00'])
         ->and($report(Report::LendingInterest)->totals)->toBe(['interest' => '2000.00'])
         ->and($report(Report::LendingInterest)->rows)->toHaveCount(1)

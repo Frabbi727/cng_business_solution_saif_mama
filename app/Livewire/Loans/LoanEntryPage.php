@@ -19,7 +19,7 @@ use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
- * Pay back a loan, take more money on it, or add the interest the lender charged.
+ * Pay back a loan, take more money on it, add the interest the lender charged, or note what the lender let go.
  */
 class LoanEntryPage extends Component
 {
@@ -41,6 +41,10 @@ class LoanEntryPage extends Component
         $this->type = $type;
         $this->form = ['amount' => '', 'principal' => '', 'interest' => '', 'date' => today()->toDateString(), 'note' => '', 'lines' => $this->firstLine()];
         $next = $this->type === LoanEntryType::Repaid ? $calculator->details($loan)['next'] : null;
+
+        if ($this->type === LoanEntryType::Waived) {
+            $this->form['amount'] = $calculator->details($loan)['owed'];
+        }
 
         if ($next !== null) {
             $this->form['amount'] = $next['left'];
@@ -65,7 +69,7 @@ class LoanEntryPage extends Component
         $isRepaid = $this->type === LoanEntryType::Repaid;
         $accounts = MoneyAccount::query()->findMany(array_column($data['lines'], 'money_account_id'))->pluck('name', 'id');
         $now = $calculator->details($this->loan)['owed'];
-        $after = $isRepaid ? Money::sub($now, $data['principal']) : Money::add($now, $data['amount']);
+        $after = $isRepaid || $this->type === LoanEntryType::Waived ? Money::sub($now, $data['principal']) : Money::add($now, $data['amount']);
         $changes = array_column($data['lines'], 'amount', 'money_account_id');
         $repeats = $save->repeats($this->type, $this->loan, $data);
         $limit = $this->type === LoanEntryType::Taken ? $this->loan->approved_amount : null;
@@ -78,6 +82,7 @@ class LoanEntryPage extends Component
                 'to' => match ($this->type) {
                     LoanEntryType::Repaid => $this->loan->lender,
                     LoanEntryType::Taken => $accounts->join(' + '),
+                    LoanEntryType::Waived => __('loans.waived'),
                     default => __('loans.owed'),
                 },
                 'amount' => $data['amount'],
@@ -87,6 +92,7 @@ class LoanEntryPage extends Component
             [
                 ...(count($data['lines']) > 1 ? array_map(fn (array $line): array => $row($accounts[$line['money_account_id']], $line['amount']), $data['lines']) : []),
                 ...($isRepaid ? [$row(__('loans.loan_principal'), $data['principal']), $row(__('loans.interest'), $data['interest'])] : []),
+                ...($this->type === LoanEntryType::Waived ? [$row(__('loans.waived'), $data['amount'])] : []),
                 $row(__('loans.owed_now'), $now),
                 $row(__('loans.owed_after'), $after, 'result'),
                 ...$this->accountSums($isRepaid ? array_map(Money::negate(...), $changes) : $changes),
@@ -97,6 +103,8 @@ class LoanEntryPage extends Component
                 ...$repeats->map(fn (LoanEntry $entry): string => __('loans.same_entry', ['what' => $this->type->label(), 'amount' => Money::format($entry->amount), 'by' => $entry->creator->name, 'time' => $entry->created_at->format('d/m/Y H:i')]))->all(),
             ])),
         );
+        // Nothing goes from one place to another when it is waived.
+        $review['route'] = $this->type === LoanEntryType::Waived ? null : $review['route'];
         $review['facts'] = [['label' => __('loans.loan_name'), 'value' => $this->loan->name], ...$review['facts']];
 
         $this->askToReview($review, 'store', [$this->requestId, $this->form, $repeats->modelKeys()]);

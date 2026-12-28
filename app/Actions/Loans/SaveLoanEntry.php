@@ -105,6 +105,7 @@ class SaveLoanEntry
         throw ValidationException::withMessages(match (true) {
             $entry->isCancelled() => ['item' => __('loans.needed_by_payments')],
             $entry->type === LoanEntryType::Repaid => ['principal' => __('loans.more_than_owed', ['amount' => Money::format(Money::compare($most, '0') > 0 ? $most : '0')])],
+            $entry->type === LoanEntryType::Waived => ['amount' => __('loans.waived_too_much', ['amount' => Money::format(Money::compare($most, '0') > 0 ? $most : '0')])],
             default => ['amount' => __('loans.needed_by_payments')],
         });
     }
@@ -121,7 +122,7 @@ class SaveLoanEntry
             throw ValidationException::withMessages(['item' => __('money.already_deleted')]);
         }
 
-        if ($existing === null && $loan->closed_at !== null && $type !== LoanEntryType::Repaid) {
+        if ($existing === null && $loan->closed_at !== null && ! in_array($type, [LoanEntryType::Repaid, LoanEntryType::Waived], true)) {
             throw ValidationException::withMessages(['item' => __('loans.open_first')]);
         }
 
@@ -135,9 +136,13 @@ class SaveLoanEntry
         $date = Day::parse(Typed::text($data['date'] ?? null));
         $note = BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null;
         $isRepaid = $type === LoanEntryType::Repaid;
-        $owed = $isRepaid && $existing === null ? $this->calculator->details($loan)['owed'] : null;
+        $owed = ($isRepaid || $type === LoanEntryType::Waived) && $existing === null ? $this->calculator->details($loan)['owed'] : null;
         $errors = array_filter([
-            'amount' => $amount === null ? __('money.wrong_amount') : null,
+            'amount' => match (true) {
+                $amount === null => __('money.wrong_amount'),
+                $type === LoanEntryType::Waived && $owed !== null && Money::compare($amount, $owed) > 0 => __('loans.waived_too_much', ['amount' => Money::format($owed)]),
+                default => null,
+            },
             'principal' => match (true) {
                 ! $isRepaid || $amount === null || $interest === null => null,
                 $principal === null => __('money.wrong_amount'),

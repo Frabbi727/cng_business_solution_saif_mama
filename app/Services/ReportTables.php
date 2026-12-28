@@ -229,9 +229,9 @@ class ReportTables
     {
         $rows = $this->loans->all()->reject(fn (array $row): bool => Money::isZero($row['details']['owed']))->map(fn (array $row): array => [
             'name' => $row['loan']->name, 'about' => $row['loan']->lender.', '.$row['loan']->kind->label(), 'next' => $row['details']['next']['due_date'] ?? null,
-            ...array_intersect_key($row['details'], array_flip(['taken', 'repaid', 'overdue', 'owed'])), 'url' => route('loans.taken.show', $row['loan']),
+            ...array_intersect_key($row['details'], array_flip(['taken', 'repaid', 'waived', 'overdue', 'owed'])), 'url' => route('loans.taken.show', $row['loan']),
         ])->sort($this->largestFirst('owed'))->values()->all();
-        $amounts = ['taken', 'repaid', 'overdue', 'owed'];
+        $amounts = ['taken', 'repaid', 'waived', 'overdue', 'owed'];
 
         return $this->table(['name' => 'text', 'about' => 'text', 'next' => 'date', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
     }
@@ -283,18 +283,18 @@ class ReportTables
         $sums = array_filter($this->lendings->sums(null), fn (array $sum): bool => ! Money::isZero($sum['left']));
         $rows = Lending::query()->with('borrower')->findMany(array_keys($sums))->map(fn (Lending $lending): array => [
             'name' => $lending->borrower->name, 'phone' => $lending->borrower->phone, 'about' => $lending->description, 'date' => $lending->date->toDateString(), 'due_back' => $lending->return_date?->toDateString(),
-            'lent' => $lending->amount, 'back' => $sums[$lending->id]['back'],
+            'lent' => $lending->amount, 'back' => $sums[$lending->id]['back'], 'waived' => $sums[$lending->id]['waived'],
             'overdue' => $this->lendings->state($lending, $sums[$lending->id]) === LendingState::Overdue ? $sums[$lending->id]['left'] : '0.00',
             'left' => $sums[$lending->id]['left'], 'url' => route('loans.lent.borrowers.show', $lending->borrower_id),
         ])->sort($this->largestFirst('left'))->values()->all();
-        $amounts = ['lent', 'back', 'overdue', 'left'];
+        $amounts = ['lent', 'back', 'waived', 'overdue', 'left'];
 
         return $this->table(['name' => 'text', 'phone' => 'text', 'about' => 'text', 'date' => 'date', 'due_back' => 'date', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
     }
 
     private function moneyBack(CarbonImmutable $from, CarbonImmutable $to): ReportTable
     {
-        $rows = LendingCollection::query()->standing()->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+        $rows = LendingCollection::query()->standing()->where('is_waived', false)->whereBetween('date', [$from->toDateString(), $to->toDateString()])
             ->with(['lending.borrower', 'paymentLines.moneyAccount'])->orderByDesc('date')->orderByDesc('id')->get()->map(fn (LendingCollection $back): array => [
                 'name' => $back->lending->borrower->name, 'about' => $back->lending->description, 'date' => $back->date->toDateString(), 'into' => $back->linesInWords(PaymentPurpose::Payment),
                 'principal' => $back->principal, 'interest' => $back->interest, 'total' => $back->amount, 'url' => $back->correctionUrl(),

@@ -14,36 +14,36 @@ use Illuminate\Support\Facades\DB;
 class LendingCalculator
 {
     /**
-     * A deleted lending has nothing out.
+     * A deleted lending has nothing out. When the rest was let go, no interest is expected any more either.
      *
      * @param  list<int>|null  $ids  null for every lending
-     * @return array<int, array{back: string, interest: string, left: string, interest_left: string}> by lending id
+     * @return array<int, array{back: string, interest: string, waived: string, left: string, interest_left: string}> by lending id
      */
     public function sums(?array $ids): array
     {
         $back = DB::table('lending_collections')->whereNull('cancelled_at')->when($ids !== null, fn ($query) => $query->whereIn('lending_id', $ids))
-            ->groupBy('lending_id')->selectRaw('lending_id, sum(principal) as principal, sum(interest) as interest');
+            ->groupBy('lending_id')->selectRaw('lending_id, sum(principal) as principal, sum(interest) as interest, sum(principal) filter (where is_waived) as waived');
 
         return DB::table('lendings')->when($ids !== null, fn ($query) => $query->whereIn('lendings.id', $ids))
             ->leftJoinSub($back, 'back', 'lending_id', '=', 'lendings.id')
             ->selectRaw(<<<'SQL'
-                lendings.id, coalesce(back.principal, 0)::text as back, coalesce(back.interest, 0)::text as interest,
+                lendings.id, (coalesce(back.principal, 0) - coalesce(back.waived, 0))::text as back, coalesce(back.waived, 0)::text as waived, coalesce(back.interest, 0)::text as interest,
                 (case when cancelled_at is null then lendings.amount - coalesce(back.principal, 0) else 0 end)::text as left_out,
-                (case when cancelled_at is null then greatest(lendings.interest - coalesce(back.interest, 0), 0) else 0 end)::text as interest_left
+                (case when cancelled_at is null and not (coalesce(back.waived, 0) > 0 and lendings.amount = back.principal) then greatest(lendings.interest - coalesce(back.interest, 0), 0) else 0 end)::text as interest_left
             SQL)->get()
             ->mapWithKeys(fn (object $row): array => [$row->id => [
-                'back' => Money::add($row->back, '0'), 'interest' => Money::add($row->interest, '0'),
+                'back' => Money::add($row->back, '0'), 'interest' => Money::add($row->interest, '0'), 'waived' => Money::add($row->waived, '0'),
                 'left' => Money::add($row->left_out, '0'), 'interest_left' => Money::add($row->interest_left, '0'),
             ]])->all();
     }
 
     /**
-     * @param  array{left: string}  $sums
+     * @param  array{left: string, waived: string}  $sums
      */
     public function state(Lending $lending, array $sums): LendingState
     {
         return match (true) {
-            Money::compare($sums['left'], '0') <= 0 => LendingState::Returned,
+            Money::compare($sums['left'], '0') <= 0 => Money::isZero($sums['waived']) ? LendingState::Returned : LendingState::Waived,
             $lending->return_date !== null && $lending->return_date->toDateString() < today()->toDateString() => LendingState::Overdue,
             default => LendingState::Out,
         };
@@ -96,18 +96,18 @@ class LendingCalculator
      * The sums of several lendings together.
      *
      * @param  iterable<Lending>  $lendings
-     * @param  array<int, array{back: string, interest: string, left: string, interest_left: string}>  $sums
-     * @return array{lent: string, back: string, interest: string, left: string, overdue: string}
+     * @param  array<int, array{back: string, interest: string, waived: string, left: string, interest_left: string}>  $sums
+     * @return array{lent: string, back: string, interest: string, waived: string, left: string, overdue: string}
      */
     public function totals(iterable $lendings, array $sums): array
     {
-        $totals = ['lent' => '0.00', 'back' => '0.00', 'interest' => '0.00', 'left' => '0.00', 'overdue' => '0.00'];
+        $totals = ['lent' => '0.00', 'back' => '0.00', 'interest' => '0.00', 'waived' => '0.00', 'left' => '0.00', 'overdue' => '0.00'];
 
         foreach ($lendings as $lending) {
             $sum = $sums[$lending->id];
             $isOverdue = $this->state($lending, $sum) === LendingState::Overdue;
 
-            foreach (['lent' => $lending->amount, 'back' => $sum['back'], 'interest' => $sum['interest'], 'left' => $sum['left'], 'overdue' => $isOverdue ? $sum['left'] : '0'] as $key => $amount) {
+            foreach (['lent' => $lending->amount, 'back' => $sum['back'], 'interest' => $sum['interest'], 'waived' => $sum['waived'], 'left' => $sum['left'], 'overdue' => $isOverdue ? $sum['left'] : '0'] as $key => $amount) {
                 $totals[$key] = Money::add($totals[$key], $amount);
             }
         }

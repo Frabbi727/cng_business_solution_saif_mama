@@ -10,6 +10,8 @@ enum LendingState: string
     case Out = 'out';
     case Overdue = 'overdue';
     case Returned = 'returned';
+    /** Nothing is out any more, but the rest was let go. */
+    case Waived = 'waived';
 
     public function label(): string
     {
@@ -22,7 +24,7 @@ enum LendingState: string
     public function tone(): string
     {
         return match ($this) {
-            self::Out => 'quiet',
+            self::Out, self::Waived => 'quiet',
             self::Overdue => 'bad',
             self::Returned => 'good',
         };

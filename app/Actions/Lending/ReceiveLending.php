@@ -35,26 +35,27 @@ class ReceiveLending
     ) {}
 
     /**
-     * Take back lent money, or a part of it.
+     * Take back lent money or a part of it, or let go of what will not come back.
      *
      * @param  array<string, mixed>  $data  lending_id, amount, principal, interest, date, note, lines
      * @param  list<int>|null  $seenRepeats  the same payments the owner was warned about. Null does not look for them.
+     * @param  bool  $isWaived  let it go: no money moves, and the data has no principal, interest or lines
      *
      * @throws RequestAlreadySavedException
      */
-    public function handle(string $requestId, array $data, ?array $seenRepeats = null): LendingCollection
+    public function handle(string $requestId, array $data, ?array $seenRepeats = null, bool $isWaived = false): LendingCollection
     {
         Gate::authorize('owner');
 
-        return $this->operations->run($requestId, OperationType::LendingCollection, function () use ($data, $seenRepeats): LendingCollection {
-            $clean = $this->validate($data);
+        return $this->operations->run($requestId, OperationType::LendingCollection, function () use ($data, $seenRepeats, $isWaived): LendingCollection {
+            $clean = $this->validate($data, isWaived: $isWaived);
 
             if ($seenRepeats !== null && $this->repeats($clean)->except($seenRepeats)->isNotEmpty()) {
                 throw ValidationException::withMessages(['item' => __('loans.same_now')]);
             }
 
             $collection = new LendingCollection(['created_by' => Auth::id()]);
-            // Money only comes in, so no account can go below zero.
+            // Money only comes in or does not move, so no account can go below zero.
             $this->posting->apply($clean['date'], true, fn () => $this->write($collection, $clean));
             $this->logger->record(LogAction::Created, $collection, 'log.document.created', $collection->logSummary(), [], $collection->logValues());
 
@@ -70,7 +71,7 @@ class ReceiveLending
      */
     public function repeats(array $clean): Collection
     {
-        return LendingCollection::query()->standing()->with('creator')->where('lending_id', $clean['lending_id'])
+        return LendingCollection::query()->standing()->with('creator')->where('lending_id', $clean['lending_id'])->where('is_waived', $clean['is_waived'])
             ->where('amount', $clean['amount'])->where('date', $clean['date']->toDateString())->orderBy('id')->get();
     }
 
@@ -88,7 +89,7 @@ class ReceiveLending
         $left = $this->calculator->sums([$collection->lending_id])[$collection->lending_id]['left'];
 
         if (Money::compare($left, '0') < 0) {
-            throw ValidationException::withMessages(['principal' => __('loans.more_than_left', ['amount' => Money::format(Money::add($left, $collection->principal))])]);
+            throw ValidationException::withMessages([$collection->is_waived ? 'amount' : 'principal' => __('loans.more_than_left', ['amount' => Money::format(Money::add($left, $collection->principal))])]);
         }
     }
 
@@ -98,14 +99,17 @@ class ReceiveLending
      *
      * @throws ValidationException
      */
-    public function validate(array $data, ?LendingCollection $existing = null): array
+    public function validate(array $data, ?LendingCollection $existing = null, bool $isWaived = false): array
     {
+        $isWaived = $existing === null ? $isWaived : $existing->is_waived;
+        $amount = Money::parse(Typed::text($data['amount'] ?? null));
         $part = fn (string $field): ?string => ($typed = Typed::text($data[$field] ?? null)) === '' ? '0.00' : Money::parseOrZero($typed);
         $clean = [
             'lending_id' => Choice::any(Lending::query()->standing(), $data['lending_id'] ?? null),
-            'amount' => Money::parse(Typed::text($data['amount'] ?? null)),
-            'principal' => $part('principal'),
-            'interest' => $part('interest'),
+            'is_waived' => $isWaived,
+            'amount' => $amount,
+            'principal' => $isWaived ? $amount : $part('principal'),
+            'interest' => $isWaived ? '0.00' : $part('interest'),
             'date' => Day::parse(Typed::text($data['date'] ?? null)),
             'note' => BanglaText::normalize(Typed::text($data['note'] ?? null)) ?: null,
         ];
@@ -117,8 +121,13 @@ class ReceiveLending
         );
         $errors = array_filter([
             'lending_id' => $clean['lending_id'] === null ? __('loans.choose_lending') : null,
-            'amount' => $clean['amount'] === null ? __('money.wrong_amount') : null,
+            'amount' => match (true) {
+                $clean['amount'] === null => __('money.wrong_amount'),
+                $isWaived && $left !== null && Money::compare($clean['amount'], $left) > 0 => __('loans.more_than_left', ['amount' => Money::format($left)]),
+                default => null,
+            },
             'principal' => match (true) {
+                $isWaived => null,
                 $clean['principal'] === null => __('money.wrong_amount'),
                 $canAdd && Money::compare(Money::add($clean['principal'], $clean['interest']), $clean['amount']) !== 0 => __('loans.split_differs', ['amount' => Money::format($clean['amount'])]),
                 $canAdd && $left !== null && Money::compare($clean['principal'], $left) > 0 => __('loans.more_than_left', ['amount' => Money::format($left)]),
@@ -133,6 +142,6 @@ class ReceiveLending
             throw ValidationException::withMessages($errors);
         }
 
-        return [...$clean, 'lines' => PaymentLines::parse($data['lines'] ?? null, $clean['amount'], 'lines', $existing?->paymentLines->pluck('money_account_id')->all() ?? [])];
+        return [...$clean, 'lines' => $isWaived ? [] : PaymentLines::parse($data['lines'] ?? null, $clean['amount'], 'lines', $existing?->paymentLines->pluck('money_account_id')->all() ?? [])];
     }
 }

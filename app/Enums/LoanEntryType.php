@@ -13,6 +13,8 @@ enum LoanEntryType: string
     case Repaid = 'repaid';
     /** Interest the lender added to what is owed. */
     case Interest = 'interest';
+    /** What the lender let go. No money moves. */
+    case Waived = 'waived';
 
     public function label(): string
     {

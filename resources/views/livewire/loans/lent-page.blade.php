@@ -5,6 +5,7 @@
         <x-figure :label="__('loans.overdue')" :value="Money::format($totals['overdue'])" :tone="Money::isZero($totals['overdue']) ? '' : 'bad'" />
         <x-figure :label="__('loans.total_lent')" :value="Money::format($totals['lent'])" />
         <x-figure :label="__('loans.came_back')" :value="Money::format($totals['back'])" />
+        @unless (Money::isZero($totals['waived']))<x-figure :label="__('loans.waived')" :value="Money::format($totals['waived'])" />@endunless
         <x-figure :label="__('loans.interest_received')" :value="Money::format($totals['interest'])" />
     </x-figures>
     <x-panel :$rows>

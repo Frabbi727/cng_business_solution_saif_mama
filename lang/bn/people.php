@@ -47,7 +47,7 @@ return [
     'print_receipt' => 'রসিদ প্রিন্ট করুন',
     'baki_on' => ':date তারিখে বাকি',
     'baki_added' => 'বাকি বাড়লো',
-    'baki_paid' => 'শোধ বা মাফ',
+    'baki_paid' => 'শোধ বা মওকুফ',
     'dues_and_payments' => 'বাকি ও পরিশোধ',
     'total_bill' => 'মোট বিল',
     'total_paid' => 'মোট পরিশোধ',

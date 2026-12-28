@@ -71,6 +71,7 @@ return [
         'other' => 'অন্যান্য',
     ],
     'loan_entry_type' => [
+        'waived' => 'ঋণদাতার মওকুফ',
         'taken' => 'ঋণের টাকা নেওয়া',
         'owed' => 'আগের বাকি ঋণ',
         'repaid' => 'ঋণ শোধ',
@@ -87,6 +88,7 @@ return [
         'percent' => 'শতাংশ',
     ],
     'lending_state' => [
+        'waived' => 'মওকুফ',
         'out' => 'বাকি আছে',
         'overdue' => 'সময় পার',
         'returned' => 'ফেরত এসেছে',
@@ -102,7 +104,7 @@ return [
         'expense_category' => 'খরচের ধরন',
         'part' => 'মাল',
         'part_sale' => 'বিক্রির বিল',
-        'part_sale_waiver' => 'মবিলের মাফ',
+        'part_sale_waiver' => 'মবিলের মওকুফ',
         'part_return' => 'মবিল ফেরত',
         'part_adjustment' => 'স্টক গণনা বা নষ্ট',
         'staff' => 'স্টাফ',
@@ -129,7 +131,7 @@ return [
         'contract' => 'চুক্তি',
         'cng_unit' => 'সিএনজি',
         'customer_payment' => 'কাস্টমারের টাকা',
-        'contract_adjustment' => 'মাফ বা লেট ফি',
+        'contract_adjustment' => 'মওকুফ বা লেট ফি',
         'contract_reschedule' => 'কিস্তির নতুন তারিখ',
         'contract_return' => 'সিএনজি ফেরত',
     ],
@@ -177,7 +179,7 @@ return [
         'cancelled' => 'মুছে ফেলা',
     ],
     'adjustment_type' => [
-        'waiver' => 'মাফ',
+        'waiver' => 'মওকুফ',
         'charge' => 'লেট ফি',
     ],
     'part_adjustment_reason' => [

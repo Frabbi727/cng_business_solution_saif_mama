@@ -71,6 +71,7 @@ return [
         'other' => 'Other',
     ],
     'loan_entry_type' => [
+        'waived' => 'Waived by the lender',
         'taken' => 'Loan money taken',
         'owed' => 'Loan owed from before',
         'repaid' => 'Loan paid back',
@@ -87,6 +88,7 @@ return [
         'percent' => 'A percentage',
     ],
     'lending_state' => [
+        'waived' => 'Waived',
         'out' => 'Out',
         'overdue' => 'Overdue',
         'returned' => 'Returned',

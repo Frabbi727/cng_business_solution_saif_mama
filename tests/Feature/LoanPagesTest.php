@@ -171,7 +171,7 @@ it('reports what is owed, what was paid and the interest', function () {
     loanEntry(LoanEntryType::Interest, $loan, '300');
     $report = fn (Report $report, ?int $account = null) => app(ReportTables::class)->make($report, today()->startOfMonth()->toImmutable(), today()->toImmutable(), $account);
 
-    expect($report(Report::LoansOwed)->totals)->toBe(['taken' => '100000.00', 'repaid' => '4000.00', 'overdue' => '6000.00', 'owed' => '96300.00'])
+    expect($report(Report::LoansOwed)->totals)->toBe(['taken' => '100000.00', 'repaid' => '4000.00', 'waived' => '0.00', 'overdue' => '6000.00', 'owed' => '96300.00'])
         ->and($report(Report::LoanPayments)->totals)->toBe(['principal' => '4000.00', 'interest' => '1000.00', 'total' => '5000.00'])
         ->and($report(Report::LoanInterest)->totals)->toBe(['paid' => '1000.00', 'added' => '300.00', 'total' => '1300.00'])
         ->and($report(Report::Profit)->totals)->toBe(['amount' => '-1300.00'])

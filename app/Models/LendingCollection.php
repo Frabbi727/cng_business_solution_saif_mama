@@ -15,7 +15,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Lent money that came back. Only the interest is income.
+ * Lent money that came back, where only the interest is income. Or a part that was let go, where no money moves and it is a loss.
  */
 class LendingCollection extends Model implements Document
 {
@@ -23,12 +23,14 @@ class LendingCollection extends Model implements Document
 
     protected $guarded = ['id'];
 
+    protected $attributes = ['is_waived' => false];
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
-        return [...$this->documentCasts(), 'amount' => 'decimal:2', 'principal' => 'decimal:2', 'interest' => 'decimal:2'];
+        return [...$this->documentCasts(), 'amount' => 'decimal:2', 'principal' => 'decimal:2', 'interest' => 'decimal:2', 'is_waived' => 'boolean'];
     }
 
     /**
@@ -41,9 +43,19 @@ class LendingCollection extends Model implements Document
 
     public function entryDrafts(): array
     {
-        return $this->isCancelled() ? [] : [new EntryDraft('lending_back', CarbonImmutable::parse($this->date), [
+        if ($this->isCancelled()) {
+            return [];
+        }
+
+        $lent = EntryLine::credit(Account::fixed(AccountCode::MoneyLent), $this->principal, borrowerId: $this->lending->borrower_id);
+
+        if ($this->is_waived) {
+            return [new EntryDraft('lending_waived', CarbonImmutable::parse($this->date), [EntryLine::debit(Account::fixed(AccountCode::SettlementLoss), $this->principal), $lent])];
+        }
+
+        return [new EntryDraft('lending_back', CarbonImmutable::parse($this->date), [
             ...$this->moneyIn(PaymentPurpose::Payment),
-            EntryLine::credit(Account::fixed(AccountCode::MoneyLent), $this->principal, borrowerId: $this->lending->borrower_id),
+            $lent,
             EntryLine::credit(Account::fixed(AccountCode::LendingInterest), $this->interest),
         ])];
     }
@@ -55,7 +67,12 @@ class LendingCollection extends Model implements Document
 
     public function entryTitle(): string
     {
-        return __('enums.item_type.lending_collection');
+        return __($this->titleKey());
+    }
+
+    private function titleKey(): string
+    {
+        return $this->is_waived ? 'loans.lending_waived' : 'enums.item_type.lending_collection';
     }
 
     public function entryDetail(): ?string
@@ -74,16 +91,16 @@ class LendingCollection extends Model implements Document
             'date' => $this->date->toDateString(),
             'borrower' => $this->borrowerName(),
             'amount' => $this->amount,
-            'principal' => $this->principal,
-            'interest' => $this->interest,
-            'money_account' => $this->linesInWords(PaymentPurpose::Payment),
+            'principal' => $this->is_waived ? null : $this->principal,
+            'interest' => $this->is_waived ? null : $this->interest,
+            'money_account' => $this->is_waived ? null : $this->linesInWords(PaymentPurpose::Payment),
             'note' => $this->note,
         ], fn (?string $value): bool => $value !== null);
     }
 
     public function logSummary(): array
     {
-        return ['type' => 'trans:enums.item_type.lending_collection', 'name' => $this->borrowerName(), 'amount' => Money::format($this->amount)];
+        return ['type' => 'trans:'.$this->titleKey(), 'name' => $this->borrowerName(), 'amount' => Money::format($this->amount)];
     }
 
     private function borrowerName(): string

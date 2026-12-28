@@ -13,6 +13,8 @@
     </fieldset>
 @elseif ($type === LoanEntryType::Interest)
     <p class="text-sm text-mute">{{ __('loans.added_interest_hint') }}</p>
+@elseif ($type === LoanEntryType::Waived)
+    <p class="text-sm text-mute">{{ __('loans.loan_waived_hint') }}</p>
 @endif
 @if ($type->movesMoney())
     <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__($type === LoanEntryType::Repaid ? 'money.from_which_account' : 'money.to_which_account')" :way="$type === LoanEntryType::Repaid ? 'out' : 'in'" amounts="form.amount" />

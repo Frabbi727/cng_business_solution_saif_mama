@@ -81,6 +81,7 @@ Interest theke 20,000 | Loss 0
 - Add a loan: name, lender, kind, and whether the money comes in now or the loan was already running. Installments are optional; a CC has none.
 - Loan page: figures, then tabs for the schedule, everything that happened, and the details with older plans.
 - Pay back, Take money and Bank added interest each have their own page. The next installment and its split are filled in and can be changed.
+- Lender waived the rest, and Waive the rest on a lending, have their own page. They move no money.
 - Change the plan starts new installments from what is owed now.
 
 ## Money lent (owner only)

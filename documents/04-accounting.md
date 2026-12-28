@@ -26,7 +26,7 @@ The owner never sees this. The agent must follow it exactly.
 | 5000 | CNG cost of sales | expense |
 | 5010 | Parts cost of sales | expense |
 | 6000+ | Shop expenses (one per category) | expense |
-| 6900 | Settlement loss (maf) | expense |
+| 6900 | Settlement loss (waived) | expense |
 | 6910 | Stock loss | expense |
 | 6920 | Cash short or over | expense |
 | 6930 | Loan interest | expense |
@@ -41,12 +41,12 @@ Skip any line whose amount is zero.
 | Pay supplier | Supplier dena | Cash |
 | Sell CNG | Cash: down payment; Customer baki: principal + interest; Discount given; CNG cost of sales | CNG sales: full price; Interest not yet earned: interest; CNG stock: cost |
 | Receive kisti | Cash: amount; Interest not yet earned: interest part | Customer baki: amount; Interest income: interest part |
-| Maf on a contract | Interest not yet earned: interest part; Settlement loss: the rest | Customer baki: amount |
+| Waiver on a contract | Interest not yet earned: interest part; Settlement loss: the rest | Customer baki: amount |
 | Late fee | Customer baki | Late fee income |
 | Sell parts | Cash: paid now; Customer baki: the rest; Discount given; Parts cost of sales | Parts sales: full price; Parts stock: cost |
 | Receive parts baki later | Cash | Customer baki |
 | Parts come back | Parts sales: value + its discount; Customer baki: refund; Parts stock: cost, if it goes back into stock | Discount given: its discount; Customer baki: value; Cash: refund; Parts cost of sales: cost |
-| Maf on a parts sale | Settlement loss (parts) | Customer baki |
+| Waiver on a parts sale | Settlement loss (parts) | Customer baki |
 | Stock damage or shortage | Stock loss | Parts stock |
 | Extra stock found | Parts stock | Stock loss |
 | Expense | Expense: full amount | Staff advance: advance used; Unpaid bills: the rest |
@@ -55,10 +55,12 @@ Skip any line whose amount is zero.
 | Take loan money | Cash | Loans taken |
 | A loan already running before the app | Owner capital | Loans taken |
 | Pay back a loan | Loans taken: principal; Loan interest: interest | Cash: amount |
+| Lender waives a part of a loan | Loans taken | Other income |
 | Bank adds interest to a loan | Loan interest | Loans taken |
 | Lend money | Money lent | Cash |
 | Money that was already lent before the app | Money lent | Owner capital |
 | Lent money comes back | Cash: amount | Money lent: principal; Interest from lending: interest |
+| Let go of lent money | Settlement loss | Money lent |
 | Owner takes money | Owner drawings | Cash |
 | Owner puts money in | Cash | Owner capital |
 | Transfer between money accounts | Receiving account: amount; Bank charge: fee | Giving account: amount + fee |
@@ -124,8 +126,10 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 - Never asks for more than what is owed plus the open interest of the rows that are due.
 - Overdue: a row or the end date of a CC has passed and money is owed. Completed: nothing is owed. A CC at zero stays active until it is closed.
 - Everything here has division `common`.
+- Waived by the lender: owed falls, no money moves, and it is other income. It does not cover installments, so a part waived makes the plan no longer fit.
 
 ## Money lent
+- Waived: no money moves and the part is a loss. Never more than is left. When the rest is waived, agreed interest is no longer expected. If the money comes after all, delete or correct the waiver first.
 - The principal never touches profit. Interest is income on the day it is received; the agreed interest is only an expectation and is not posted.
 - A percentage is of the whole amount, once, not for each year.
 - Suggested split of a payment: interest = amount × interest left ÷ (principal left + interest left). The last payment takes all that is left, and the app never calls more than that interest. The owner can type over it, but principal + interest must equal the amount.
@@ -166,7 +170,7 @@ Entered once, on the start date, as one entry. Debit cash, stock, customer baki,
 7. Assets = liabilities + equity + profit.
 8. Going through every CNG, contract and product again changes nothing.
 9. Advance given less advance used = account 1300, for each member of staff.
-10. Money lent less principal back = account 1400, for each borrower.
+10. Money lent less principal back and waived = account 1400, for each borrower.
 11. What the entries of a loan say is owed = account 2300, for each loan.
 
 After each correction only the entries, day closes, customers, staff, borrowers and loans it touched are checked. Everything is checked nightly and on the owner's first visit of the day.

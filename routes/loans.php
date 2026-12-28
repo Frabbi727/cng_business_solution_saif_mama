@@ -8,6 +8,7 @@ use App\Livewire\Loans\EditLendingCollectionPage;
 use App\Livewire\Loans\EditLendingPage;
 use App\Livewire\Loans\EditLoanEntryPage;
 use App\Livewire\Loans\EditLoanPage;
+use App\Livewire\Loans\LendingWaivePage;
 use App\Livewire\Loans\LendPage;
 use App\Livewire\Loans\LentPage;
 use App\Livewire\Loans\LoanEntryPage;
@@ -24,7 +25,7 @@ Route::prefix('loans/taken')->name('loans.taken')->middleware('can:owner')->grou
     Route::livewire('/{loan}/edit', EditLoanPage::class)->whereNumber('loan')->name('.edit');
     Route::livewire('/{loan}/plan', LoanPlanPage::class)->whereNumber('loan')->name('.plan');
 
-    foreach (['pay' => LoanEntryType::Repaid, 'take' => LoanEntryType::Taken, 'interest' => LoanEntryType::Interest] as $page => $type) {
+    foreach (['pay' => LoanEntryType::Repaid, 'take' => LoanEntryType::Taken, 'interest' => LoanEntryType::Interest, 'waive' => LoanEntryType::Waived] as $page => $type) {
         Route::livewire('/{loan}/'.$page, LoanEntryPage::class)->whereNumber('loan')->defaults('type', $type->value)->name('.'.$page);
     }
 
@@ -38,5 +39,6 @@ Route::prefix('loans/lent')->name('loans.lent')->middleware('can:owner')->group(
     Route::livewire('/borrowers/{borrower}', BorrowerPage::class)->whereNumber('borrower')->name('.borrowers.show');
     Route::livewire('/borrowers/{borrower}/edit', BorrowerFormPage::class)->whereNumber('borrower')->name('.borrowers.edit');
     Route::livewire('/lendings/{lending}', EditLendingPage::class)->whereNumber('lending')->name('.lendings.edit');
+    Route::livewire('/lendings/{lending}/waive', LendingWaivePage::class)->whereNumber('lending')->name('.lendings.waive');
     Route::livewire('/back/{lendingCollection}', EditLendingCollectionPage::class)->whereNumber('lendingCollection')->name('.back.edit');
 });

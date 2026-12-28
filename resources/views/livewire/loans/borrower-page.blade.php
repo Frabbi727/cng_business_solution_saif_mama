@@ -20,6 +20,7 @@
             @unless (Money::isZero($totals['overdue']))<x-figure :label="__('loans.overdue')" :value="Money::format($totals['overdue'])" tone="bad" />@endunless
             <x-figure :label="__('loans.total_lent')" :value="Money::format($totals['lent'])" />
             <x-figure :label="__('loans.came_back')" :value="Money::format($totals['back'])" />
+            @unless (Money::isZero($totals['waived']))<x-figure :label="__('loans.waived')" :value="Money::format($totals['waived'])" />@endunless
             <x-figure :label="__('loans.interest_received')" :value="Money::format($totals['interest'])" />
         </x-slot:figures>
         <x-tab-panel name="lendings" first>
@@ -46,7 +47,9 @@
                                     @if ($lending->note)<p class="text-sm break-words text-mute">{{ $lending->note }}</p>@endif
                                     <p class="text-sm break-words text-mute">{{ $lending->already_running ? __('loans.already_running') : $lending->linesInWords(PaymentPurpose::Payment) }}</p>
                                     @unless (Money::isZero($sum['interest_left']))<p class="text-sm text-mute tabular-nums">{{ __('loans.interest_left') }}: {{ Money::format($sum['interest_left']) }}</p>@endunless
+                                    @unless (Money::isZero($sum['waived']))<p class="text-sm text-mute tabular-nums">{{ __('loans.waived') }}: {{ Money::format($sum['waived']) }}</p>@endunless
                                     <p class="text-sm text-mute tabular-nums sm:hidden">{{ __('loans.total_lent') }} {{ Money::format($lending->amount) }}@if ($lending->return_date)<br>{{ __('loans.due_back') }}: {{ $lending->return_date->format('d/m/Y') }}@endif</p>
+                                    @unless (Money::isZero($sum['left']))<a href="{{ route('loans.lent.lendings.waive', $lending) }}" class="inline-flex min-h-11 items-center text-sm font-medium text-brand-dark hover:underline">{{ __('loans.waive_rest') }}</a>@endunless
                                 </td>
                                 <td class="whitespace-nowrap text-mute tabular-nums max-sm:hidden">{{ $lending->return_date?->format('d/m/Y') ?? __('loans.no_date') }}</td>
                                 <td class="text-right whitespace-nowrap tabular-nums max-sm:hidden">{{ Money::format($lending->amount) }}</td>
@@ -79,8 +82,9 @@
                             <tr wire:key="back-{{ $payment->id }}" @class(['text-mute line-through' => $payment->isCancelled()])>
                                 <td>
                                     <a href="{{ $payment->correctionUrl() }}" class="font-medium whitespace-nowrap text-brand-dark tabular-nums hover:underline">{{ $payment->date->format('d/m/Y') }}</a>
+                                    @if ($payment->is_waived)<x-badge class="ml-1">{{ __('loans.waived') }}</x-badge>@endif
                                     @if ($payment->isCancelled())<x-badge tone="bad" class="ml-1">{{ __('parts.deleted') }}</x-badge>@endif
-                                    <p class="text-sm break-words text-mute">{{ collect([$payment->lending->description, $payment->linesInWords(PaymentPurpose::Payment), $payment->note, $payment->creator->name])->filter()->join(', ') }}</p>
+                                    <p class="text-sm break-words text-mute">{{ collect([$payment->lending->description, $payment->is_waived ? null : $payment->linesInWords(PaymentPurpose::Payment), $payment->note, $payment->creator->name])->filter()->join(', ') }}</p>
                                     <p class="text-sm text-mute tabular-nums sm:hidden">{{ __('loans.principal') }} {{ Money::format($payment->principal) }}<br>{{ __('loans.interest') }} {{ Money::format($payment->interest) }}</p>
                                 </td>
                                 <td class="text-right whitespace-nowrap tabular-nums max-sm:hidden">{{ Money::format($payment->principal) }}</td>

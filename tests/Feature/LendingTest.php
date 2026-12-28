@@ -46,7 +46,7 @@ it('keeps the principal out of profit and counts the interest when it comes (wor
         ->and(balanceOf(AccountCode::LendingInterest))->toBe('2000.00')
         ->and(balanceOf(AccountCode::InterestIncome))->toBe('0.00')
         ->and(($this->profit)())->toBe('2000.00')
-        ->and(($this->sums)($lending))->toBe(['back' => '20000.00', 'interest' => '2000.00', 'left' => '30000.00', 'interest_left' => '3000.00'])
+        ->and(($this->sums)($lending))->toBe(['back' => '20000.00', 'interest' => '2000.00', 'waived' => '0.00', 'left' => '30000.00', 'interest_left' => '3000.00'])
         ->and(app(LedgerService::class)->borrowerBalances([$this->rahim->id]))->toBe([$this->rahim->id => '30000.00'])
         ->and(app(AccountsChecker::class)->run())->toBe([]);
 });

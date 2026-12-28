@@ -22,6 +22,7 @@
                     <x-menu-item icon="plus" :href="route('loans.taken.interest', $loan)">{{ __('loans.do.interest') }}</x-menu-item>
                     @if ($isOwed)<x-menu-item icon="calendar" :href="route('loans.taken.plan', $loan)">{{ __($loan->plan ? 'loans.change_plan' : 'loans.make_plan') }}</x-menu-item>@endif
                 @endunless
+                @if ($isOwed)<x-menu-item icon="check" :href="route('loans.taken.waive', $loan)">{{ __('loans.do.waived') }}</x-menu-item>@endif
                 <x-menu-item icon="edit" :href="route('loans.taken.edit', $loan)">{{ __('loans.change_loan') }}</x-menu-item>
                 @if ($loan->isCc() && ($isClosed || ! $isOwed))<x-menu-item icon="power" wire:click="askToClose">{{ __($isClosed ? 'loans.open_again' : 'loans.close') }}</x-menu-item>@endif
                 @unless ($hasStanding)<x-menu-item icon="trash" danger wire:click="askToDelete">{{ __('settings.delete') }}</x-menu-item>@endunless
@@ -42,6 +43,7 @@
             @if ($details['can_take'] !== null && ! $isClosed)<x-figure :label="__('loans.can_take')" :value="Money::format($details['can_take'])" />@endif
             <x-figure :label="__('loans.taken')" :value="Money::format($details['taken'])" />
             <x-figure :label="__('loans.principal_repaid')" :value="Money::format($details['repaid'])" />
+            @unless (Money::isZero($details['waived']))<x-figure :label="__('loans.waived')" :value="Money::format($details['waived'])" />@endunless
             <x-figure :label="__('loans.interest')" :value="Money::format($details['interest'])" />
             @if ($hasSchedule && $isOwed)<x-figure :label="__('loans.left_count')" :value="(string) $details['left_count']" />@endif
         </x-slot:figures>
