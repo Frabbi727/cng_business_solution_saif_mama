@@ -1,6 +1,6 @@
 <div>
     <x-money-page>
-        <x-form-page :button="__('money.check_entry')">
+        <x-form-page :title="__('money.new_entry')" :button="__('money.check_entry')">
             <x-supplier-payment-fields :$form :$suppliers :$supplier :$accounts :$balance />
         </x-form-page>
         @unless (App\Support\Money::isZero($unpaidBills))

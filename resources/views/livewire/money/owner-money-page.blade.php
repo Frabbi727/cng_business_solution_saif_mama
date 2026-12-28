@@ -1,7 +1,7 @@
 <div>
     <x-money-page>
         <x-saved-earlier :id="$savedEarlierId" />
-        <x-form-page :button="__('money.check_entry')">
+        <x-form-page :title="__('money.new_entry')" :button="__('money.check_entry')">
             <x-money-direction name="form.type" :label="__('money.what_happened')" :$out :$in />
             <x-money-entry-fields :$accounts :$comesIn />
         </x-form-page>

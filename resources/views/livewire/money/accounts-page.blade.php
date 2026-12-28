@@ -2,7 +2,7 @@
     <x-item-error />
     <x-panel>
         <x-slot:toolbar>
-            <dl class="flex items-baseline gap-2"><dt class="text-mute">{{ __('money.total_in_hand') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ App\Support\Money::format($total) }}</dd></dl>
+            <dl class="flex items-baseline gap-2 self-center max-sm:w-full max-sm:justify-between"><dt class="text-mute">{{ __('money.total_in_hand') }}</dt><dd class="text-xl font-semibold tabular-nums">{{ App\Support\Money::format($total) }}</dd></dl>
             <x-button :href="route('money.accounts.new')" class="max-sm:w-full sm:ml-auto"><x-icon name="plus" />{{ __('money.add_account') }}</x-button>
         </x-slot:toolbar>
         <x-list-table>

@@ -1,5 +1,5 @@
 @props(['title' => null])
-<section {{ $attributes->class('rounded-lg border border-line bg-white p-4 sm:p-5') }}>
+<section {{ $attributes->class('rounded-lg border border-line bg-white p-4') }}>
     @if ($title)
         <h2 class="mb-3 font-semibold">{{ $title }}</h2>
     @endif

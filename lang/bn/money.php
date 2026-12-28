@@ -123,6 +123,7 @@ return [
     'account_now' => ':name এ এখন আছে',
     'account_after' => ':name এ এরপর থাকবে',
     'charge_from' => 'চার্জ, এটিও :name থেকে',
+    'new_entry' => 'নতুন হিসাব',
     'entered_before' => 'আগের হিসাব',
     'moved_before' => 'আগে যা সরানো হয়েছে',
     'search_entries' => 'ধরন, অ্যাকাউন্ট, নোট বা টাকা দিয়ে খুঁজুন',

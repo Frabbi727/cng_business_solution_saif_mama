@@ -58,6 +58,8 @@ return [
     'baki_before' => 'Due before',
     'baki_after' => 'Due after',
     'confirm_collection' => 'Confirm collection',
+    'who_owes' => 'Customers who owe',
+    'nobody_owes' => 'Nobody owes anything.',
     'who_paid' => 'Who is paying?',
     'no_customer_found' => 'No customer found. Try another name or number.',
     'customer_payments' => 'Received from customers',

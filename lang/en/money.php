@@ -123,6 +123,7 @@ return [
     'account_now' => ':name now',
     'account_after' => ':name after this',
     'charge_from' => 'Charge, also from :name',
+    'new_entry' => 'New entry',
     'entered_before' => 'Entered before',
     'moved_before' => 'Moved before',
     'search_entries' => 'Search by kind, account, note or amount',

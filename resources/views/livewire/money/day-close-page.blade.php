@@ -11,7 +11,7 @@
                         <x-button variant="plain" x-on:click="tab = 'earlier'">{{ __('money.earlier_closes') }}</x-button>
                     </div>
                 @else
-                    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 border-b border-line px-4 py-3 sm:flex sm:flex-wrap sm:gap-x-12">
+                    <dl class="grid grid-cols-2 gap-x-6 gap-y-3 border-b border-line px-4 py-3 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
                         <x-figure :label="__('money.statement_opening')" :value="Money::format($totals['opening'])" />
                         <x-figure :label="__('money.received_that_day')" :value="Money::isZero($totals['received']) ? Money::format('0') : '+'.Money::format($totals['received'])" :tone="Money::isZero($totals['received']) ? '' : 'good'" />
                         <x-figure :label="__('money.paid_that_day')" :value="Money::isZero($totals['paid']) ? Money::format('0') : '−'.Money::format($totals['paid'])" :tone="Money::isZero($totals['paid']) ? '' : 'bad'" />

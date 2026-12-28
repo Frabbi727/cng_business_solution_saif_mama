@@ -2,10 +2,12 @@
 @props(['transfer' => false, 'accounts', 'comesIn' => null, 'from' => null])
 <x-money-field name="form.amount" :label="__('money.amount')" lead />
 @if ($transfer)
-    <div class="grid gap-2">
+    <div class="grid gap-4">
         <x-field name="form.money_account_id" :label="__('money.from_account')" :options="$accounts" wire:model.live="form.money_account_id" />
-        <span aria-hidden="true" class="-mb-5 grid place-items-center text-brand"><x-icon name="arrow" class="rotate-90" /></span>
-        <x-field name="form.to_money_account_id" :label="__('money.to_account')" :options="['' => __('settings.choose')] + Illuminate\Support\Arr::except($accounts, [$from])" />
+        <div class="relative">
+            <span aria-hidden="true" class="absolute -top-2.5 left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full bg-brand-pale text-brand"><x-icon name="arrow" class="size-4 rotate-90" /></span>
+            <x-field name="form.to_money_account_id" :label="__('money.to_account')" :options="['' => __('settings.choose')] + Illuminate\Support\Arr::except($accounts, [$from])" />
+        </div>
     </div>
 @endif
 <div class="grid gap-4 sm:grid-cols-2">

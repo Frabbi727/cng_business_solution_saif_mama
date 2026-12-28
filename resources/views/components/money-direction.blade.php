@@ -1,7 +1,7 @@
 {{-- Chooses what happened, with money going out kept apart from money coming in. Pass out and in as value => label. --}}
 @props(['name', 'label', 'out', 'in'])
 <fieldset>
-    <legend class="mb-2 font-medium">{{ $label }}</legend>
+    <legend class="mb-2 text-sm font-medium text-mute">{{ $label }}</legend>
     <div class="grid gap-x-3 gap-y-4 sm:grid-cols-2">
         @foreach (['out' => $out, 'in' => $in] as $way => $choices)
             <div role="group" aria-labelledby="{{ $name }}-{{ $way }}" class="flex flex-col gap-2">

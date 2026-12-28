@@ -7,7 +7,7 @@
         @php($accounts = MoneyAccount::active()->orderBy('id')->get())
         @php($balances = MoneyAccount::balances($accounts))
         @php($shown = $accounts->mapWithKeys(fn (MoneyAccount $account): array => [$account->id => ['name' => $account->name, 'balance' => $balances[$account->id]]])->all())
-        <div wire:ignore wire:key="balance-{{ md5(json_encode([$shown, $parts])) }}" x-data="balanceAfter(@js($shown), @js($parts))" aria-live="polite" {{ $attributes->class('flex flex-col gap-1 empty:hidden') }}>
+        <div wire:ignore wire:key="balance-{{ md5(json_encode([$shown, $parts])) }}" x-data="balanceAfter(@js($shown), @js($parts))" x-cloak x-show="rows.length > 0" aria-live="polite" {{ $attributes->class('flex flex-col gap-1') }}>
             <template x-for="(row, index) in rows" :key="index">
                 <p class="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums" :class="row.below ? 'text-act-pay' : 'text-mute'">
                     <span class="font-medium" x-text="row.name"></span>

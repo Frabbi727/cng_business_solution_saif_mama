@@ -7,7 +7,7 @@
                 class="min-h-control shrink-0 rounded-md px-3 font-medium text-mute hover:bg-page hover:text-ink aria-pressed:bg-brand-pale aria-pressed:text-brand-dark">{{ $choice->label() }}</button>
         @endforeach
     </div>
-    <div class="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end sm:[&>div]:min-w-44">
+    <div class="grid grid-cols-2 gap-3 items-end sm:grid-cols-3 xl:grid-cols-6">
         <x-field name="from" type="date" :label="__('filters.from')" wire:model.live="from" />
         <x-field name="to" type="date" :label="__('filters.to')" wire:model.live="to" />
         {{ $slot }}

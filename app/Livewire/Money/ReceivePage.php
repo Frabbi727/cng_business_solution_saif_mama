@@ -92,6 +92,26 @@ class ReceivePage extends Component
             ->where('customer_id', $this->customerId)->where('status', ContractStatus::Active)->orderBy('sequence')->get();
     }
 
+    /**
+     * Who matches the search, or everybody who owes with the largest due first.
+     *
+     * @return array{Collection<int, Customer>, array<int, string>} the customers, and what each owes by customer id
+     */
+    private function customersToChoose(LedgerService $ledger): array
+    {
+        if (trim($this->customerSearch) !== '') {
+            $customers = Customer::query()->search($this->customerSearch)->orderBy('name')->limit(8)->get();
+
+            return [$customers, $ledger->customerBalances($customers->modelKeys())];
+        }
+
+        $dues = array_filter($ledger->customerBalances(Customer::query()->pluck('id')->all()), fn (string $due): bool => Money::compare($due, '0') > 0);
+        uasort($dues, fn (string $one, string $other): int => Money::compare($other, $one));
+        $customers = Customer::query()->findMany(array_keys($dues));
+
+        return [$customers->sortBy(fn (Customer $customer): int => array_search($customer->id, array_keys($dues), true))->values(), $dues];
+    }
+
     public function save(): void
     {
         $this->reviewCollection(Customer::query()->findOrFail($this->customerId));
@@ -133,6 +153,7 @@ class ReceivePage extends Component
                 'title' => $this->customerId === null ? $payment->bill()->customer->name : $payment->receipt_no,
                 'detail' => implode(', ', array_filter([$this->customerId === null ? $payment->receipt_no : null, $payment->bill()->billNo(), $this->accountsOf($payment, PaymentPurpose::Payment)])),
                 'note' => $isOwner || ! $payment->hasPrivateNote() ? $payment->note : null,
+                'view' => $payment->part_sale_id === null ? route('cng.contracts.show', $payment->contract_id) : route('parts.sales.show', $payment->part_sale_id),
                 'url' => $isOwner ? $payment->correctionUrl() : null,
                 'print' => route('print.receipts', $payment->operation_id),
             ],
@@ -147,12 +168,12 @@ class ReceivePage extends Component
 
         $positions = $calculator->positions($contracts);
         $saleSums = $partSales->sums($sales->modelKeys());
-        $customers = trim($this->customerSearch) === '' ? new Collection : Customer::query()->search($this->customerSearch)->orderBy('name')->limit(8)->get();
+        [$customers, $customerDues] = $this->customerId === null ? $this->customersToChoose($ledger) : [new Collection, []];
 
         return view('livewire.money.receive-page', [
             'customer' => $this->customerId === null ? null : Customer::query()->findOrFail($this->customerId),
             'customers' => $customers,
-            'customerDues' => $ledger->customerBalances($customers->modelKeys()),
+            'customerDues' => $customerDues,
             'totalDue' => Money::sum([...array_column($positions, 'due'), ...array_column($saleSums, 'due')]),
             'payments' => $this->paymentHistory(),
             'bills' => $contracts->toBase()->concat($sales)->sortBy('sequence')->values(),

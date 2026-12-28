@@ -5,6 +5,7 @@ use App\Enums\AccountCode;
 use App\Enums\ContractStatus;
 use App\Enums\KistiState;
 use App\Livewire\Money\ReceivePage;
+use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\MoneyAccount;
 use App\Models\Operation;
@@ -84,6 +85,17 @@ it('suggests what is overdue, oldest contract first', function () {
         ->assertSeeInOrder(['K-00001', 'K-00002'])->assertSet("form.amounts.{$this->contract->id}", '54000.00')->assertSet("form.amounts.{$second->id}", '200.00')
         ->call('save')->confirmNow()->assertHasNoErrors();
     expect(Money::sum(CustomerPayment::pluck('amount')))->toBe('55200.00');
+});
+
+it('lists who owes, and opens a payment on its bill', function () {
+    $customer = $this->contract->customer;
+    Livewire::test(ReceivePage::class)->assertSee($customer->name)->assertSeeHtml("chooseCustomer({$customer->id})")->assertDontSee(__('people.nobody_owes'));
+    receiveKisti($this->contract, '1000');
+    Livewire::test(ReceivePage::class)->assertSeeHtml('href="'.route('cng.contracts.show', $this->contract).'"');
+
+    $free = Customer::factory()->create();
+    Livewire::test(ReceivePage::class)->assertDontSeeHtml("chooseCustomer({$free->id})")
+        ->set('customerSearch', $free->phone)->assertSeeHtml("chooseCustomer({$free->id})")->assertDontSeeHtml("chooseCustomer({$customer->id})");
 });
 
 it('lets a salesman receive today only', function () {
