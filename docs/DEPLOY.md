@@ -18,7 +18,7 @@ For every person and AI agent (Claude Code, Antigravity, Codex, Cursor) who puts
 
 1. Deploy only when the owner asks for it.
 2. A deploy sends code and new migrations. **Never copy a local database to the server.** It would erase the shop's real entries.
-3. Never run `migrate:fresh`, `migrate:refresh`, `migrate:rollback`, `db:wipe`, `db:seed` or a demo seeder on the server.
+3. Never run `migrate:fresh`, `migrate:refresh`, `migrate:rollback`, `db:wipe`, `db:seed` or a demo seeder on the server. The one exception, when the owner asks for it, is `db:seed --class=ShopListsSeeder --force`: it only adds missing list items.
 4. Never overwrite the server's `.env`, `storage` or backup folder.
 5. If a new migration drops, renames or rewrites existing data, stop and ask the owner first.
 6. Use one SSH connection for everything. Many connections in a short time get this computer blocked for a while.
