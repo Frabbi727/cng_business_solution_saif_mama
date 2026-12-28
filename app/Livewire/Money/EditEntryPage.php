@@ -5,10 +5,10 @@ namespace App\Livewire\Money;
 use App\Actions\Money\CorrectMoneyEntry;
 use App\Actions\Money\DeleteMoneyEntry;
 use App\Enums\MoneyEntryType;
+use App\Livewire\Concerns\ListsMoneyAccounts;
 use App\Livewire\Concerns\MapsFormErrors;
 use App\Livewire\Concerns\OwnerOnly;
 use App\Livewire\Concerns\PreviewsCorrections;
-use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Support\CorrectionPreview;
 use App\Support\Money;
@@ -19,7 +19,7 @@ use Livewire\Component;
 
 class EditEntryPage extends Component
 {
-    use MapsFormErrors, OwnerOnly, PreviewsCorrections;
+    use ListsMoneyAccounts, MapsFormErrors, OwnerOnly, PreviewsCorrections;
 
     #[Locked]
     public int $entryId;
@@ -116,9 +116,7 @@ class EditEntryPage extends Component
         return view('livewire.money.edit-entry-page', [
             'entry' => $entry,
             'isTransfer' => $entry->type === MoneyEntryType::Transfer,
-            'accounts' => MoneyAccount::query()
-                ->where(fn ($query) => $query->where('is_active', true)->orWhereKey(array_filter([$entry->money_account_id, $entry->to_money_account_id])))
-                ->orderBy('id')->pluck('name', 'id')->all(),
+            'accounts' => $this->moneyAccounts(array_filter([$entry->money_account_id, $entry->to_money_account_id])),
         ])->title(__('money.correct_entry'))->layoutData(['back' => route('money.entries')]);
     }
 }

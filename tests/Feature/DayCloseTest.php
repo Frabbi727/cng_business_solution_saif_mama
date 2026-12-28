@@ -187,7 +187,7 @@ it('closes and reopens through the page', function () {
 
     $page = Livewire::test(DayClosePage::class)->assertSee('সকালে দেওয়া')->call('close')->assertHasErrors("form.counts.{$this->cash->id}")
         ->set("form.counts.{$this->cash->id}", '900')->call('close')->assertHasNoErrors();
-    expect($page->get('confirmMessage'))->toContain($this->cash->name)->toContain('৳100')->and(DayClose::count())->toBe(0);
+    expect($page->get('confirmReview')['items'][0])->toMatchArray(['name' => $this->cash->name, 'total' => __('money.short_by', ['amount' => '৳100'])])->and(DayClose::count())->toBe(0);
 
     $page->confirmNow()->assertSee(__('money.day_already_closed'));
     $close = DayClose::sole();
@@ -202,7 +202,7 @@ it('asks again with new figures when something was saved in between', function (
     recordMoney('owner_in', '1000', ['date' => '2026-12-25']);
 
     $page->confirmNow();
-    expect(DayClose::count())->toBe(0)->and($page->get('confirmMessage'))->toContain('৳100')->toContain(__('money.preview_refreshed'));
+    expect(DayClose::count())->toBe(0)->and($page->get('confirmReview')['items'][0]['total'])->toContain('৳100')->and($page->get('confirmReview')['warnings'])->toContain(__('money.preview_refreshed'));
     $page->confirmNow();
     expect(differences(DayClose::sole()))->toBe(['-100.00']);
 });
@@ -219,8 +219,8 @@ it('says that an entry on a closed day was missed before the count', function ()
     closeDay('2026-12-10', [$this->cash->id => '0']);
     $page = Livewire::test(OwnerMoneyPage::class)->set('form.type', 'owner_in')->set('form.amount', '5');
 
-    expect($page->set('form.date', '2026-12-10')->call('save')->get('confirmMessage'))->toContain(__('money.missed_before_count'))
-        ->and($page->call('cancelConfirmation')->set('form.date', '2026-12-11')->call('save')->get('confirmMessage'))->not->toContain(__('money.missed_before_count'));
+    expect($page->set('form.date', '2026-12-10')->call('save')->get('confirmReview')['warnings'])->toContain(__('money.missed_before_count'))
+        ->and($page->call('cancelConfirmation')->set('form.date', '2026-12-11')->call('save')->get('confirmReview')['warnings'])->not->toContain(__('money.missed_before_count'));
 });
 
 it('shows changed closes in the correction preview', function () {

@@ -16,6 +16,16 @@ class TransferPage extends Component
         $this->startEntry(MoneyEntryType::Transfer);
     }
 
+    /**
+     * The account the money leaves is not offered as the one it goes to.
+     */
+    public function updatedForm(mixed $value, ?string $field = null): void
+    {
+        if ($field === 'money_account_id' && $value === ($this->form['to_money_account_id'] ?? null)) {
+            $this->form['to_money_account_id'] = '';
+        }
+    }
+
     public function save(): void
     {
         $this->form['type'] = MoneyEntryType::Transfer->value;
@@ -24,6 +34,9 @@ class TransferPage extends Component
 
     public function render(): View
     {
-        return view('livewire.money.transfer-page', ['accounts' => $this->accountOptions()])->title(__('menu.money_transfer'));
+        return view('livewire.money.transfer-page', [
+            'accounts' => $this->moneyAccounts(),
+            'entries' => $this->entryHistory([MoneyEntryType::Transfer]),
+        ])->title(__('menu.money_transfer'));
     }
 }

@@ -3,22 +3,30 @@
 namespace App\Livewire\Money;
 
 use App\Enums\ContractStatus;
+use App\Enums\PaymentPurpose;
 use App\Livewire\Concerns\CollectsMoney;
+use App\Livewire\Concerns\ShowsMoneyHistory;
 use App\Models\Contract;
 use App\Models\Customer;
+use App\Models\CustomerPayment;
 use App\Models\Operation;
 use App\Services\ContractCalculator;
+use App\Services\LedgerService;
 use App\Services\PartSaleCalculator;
 use App\Support\Money;
 use App\Support\Typed;
+use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 class ReceivePage extends Component
 {
-    use CollectsMoney;
+    use CollectsMoney, ShowsMoneyHistory;
 
     public string $customerSearch = '';
 
@@ -95,18 +103,61 @@ class ReceivePage extends Component
         $this->savedId = $operation->id;
     }
 
-    public function render(ContractCalculator $calculator, PartSaleCalculator $partSales): View
+    /**
+     * Earlier payments of the chosen customer, or of all of them. A salesman sees one customer at a time, as on the customer page.
+     */
+    private function paymentHistory(): ?LengthAwarePaginator
+    {
+        $isOwner = Gate::allows('owner');
+
+        if ($this->customerId === null && ! $isOwner) {
+            return null;
+        }
+
+        $ofCustomer = fn (Builder $query, Closure $customer) => $query
+            ->whereHas('contract', fn (Builder $contract) => $contract->whereHas('customer', $customer))
+            ->orWhereHas('partSale', fn (Builder $sale) => $sale->whereHas('customer', $customer));
+
+        return $this->historyRows(
+            CustomerPayment::query()->with(['contract.customer', 'partSale.customer', 'paymentLines.moneyAccount'])
+                ->when($this->customerId !== null, fn (Builder $query) => $query->where(fn (Builder $query) => $ofCustomer($query, fn (Builder $customer) => $customer->whereKey($this->customerId)))),
+            fn (Builder $query, string $words, string $like) => $query
+                ->orWhereLike('receipt_no', $like)
+                ->orWhere(fn (Builder $query) => $query->whereLike('note', $like)->when(! $isOwner, fn (Builder $query) => $query->whereNull('settlement_id')))
+                ->orWhereHas('contract', fn (Builder $contract) => $contract->whereLike('contract_no', $like))
+                ->orWhereHas('partSale', fn (Builder $sale) => $sale->whereLike('sale_no', $like))
+                ->orWhereHas('paymentLines', fn (Builder $line) => $line->whereLike('note', $like)->orWhereHas('moneyAccount', fn (Builder $account) => $account->whereLike('name', $like)))
+                ->orWhere(fn (Builder $query) => $ofCustomer($query, fn (Builder $customer) => $customer->search($words))),
+            fn (CustomerPayment $payment): array => [
+                'way' => 'in',
+                'title' => $this->customerId === null ? $payment->bill()->customer->name : $payment->receipt_no,
+                'detail' => implode(', ', array_filter([$this->customerId === null ? $payment->receipt_no : null, $payment->bill()->billNo(), $this->accountsOf($payment, PaymentPurpose::Payment)])),
+                'note' => $isOwner || ! $payment->hasPrivateNote() ? $payment->note : null,
+                'url' => $isOwner ? $payment->correctionUrl() : null,
+                'print' => route('print.receipts', $payment->operation_id),
+            ],
+        );
+    }
+
+    public function render(ContractCalculator $calculator, PartSaleCalculator $partSales, LedgerService $ledger): View
     {
         $contracts = $this->customerId === null ? new Collection : $this->openContracts();
         $sales = $this->customerId === null ? new Collection : $partSales->openOf($this->customerId);
         $typed = array_map(fn (mixed $amount): string => Money::parse(Typed::text($amount)) ?? '0.00', [...array_values((array) ($this->form['amounts'] ?? [])), ...array_values((array) ($this->form['sales'] ?? []))]);
 
+        $positions = $calculator->positions($contracts);
+        $saleSums = $partSales->sums($sales->modelKeys());
+        $customers = trim($this->customerSearch) === '' ? new Collection : Customer::query()->search($this->customerSearch)->orderBy('name')->limit(8)->get();
+
         return view('livewire.money.receive-page', [
             'customer' => $this->customerId === null ? null : Customer::query()->findOrFail($this->customerId),
-            'customers' => trim($this->customerSearch) === '' ? collect() : Customer::query()->search($this->customerSearch)->orderBy('name')->limit(8)->get(),
+            'customers' => $customers,
+            'customerDues' => $ledger->customerBalances($customers->modelKeys()),
+            'totalDue' => Money::sum([...array_column($positions, 'due'), ...array_column($saleSums, 'due')]),
+            'payments' => $this->paymentHistory(),
             'bills' => $contracts->toBase()->concat($sales)->sortBy('sequence')->values(),
-            'saleSums' => $partSales->sums($sales->modelKeys()),
-            'positions' => $calculator->positions($contracts),
+            'saleSums' => $saleSums,
+            'positions' => $positions,
             'total' => Money::sum($typed),
             'accounts' => $this->moneyAccounts(),
         ])->title(__('menu.money_receive'));

@@ -15,7 +15,11 @@ use App\Actions\Expenses\PayExpense;
 use App\Actions\Expenses\PayRecurringExpense;
 use App\Actions\Expenses\RecordExpense;
 use App\Actions\Expenses\SaveRecurringExpense;
+use App\Actions\Lending\LendMoney;
+use App\Actions\Lending\ReceiveLending;
 use App\Actions\Lists\SaveListItem;
+use App\Actions\Loans\AddLoan;
+use App\Actions\Loans\SaveLoanEntry;
 use App\Actions\Money\CloseDay;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
@@ -34,6 +38,7 @@ use App\Actions\Settings\UpdateShopSettings;
 use App\Actions\Suppliers\PaySupplier;
 use App\Actions\Users\SaveUser;
 use App\Enums\ListType;
+use App\Enums\LoanEntryType;
 use App\Enums\UserRole;
 use App\Models\ChargeType;
 use App\Models\CngUnit;
@@ -42,6 +47,9 @@ use App\Models\Customer;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\JournalEntry;
+use App\Models\Lending;
+use App\Models\Loan;
+use App\Models\LoanEntry;
 use App\Models\MoneyAccount;
 use App\Models\Operation;
 use App\Models\Part;
@@ -49,6 +57,7 @@ use App\Models\PartSale;
 use App\Models\Staff;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\Money;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -308,7 +317,48 @@ class DemoDataSeeder extends Seeder
         $this->on(65, fn () => $this->money('deposit_paid', '20000', 'bank', 'Shop deposit'));
         $this->on(33, fn () => $this->money('transfer', '100000', 'cash', 'To the bank', 'bank'));
         $this->on(19, fn () => $this->money('owner_out', '15000', 'cash', 'Owner took'));
+        $this->lendMoney();
+        $this->takeLoans();
         $this->on(13, fn () => $this->money('other_income', '1500', 'cash', 'Old drums sold'));
+    }
+
+    /**
+     * One borrower who is paying back with interest, and one who should have paid by now.
+     */
+    private function lendMoney(): void
+    {
+        $lend = fn (string $name, string $phone, string $amount, array $data): Lending => app(LendMoney::class)->handle($this->id(), [
+            'borrower_id' => '', 'new_borrower' => ['name' => $name, 'phone' => $phone, 'note' => ''], 'description' => '', 'amount' => $amount, 'already_running' => false, 'date' => $this->date(),
+            'return_date' => '', 'interest_type' => 'none', 'interest_value' => '', 'note' => '', 'lines' => $this->lines('cash'), ...$data,
+        ]);
+
+        $lending = $this->on(48, fn (): Lending => $lend('Habib Khan', '01711000071', '20000', ['description' => 'Shop stock', 'interest_type' => 'fixed', 'interest_value' => '2000', 'return_date' => today()->addDays(90)->toDateString()]));
+        $this->on(37, fn (): Lending => $lend('Monir Hossain', '01711000072', '5000', ['return_date' => today()->addDays(20)->toDateString()]));
+        $this->on(15, fn () => app(ReceiveLending::class)->handle($this->id(), ['lending_id' => (string) $lending->id, 'amount' => '8800', 'principal' => '8000', 'interest' => '800', 'date' => $this->date(), 'note' => '', 'lines' => $this->lines('cash')]));
+    }
+
+    /**
+     * A bank loan with monthly installments, and a CC the bank adds interest to.
+     */
+    private function takeLoans(): void
+    {
+        $add = fn (array $data): Loan => app(AddLoan::class)->handle($this->id(), [
+            'already_running' => '0', 'date' => $this->date(), 'owed_on' => $this->date(), 'reference' => '', 'end_date' => '', 'note' => '',
+            'installments' => '', 'installment_amount' => '', 'every_months' => '1', 'first_due_date' => '', 'lines' => $this->lines('bank'), ...$data,
+        ]);
+        $enter = fn (LoanEntryType $type, Loan $loan, string $amount, string $interest = '0'): LoanEntry => app(SaveLoanEntry::class)->handle($this->id(), $type, $loan->id, [
+            'amount' => $amount, 'principal' => Money::sub($amount, $interest), 'interest' => $interest, 'date' => $this->date(), 'note' => '', 'lines' => $this->lines('bank'),
+        ]);
+
+        $term = $this->on(50, fn (): Loan => $add([
+            'name' => 'BRAC term loan', 'lender' => 'BRAC Bank', 'kind' => 'term', 'amount' => '500000', 'approved_amount' => '500000', 'interest_rate' => '12',
+            'installments' => '24', 'installment_amount' => '23537', 'first_due_date' => today()->addMonthNoOverflow()->toDateString(),
+        ]));
+        $this->on(19, fn (): LoanEntry => $enter(LoanEntryType::Repaid, $term, '23537', '5000'));
+
+        $cc = $this->on(45, fn (): Loan => $add(['name' => 'City CC', 'lender' => 'City Bank', 'kind' => 'cc', 'amount' => '200000', 'approved_amount' => '500000', 'interest_rate' => '']));
+        $this->on(16, fn (): LoanEntry => $enter(LoanEntryType::Interest, $cc, '2100'));
+        $this->on(12, fn (): LoanEntry => $enter(LoanEntryType::Repaid, $cc, '50000'));
     }
 
     private function closeDay(): void

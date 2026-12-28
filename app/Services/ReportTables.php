@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Enums\AccountType;
+use App\Enums\LendingState;
+use App\Enums\LoanEntryType;
 use App\Enums\PaymentPurpose;
 use App\Enums\Report;
 use App\Enums\UnitStatus;
@@ -12,6 +14,9 @@ use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\Expense;
 use App\Models\JournalLine;
+use App\Models\Lending;
+use App\Models\LendingCollection;
+use App\Models\LoanEntry;
 use App\Models\MoneyAccount;
 use App\Models\Part;
 use App\Models\PaymentLine;
@@ -20,6 +25,7 @@ use App\Support\Money;
 use App\Support\Quantity;
 use App\Support\ReportTable;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -34,9 +40,14 @@ class ReportTables
         private ContractCalculator $contracts,
         private ExpenseCalculator $expenses,
         private KistiHistory $kisti,
+        private LendingCalculator $lendings,
+        private LoanCalculator $loans,
     ) {}
 
-    public function make(Report $report, CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    /**
+     * @param  int|null  $accountId  only the lines of this account, for the journal
+     */
+    public function make(Report $report, CarbonImmutable $from, CarbonImmutable $to, ?int $accountId = null): ReportTable
     {
         return match ($report) {
             Report::Profit => $this->profit($from, $to),
@@ -49,9 +60,15 @@ class ReportTables
             Report::CngProfit => $this->cngProfit($from, $to),
             Report::KistiCollection => $this->kistiCollection($from, $to),
             Report::KistiContracts => $this->kistiContracts($from, $to),
+            Report::LoansOwed => $this->loansOwed(),
+            Report::LoanPayments => $this->loanPayments($from, $to),
+            Report::LoanInterest => $this->loanInterest($from, $to),
+            Report::MoneyLent => $this->moneyLent(),
+            Report::MoneyBack => $this->moneyBack($from, $to),
+            Report::LendingInterest => $this->lendingInterest($from, $to),
             Report::TrialBalance => $this->trialBalance($from, $to),
             Report::BalanceSheet => $this->balanceSheet($to),
-            Report::Journal => $this->journal($from, $to),
+            Report::Journal => $this->journal($from, $to, $accountId),
         };
     }
 
@@ -205,6 +222,102 @@ class ReportTables
         return $this->table(['name' => 'text', 'contract' => 'text', 'date' => 'date', 'status' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts, __('reports.kisti_contracts_hint'));
     }
 
+    /**
+     * Every loan that still has something owed.
+     */
+    private function loansOwed(): ReportTable
+    {
+        $rows = $this->loans->all()->reject(fn (array $row): bool => Money::isZero($row['details']['owed']))->map(fn (array $row): array => [
+            'name' => $row['loan']->name, 'about' => $row['loan']->lender.', '.$row['loan']->kind->label(), 'next' => $row['details']['next']['due_date'] ?? null,
+            ...array_intersect_key($row['details'], array_flip(['taken', 'repaid', 'waived', 'overdue', 'owed'])), 'url' => route('loans.taken.show', $row['loan']),
+        ])->sort($this->largestFirst('owed'))->values()->all();
+        $amounts = ['taken', 'repaid', 'waived', 'overdue', 'owed'];
+
+        return $this->table(['name' => 'text', 'about' => 'text', 'next' => 'date', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
+    }
+
+    private function loanPayments(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $rows = $this->loanEntries($from, $to)->where('type', LoanEntryType::Repaid)->with('paymentLines.moneyAccount')->orderByDesc('date')->orderByDesc('id')->get()
+            ->map(fn (LoanEntry $entry): array => [
+                'name' => $entry->loan->name, 'about' => $entry->loan->lender, 'date' => $entry->date->toDateString(), 'account' => $entry->linesInWords(PaymentPurpose::Payment),
+                'principal' => $entry->principal, 'interest' => $entry->interest, 'total' => $entry->amount, 'url' => $entry->correctionUrl(),
+            ])->all();
+        $amounts = ['principal', 'interest', 'total'];
+
+        return $this->table(['name' => 'text', 'about' => 'text', 'date' => 'date', 'account' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
+    }
+
+    /**
+     * The interest of each loan: paid with an installment, and added by the lender. This is what profit counts.
+     */
+    private function loanInterest(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $rows = $this->loanEntries($from, $to)->where('interest', '>', 0)->get()->groupBy('loan_id')->map(function (Collection $entries): array {
+            $of = fn (LoanEntryType $type): string => Money::sum($entries->where('type', $type)->pluck('interest'));
+            [$paid, $added] = [$of(LoanEntryType::Repaid), $of(LoanEntryType::Interest)];
+
+            return [
+                'name' => $entries->first()->loan->name, 'about' => $entries->first()->loan->lender, 'paid' => $paid, 'added' => $added,
+                'total' => Money::add($paid, $added), 'url' => route('loans.taken.show', $entries->first()->loan),
+            ];
+        })->sort($this->largestFirst('total'))->values()->all();
+        $amounts = ['paid', 'added', 'total'];
+
+        return $this->table(['name' => 'text', 'about' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
+    }
+
+    /**
+     * @return Builder<LoanEntry>
+     */
+    private function loanEntries(CarbonImmutable $from, CarbonImmutable $to): Builder
+    {
+        return LoanEntry::query()->standing()->with('loan')->whereBetween('date', [$from->toDateString(), $to->toDateString()]);
+    }
+
+    /**
+     * Every lending that still has money out.
+     */
+    private function moneyLent(): ReportTable
+    {
+        $sums = array_filter($this->lendings->sums(null), fn (array $sum): bool => ! Money::isZero($sum['left']));
+        $rows = Lending::query()->with('borrower')->findMany(array_keys($sums))->map(fn (Lending $lending): array => [
+            'name' => $lending->borrower->name, 'phone' => $lending->borrower->phone, 'about' => $lending->description, 'date' => $lending->date->toDateString(), 'due_back' => $lending->return_date?->toDateString(),
+            'lent' => $lending->amount, 'back' => $sums[$lending->id]['back'], 'waived' => $sums[$lending->id]['waived'],
+            'overdue' => $this->lendings->state($lending, $sums[$lending->id]) === LendingState::Overdue ? $sums[$lending->id]['left'] : '0.00',
+            'left' => $sums[$lending->id]['left'], 'url' => route('loans.lent.borrowers.show', $lending->borrower_id),
+        ])->sort($this->largestFirst('left'))->values()->all();
+        $amounts = ['lent', 'back', 'waived', 'overdue', 'left'];
+
+        return $this->table(['name' => 'text', 'phone' => 'text', 'about' => 'text', 'date' => 'date', 'due_back' => 'date', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
+    }
+
+    private function moneyBack(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $rows = LendingCollection::query()->standing()->where('is_waived', false)->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->with(['lending.borrower', 'paymentLines.moneyAccount'])->orderByDesc('date')->orderByDesc('id')->get()->map(fn (LendingCollection $back): array => [
+                'name' => $back->lending->borrower->name, 'about' => $back->lending->description, 'date' => $back->date->toDateString(), 'into' => $back->linesInWords(PaymentPurpose::Payment),
+                'principal' => $back->principal, 'interest' => $back->interest, 'total' => $back->amount, 'url' => $back->correctionUrl(),
+            ])->all();
+        $amounts = ['principal', 'interest', 'total'];
+
+        return $this->table(['name' => 'text', 'about' => 'text', 'date' => 'date', 'into' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
+    }
+
+    /**
+     * The interest that came in from each borrower. This is what profit counts.
+     */
+    private function lendingInterest(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $rows = LendingCollection::query()->standing()->where('interest', '>', 0)->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->with('lending.borrower')->get()->groupBy('lending.borrower_id')->map(fn (Collection $backs, int $borrowerId): array => [
+                'name' => $backs->first()->lending->borrower->name, 'phone' => $backs->first()->lending->borrower->phone,
+                'interest' => Money::sum($backs->pluck('interest')), 'url' => route('loans.lent.borrowers.show', $borrowerId),
+            ])->sort($this->largestFirst('interest'))->values()->all();
+
+        return $this->table(['name' => 'text', 'phone' => 'text', 'interest' => 'money'], $rows, ['interest'], __('reports.lending_interest_hint'));
+    }
+
     private function trialBalance(CarbonImmutable $from, CarbonImmutable $to): ReportTable
     {
         $shown = fn (string $amount): ?string => Money::compare($amount, '0') > 0 ? $amount : null;
@@ -241,9 +354,9 @@ class ReportTables
             hint: $this->upTo($day).' '.__('reports.sheet_sums', ['assets' => $sum('assets'), 'liabilities' => $sum('liabilities'), 'owner' => $sum('owner_part')]));
     }
 
-    private function journal(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    private function journal(CarbonImmutable $from, CarbonImmutable $to, ?int $accountId): ReportTable
     {
-        $lines = $this->reports->journal($from, $to);
+        $lines = $this->reports->journal($from, $to)->when($accountId !== null, fn ($lines) => $lines->where('account_id', $accountId));
         $sums = (clone $lines)->toBase()->reorder()->select(DB::raw('coalesce(sum(debit), 0)::numeric(16, 2)::text as debit, coalesce(sum(credit), 0)::numeric(16, 2)::text as credit'))->first();
         $show = fn (string $amount): ?string => Money::isZero($amount) ? null : $amount;
 

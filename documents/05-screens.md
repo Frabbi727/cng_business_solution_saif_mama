@@ -2,14 +2,19 @@
 
 Built for a phone first. Large buttons, few fields, today's date already filled. Labels are in simple Bangla; the names below are Banglish so they are easy to match.
 
+## Choosing a money account
+Everywhere an account is picked, the owner sees its balance beside its name, and one line under it with what it holds now and after the entry. It turns red below zero; saving then asks again, as always. A correction shows the balance only, because the old entry is already counted. A salesman sees only the names.
+
 ## Menu
-Home, CNG, Parts, Customer, Supplier, Khoroch, Report, Settings
+Home, CNG, Parts, Customer, Supplier, Dhar, Khoroch, Report, Settings
 
 ## Home
 - Six buttons, owner only: Kinlam, Bechlam, Taka pelam, Taka dilam, Khoroch, Malik nilo. Kinlam and Bechlam each ask CNG or Parts.
 - Today: CNG sales, parts sales, money received, money spent
 - Cash in hand and bank
-- Customer baki, supplier dena
+- Customer baki, supplier dena, and loans we owe and money lent when there are any
+- Loan payments due today or overdue
+- Lent money that is due back today or overdue
 - Kisti due today and overdue, with a call button
 - Owner only: this month's real profit, and the shop's daily cost (this month's common expenses ÷ days in the month)
 - Reminder if fixed expenses for this month are not entered yet
@@ -71,6 +76,20 @@ Interest theke 20,000 | Loss 0
 - All expenses, filtered by date, name and division
 - Staff page: open advance and full history
 
+## Loans taken (owner only)
+- Overview: owed now, each month, overdue, and the next payment with a Pay button. Tabs for active and completed loans.
+- Add a loan: name, lender, kind, and whether the money comes in now or the loan was already running. Installments are optional; a CC has none.
+- Loan page: figures, then tabs for the schedule, everything that happened, and the details with older plans.
+- Pay back, Take money and Bank added interest each have their own page. The next installment and its split are filled in and can be changed.
+- Lender waived the rest, and Waive the rest on a lending, have their own page. They move no money.
+- Change the plan starts new installments from what is owed now.
+
+## Money lent (owner only)
+- Overview: still out, overdue, lent, came back, interest received. One row for each borrower, the most urgent first.
+- Lend money: choose a borrower or add a new one, amount, account, expected return date and interest if agreed. "Lent before using this app" moves no cash.
+- Money back: choose which money came back and type the amount. The split between lent money and interest is suggested and can be changed.
+- Borrower page: one tab with every lending, one with all money back. Each entry opens its correction page.
+
 ## Taka dilam
 Choose a supplier (shows dena) or an unpaid bill.
 
@@ -82,8 +101,16 @@ Choose a supplier (shows dena) or an unpaid bill.
 5. **Stock**: CNG units with cost; parts with qty, value and low stock
 6. **Khoroch**: by category
 7. **CNG lav**: profit per vehicle, for CNGs sold on the chosen days, with everything earned on them up to now. It can differ from Lav, which counts interest and maf on the day they happened.
+8. **Money lent**: each lending with money still out, its due date and what is overdue
+9. **Lent money back**: each payment, with principal, interest and account
+10. **Interest from lending**: by borrower
+11. **Loans owed**: each loan, taken, repaid, owed, next date and overdue
+12. **Loan payments**: each payment, with principal, interest and account
+13. **Loan interest**: by loan, paid and added by the bank
 
-Baki, dena and stock always show today. The other reports use the shared date filter. Every report can be printed or taken as an Excel file, with every row. A print holds up to 20,000 rows; for more, choose fewer days or take the Excel file. Each print and export is written in the activity log.
+The journal can show one account, which makes it that account's ledger.
+
+Baki, dena, stock, loans owed and money lent always show today. The other reports use the shared date filter. Every report can be printed or taken as an Excel file, with every row. A print holds up to 20,000 rows; for more, choose fewer days or take the Excel file. Each print and export is written in the activity log.
 
 Accountant page, kept apart in Settings: trial balance, balance sheet, journal list, Excel export.
 

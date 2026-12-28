@@ -15,7 +15,7 @@
         @if ($reads)<span wire:ignore x-data x-text="$taka($wire.$get(@js($name)))" class="shrink-0 text-sm font-semibold text-brand-dark tabular-nums"></span>@endif
     </div>
     @if ($options !== null)
-        <select {{ $control }}>
+        <select {{ $control->class('text-ellipsis') }}>
             @foreach ($options as $value => $text)
                 <option value="{{ $value }}">{{ $text }}</option>
             @endforeach

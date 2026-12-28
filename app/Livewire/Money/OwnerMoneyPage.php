@@ -4,7 +4,9 @@ namespace App\Livewire\Money;
 
 use App\Enums\MoneyEntryType;
 use App\Livewire\Concerns\RecordsMoneyEntry;
+use App\Support\Typed;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -28,9 +30,16 @@ class OwnerMoneyPage extends Component
 
     public function render(): View
     {
+        $types = array_values(array_filter(MoneyEntryType::cases(), fn (MoneyEntryType $type): bool => $type !== MoneyEntryType::Transfer));
+        [$in, $out] = collect($types)->partition(fn (MoneyEntryType $type): bool => $type->comesIn())
+            ->map(fn (Collection $types): array => $types->mapWithKeys(fn (MoneyEntryType $type): array => [$type->value => $type->label()])->all());
+
         return view('livewire.money.owner-money-page', [
-            'types' => array_filter(MoneyEntryType::cases(), fn (MoneyEntryType $type): bool => $type !== MoneyEntryType::Transfer),
-            'accounts' => $this->accountOptions(),
+            'in' => $in,
+            'out' => $out,
+            'comesIn' => MoneyEntryType::tryFrom(Typed::text($this->form['type'] ?? null))?->comesIn(),
+            'entries' => $this->entryHistory($types),
+            'accounts' => $this->moneyAccounts(),
         ])->title(__('menu.money_owner'));
     }
 }

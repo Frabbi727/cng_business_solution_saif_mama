@@ -26,7 +26,7 @@
         </p>
         <div class="grid gap-4 sm:grid-cols-2">
             <x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />
-            <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.from_account')" />
+            <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.from_account')" way="out" :fixed="$total" />
         </div>
         <x-field name="form.note" :label="__('money.note')" maxlength="300" />
     </x-form-page>

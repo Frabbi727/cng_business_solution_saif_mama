@@ -9,11 +9,14 @@ use App\Ledger\EntryDraft;
 use App\Ledger\HasEntries;
 use App\Models\Account;
 use App\Models\AccountCheck;
+use App\Models\Borrower;
 use App\Models\CngUnit;
 use App\Models\Contract;
 use App\Models\Customer;
 use App\Models\DayClose;
 use App\Models\JournalEntry;
+use App\Models\Lending;
+use App\Models\Loan;
 use App\Models\Operation;
 use App\Models\Part;
 use App\Models\Staff;
@@ -39,6 +42,8 @@ class AccountsChecker
         private ContractCalculator $contracts,
         private PartSaleCalculator $partSales,
         private ExpenseCalculator $expenses,
+        private LendingCalculator $lendings,
+        private LoanCalculator $loans,
         private PartReplay $partReplay,
         private UnitReplay $unitReplay,
         private ContractReplay $contractReplay,
@@ -60,6 +65,8 @@ class AccountsChecker
             ...($only === null ? $this->entriesWithoutDocument() : []),
             ...$this->differingBaki($only),
             ...$this->differingAdvances($only),
+            ...$this->differingLent($only),
+            ...$this->differingLoans($only),
             ...($only === null ? $this->differingSums() : []),
             ...$this->differingCloses($only),
             ...($only === null ? $this->differingReplays() : []),
@@ -163,6 +170,56 @@ class AccountsChecker
         }
 
         return $problems;
+    }
+
+    /**
+     * What each borrower still has: by the books and by the lendings.
+     *
+     * @return list<array{key: string, data: array<string, string>}>
+     */
+    private function differingLent(?Operation $only): array
+    {
+        $borrowers = Borrower::query()->with('lendings')->when($only, fn ($query) => $query->whereKey($this->touched($only, AccountCode::MoneyLent, 'borrower_id')))->get();
+        $sums = $this->lendings->sums($borrowers->flatMap->lendings->pluck('id')->all());
+
+        return $this->differingOwed('loans.check_lent_differs', $borrowers, $this->ledger->borrowerBalances($borrowers->pluck('id')->all()),
+            fn (Borrower $borrower): string => Money::sum($borrower->lendings->map(fn (Lending $lending): string => $sums[$lending->id]['left'])));
+    }
+
+    /**
+     * What is owed on each loan, also a deleted one: by the books and by its entries.
+     *
+     * @return list<array{key: string, data: array<string, string>}>
+     */
+    private function differingLoans(?Operation $only): array
+    {
+        $loans = Loan::query()->with(['plan', 'standingEntries'])->when($only, fn ($query) => $query->whereKey($this->touched($only, AccountCode::LoansTaken, 'loan_id')))->get();
+
+        return $this->differingOwed('loans.check_loan_differs', $loans, $this->ledger->loanBalances($loans->pluck('id')->all()), fn (Loan $loan): string => $this->loans->details($loan)['owed']);
+    }
+
+    /**
+     * The ids an operation wrote lines for in this account.
+     *
+     * @return list<int>
+     */
+    private function touched(Operation $only, AccountCode $code, string $column): array
+    {
+        return DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')
+            ->where('operation_id', $only->id)->where('account_id', Account::fixed($code)->id)->distinct()->pluck($column)->all();
+    }
+
+    /**
+     * @param  Collection<int, covariant Model>  $rows  each with a name
+     * @param  array<int, string>  $books  by id
+     * @param  Closure(Model): string  $wanted
+     * @return list<array{key: string, data: array<string, string>}>
+     */
+    private function differingOwed(string $key, Collection $rows, array $books, Closure $wanted): array
+    {
+        return $rows->toBase()->map(fn (Model $row): array => ['name' => $row->name, 'books' => $books[$row->id], 'wanted' => $wanted($row)])
+            ->filter(fn (array $sums): bool => Money::compare($sums['books'], $sums['wanted']) !== 0)
+            ->map(fn (array $sums): array => $this->problem($key, ['name' => $sums['name'], 'books' => Money::format($sums['books']), 'wanted' => Money::format($sums['wanted'])]))->values()->all();
     }
 
     /**

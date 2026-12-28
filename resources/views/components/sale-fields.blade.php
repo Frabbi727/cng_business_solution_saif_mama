@@ -30,7 +30,7 @@
 </div>
 <div class="grid gap-4 sm:grid-cols-2">
     <x-money-field name="form.down_payment" :label="__('cng.down_payment')" :hint="__('cng.down_payment_hint')" wire:model.live.debounce.500ms="form.down_payment" />
-    <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" />
+    <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" way="in" amounts="form.down_payment" />
 </div>
 @if ($isKisti)
     <section class="overflow-hidden rounded-xl border border-line" aria-labelledby="kisti-title">

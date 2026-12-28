@@ -11,21 +11,25 @@ The owner never sees this. The agent must follow it exactly.
 | 1210 | Parts stock | asset |
 | 1300 | Staff advance | asset |
 | 1310 | Security deposit | asset |
+| 1400 | Money lent | asset |
 | 2000 | Supplier dena | liability |
 | 2100 | Interest not yet earned | liability |
 | 2200 | Unpaid bills | liability |
+| 2300 | Loans taken | liability |
 | 3000 | Owner capital | equity |
 | 3100 | Owner drawings | equity |
 | 4000 | CNG sales | income |
 | 4010 | Parts sales | income |
 | 4100 | Interest income | income |
+| 4120 | Interest from lending | income |
 | 4200 | Late fee and other income | income |
 | 5000 | CNG cost of sales | expense |
 | 5010 | Parts cost of sales | expense |
 | 6000+ | Shop expenses (one per category) | expense |
-| 6900 | Settlement loss (maf) | expense |
+| 6900 | Settlement loss (waived) | expense |
 | 6910 | Stock loss | expense |
 | 6920 | Cash short or over | expense |
+| 6930 | Loan interest | expense |
 
 ## Entries
 Skip any line whose amount is zero.
@@ -37,17 +41,26 @@ Skip any line whose amount is zero.
 | Pay supplier | Supplier dena | Cash |
 | Sell CNG | Cash: down payment; Customer baki: principal + interest; Discount given; CNG cost of sales | CNG sales: full price; Interest not yet earned: interest; CNG stock: cost |
 | Receive kisti | Cash: amount; Interest not yet earned: interest part | Customer baki: amount; Interest income: interest part |
-| Maf on a contract | Interest not yet earned: interest part; Settlement loss: the rest | Customer baki: amount |
+| Waiver on a contract | Interest not yet earned: interest part; Settlement loss: the rest | Customer baki: amount |
 | Late fee | Customer baki | Late fee income |
 | Sell parts | Cash: paid now; Customer baki: the rest; Discount given; Parts cost of sales | Parts sales: full price; Parts stock: cost |
 | Receive parts baki later | Cash | Customer baki |
 | Parts come back | Parts sales: value + its discount; Customer baki: refund; Parts stock: cost, if it goes back into stock | Discount given: its discount; Customer baki: value; Cash: refund; Parts cost of sales: cost |
-| Maf on a parts sale | Settlement loss (parts) | Customer baki |
+| Waiver on a parts sale | Settlement loss (parts) | Customer baki |
 | Stock damage or shortage | Stock loss | Parts stock |
 | Extra stock found | Parts stock | Stock loss |
 | Expense | Expense: full amount | Staff advance: advance used; Unpaid bills: the rest |
 | Pay expense (also when paid at once) | Unpaid bills | Cash |
 | Staff advance | Staff advance | Cash |
+| Take loan money | Cash | Loans taken |
+| A loan already running before the app | Owner capital | Loans taken |
+| Pay back a loan | Loans taken: principal; Loan interest: interest | Cash: amount |
+| Lender waives a part of a loan | Loans taken | Other income |
+| Bank adds interest to a loan | Loan interest | Loans taken |
+| Lend money | Money lent | Cash |
+| Money that was already lent before the app | Money lent | Owner capital |
+| Lent money comes back | Cash: amount | Money lent: principal; Interest from lending: interest |
+| Let go of lent money | Settlement loss | Money lent |
 | Owner takes money | Owner drawings | Cash |
 | Owner puts money in | Cash | Owner capital |
 | Transfer between money accounts | Receiving account: amount; Bank charge: fee | Giving account: amount + fee |
@@ -101,6 +114,30 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 - A return without a name has no baki, so its value goes straight back in money.
 - CNG extra cost is split equally between units; the owner can change the split. The last unit takes the rounding difference.
 
+## Loans taken
+- The principal never touches profit. Interest is an expense on the day it is paid or the bank adds it, and never twice: paying back added interest is principal.
+- What the bank says is the truth. The app only suggests a split. Principal + interest must equal the amount.
+- More principal than was owed at the end of any day is refused, also when it comes from a correction or deletion.
+- Schedule with a rate: interest of a row = what is left × rate ÷ 12 × months between. A one-time repayment that is not whole months counts days ÷ 365. Without a rate the interest is spread evenly. The last row clears the loan.
+- Payments cover the oldest row first, by their total. Suggested interest: the interest still open in each row, up to the next one to come. Beyond that everything is principal, up to what is owed; the app never calls the rest interest.
+- After the bank added interest, a CC or a loan without installments suggests 0 interest. A loan with installments keeps suggesting theirs.
+- A new plan starts from what is owed, today or the day after the last payment. Payments from that day on count for it.
+- The plan "does not fit" when less is owed than planned by a tenth of an installment or more. More owed than planned: the same tenth with a rate; without a rate, when the installments left cannot pay it.
+- Never asks for more than what is owed plus the open interest of the rows that are due.
+- Overdue: a row or the end date of a CC has passed and money is owed. Completed: nothing is owed. A CC at zero stays active until it is closed.
+- Everything here has division `common`.
+- Waived by the lender: owed falls, no money moves, and it is other income. It does not cover installments, so a part waived makes the plan no longer fit.
+
+## Money lent
+- Waived: no money moves and the part is a loss. Never more than is left. When the rest is waived, agreed interest is no longer expected. If the money comes after all, delete or correct the waiver first.
+- The principal never touches profit. Interest is income on the day it is received; the agreed interest is only an expectation and is not posted.
+- A percentage is of the whole amount, once, not for each year.
+- Suggested split of a payment: interest = amount × interest left ÷ (principal left + interest left). The last payment takes all that is left, and the app never calls more than that interest. The owner can type over it, but principal + interest must equal the amount.
+- More principal than is still out is refused, also when it comes from a correction. Interest above what was agreed is allowed.
+- Overdue means the expected date has passed and principal is still out. Without a date it is never overdue.
+- A lending cannot be deleted while money back on it stands.
+- Everything here has division `common`.
+
 ## Correcting and deleting
 Section 11 of the design is the rule. In short:
 - Only the owner corrects or deletes, always with a reason, after a preview of what changes.
@@ -133,8 +170,10 @@ Entered once, on the start date, as one entry. Debit cash, stock, customer baki,
 7. Assets = liabilities + equity + profit.
 8. Going through every CNG, contract and product again changes nothing.
 9. Advance given less advance used = account 1300, for each member of staff.
+10. Money lent less principal back and waived = account 1400, for each borrower.
+11. What the entries of a loan say is owed = account 2300, for each loan.
 
-After each correction only the entries, day closes, customers and staff it touched are checked. Everything is checked nightly and on the owner's first visit of the day.
+After each correction only the entries, day closes, customers, staff, borrowers and loans it touched are checked. Everything is checked nightly and on the owner's first visit of the day.
 
 ## Golden scenario
 Keep this as one automated test. All amounts in taka.

@@ -22,7 +22,7 @@
     <x-amount :label="__('parts.return_value')" :$value class="text-xl" />
     <x-amount :label="__('parts.give_back')" :value="$refund" class="text-xl" />
 </dl>
-@unless (App\Support\Money::isZero($refund))<x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.from_account')" />@endunless
+@unless (App\Support\Money::isZero($refund))<x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.from_account')" way="out" :fixed="$refund" />@endunless
 <div class="grid gap-4 sm:grid-cols-2">
     <x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />
     <x-field name="form.note" :label="__('money.note')" maxlength="300" />

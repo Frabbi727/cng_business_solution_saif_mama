@@ -12,9 +12,11 @@ enum AccountCode: string
     case PartsStock = '1210';
     case StaffAdvance = '1300';
     case SecurityDeposit = '1310';
+    case MoneyLent = '1400';
     case SupplierDena = '2000';
     case UnearnedInterest = '2100';
     case UnpaidBills = '2200';
+    case LoansTaken = '2300';
     case OwnerCapital = '3000';
     case OwnerDrawings = '3100';
     case CngSales = '4000';
@@ -22,12 +24,14 @@ enum AccountCode: string
     case DiscountGiven = '4090';
     case InterestIncome = '4100';
     case ExtraCharges = '4110';
+    case LendingInterest = '4120';
     case OtherIncome = '4200';
     case CngCost = '5000';
     case PartsCost = '5010';
     case SettlementLoss = '6900';
     case StockLoss = '6910';
     case CashShortOver = '6920';
+    case LoanInterest = '6930';
 
     public function type(): AccountType
     {

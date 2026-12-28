@@ -160,6 +160,28 @@ class LedgerService
     }
 
     /**
+     * What each of these borrowers still has of the money lent.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string> by borrower id
+     */
+    public function borrowerBalances(array $ids): array
+    {
+        return $this->partyBalances('borrower_id', AccountCode::MoneyLent, 'debit - credit', $ids);
+    }
+
+    /**
+     * What is owed on each of these loans.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string> by loan id
+     */
+    public function loanBalances(array $ids): array
+    {
+        return $this->partyBalances('loan_id', AccountCode::LoansTaken, 'credit - debit', $ids);
+    }
+
+    /**
      * @param  list<int>  $ids
      * @return array<int, string>
      */
@@ -188,7 +210,7 @@ class LedgerService
     public function signature(JournalEntry $entry): string
     {
         return EntryDraft::signatureOf($entry->event, $entry->date, $entry->lines->map(
-            fn (JournalLine $line): array => [$line->account_id, $line->debit, $line->credit, $line->division->value, $line->customer_id, $line->supplier_id, $line->staff_id],
+            fn (JournalLine $line): array => [$line->account_id, $line->debit, $line->credit, $line->division->value, $line->customer_id, $line->supplier_id, $line->staff_id, $line->borrower_id, $line->loan_id],
         )->all());
     }
 
@@ -215,6 +237,8 @@ class LedgerService
                 'customer_id' => $line->customerId,
                 'supplier_id' => $line->supplierId,
                 'staff_id' => $line->staffId,
+                'borrower_id' => $line->borrowerId,
+                'loan_id' => $line->loanId,
             ]);
         }
     }
@@ -239,6 +263,8 @@ class LedgerService
                 'customer_id' => $line->customer_id,
                 'supplier_id' => $line->supplier_id,
                 'staff_id' => $line->staff_id,
+                'borrower_id' => $line->borrower_id,
+                'loan_id' => $line->loan_id,
             ]);
         }
     }

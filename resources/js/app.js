@@ -1,3 +1,5 @@
+import { balancesAfter } from './balances';
+
 const root = document.documentElement;
 const wide = window.matchMedia('(min-width: 64rem)');
 
@@ -178,6 +180,15 @@ document.addEventListener('alpine:init', () => {
 
         return amount >= 1000 ? '৳' + amount.toLocaleString('en-IN', { maximumFractionDigits: 2 }) : '';
     });
+});
+
+// What an account holds now and after the entry on the page, while the amount is typed.
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('balanceAfter', (accounts, parts) => ({
+        get rows() {
+            return balancesAfter(accounts, parts, (path) => this.$wire.$get(path));
+        },
+    }));
 });
 
 // On a short screen the menu scrolls, so bring the page you are on into sight.

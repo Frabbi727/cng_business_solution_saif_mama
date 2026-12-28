@@ -11,6 +11,8 @@ use Illuminate\Support\Collection;
  */
 trait HasPaymentLines
 {
+    use ListsMoneyAccounts;
+
     /**
      * The form fields that hold payment lines.
      *
@@ -66,14 +68,5 @@ trait HasPaymentLines
 
             $this->form[$field] = $lines === [] ? $this->firstLine() : $lines;
         }
-    }
-
-    /**
-     * @param  iterable<int>  $alsoShown  accounts already used, which may be switched off by now
-     * @return array<int, string>
-     */
-    protected function moneyAccounts(iterable $alsoShown = []): array
-    {
-        return MoneyAccount::query()->where('is_active', true)->orWhereIn('id', [...$alsoShown])->orderBy('id')->pluck('name', 'id')->all();
     }
 }

@@ -186,7 +186,7 @@
                 <x-kisti-choices :contract-id="$contract->id" :schedule="$position['schedule']" :$typed />
                 <x-money-field :name="'form.amounts.'.$contract->id" :label="__('people.received_now')" :hint="__('cng.collect_hint')" wire:model.live.debounce.500ms="form.amounts.{{ $contract->id }}" />
                 @error('form.amounts') <p role="alert" class="text-sm font-medium text-act-pay">{{ $message }}</p> @enderror
-                <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes />
+                <x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.to_which_account')" notes way="in" :amounts="'form.amounts.'.$contract->id" />
                 <div class="grid gap-4 sm:grid-cols-2">
                     @can('owner')<x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />@else @error('form.date') <p role="alert" class="font-medium text-act-pay">{{ $message }}</p> @enderror @endcan
                     <x-field name="form.note" :label="__('money.note')" maxlength="300" />

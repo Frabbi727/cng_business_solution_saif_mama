@@ -6,5 +6,5 @@
     @if (($form['pay'] ?? '') === 'part')<x-money-field name="form.paid_now" :label="__('expenses.paid_now')" />@endif
     <x-field name="form.date" type="date" :label="__('money.date')" max="{{ today()->toDateString() }}" />
 </div>
-@if (($form['pay'] ?? '') !== 'none')<x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.from_account')" />@endif
+@if (($form['pay'] ?? '') !== 'none')<x-payment-lines field="lines" :lines="$form['lines'] ?? []" :$accounts :label="__('money.from_account')" way="out" :amounts="($form['pay'] ?? '') === 'part' ? 'form.paid_now' : []" :fixed="($form['pay'] ?? '') === 'all' ? $toPay : null" />@endif
 <x-field name="form.note" :label="__('money.note')" maxlength="300" />

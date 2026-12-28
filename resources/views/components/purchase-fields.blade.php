@@ -45,7 +45,7 @@
     <legend class="float-left w-full font-semibold">{{ __('cng.payment') }}</legend>
     <div class="grid gap-4 sm:grid-cols-2">
         <x-money-field name="form.paid_now" :label="__('cng.paid_to_supplier')" :hint="__('cng.paid_now_hint')" wire:model.live.debounce.500ms="form.paid_now" />
-        <x-payment-lines field="paid_lines" :lines="$form['paid_lines'] ?? []" :$accounts :label="__('money.from_account')" />
+        <x-payment-lines field="paid_lines" :lines="$form['paid_lines'] ?? []" :$accounts :label="__('money.from_account')" way="out" amounts="form.paid_now" />
     </div>
     @unless (Money::isZero($totals['extra']))
         <div wire:key="extra-lines" class="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">

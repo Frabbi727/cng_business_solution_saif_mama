@@ -15,10 +15,12 @@ use App\Models\ContractReturn;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\Expense;
-use App\Models\ExpenseCategory;
 use App\Models\ExpensePayment;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\Lending;
+use App\Models\LendingCollection;
+use App\Models\LoanEntry;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\PartReturn;
@@ -101,20 +103,83 @@ class ReportService
     }
 
     /**
-     * Sales, money received and money paid on a day. Moving money between own accounts is neither.
+     * Sales as billed, money received and paid, expenses and profit, first and last day included.
+     * Moving money between own accounts and the differences of a cash count are neither received nor paid.
      *
-     * @return array{sales: string, in: string, out: string}
+     * @return array{sales: string, part_sales: string, in: string, out: string, expenses: string, profit: string}
      */
-    public function dayTotals(CarbonImmutable $day): array
+    public function totals(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $moves = $this->movementsOn($day)->reject(fn (JournalLine $line): bool => $line->entry->source instanceof MoneyEntry && $line->entry->source->type === MoneyEntryType::Transfer);
+        $days = [$from->toDateString(), $to->toDateString()];
+        $moves = JournalLine::query()->whereIn('account_id', MoneyAccount::query()->select('account_id'))
+            ->whereHas('entry', fn (Builder $entry) => $entry->live()->whereBetween('date', $days)->where('event', '<>', 'day_close')
+                ->whereNot(fn (Builder $entry) => $entry->where('source_type', (new MoneyEntry)->getMorphClass())
+                    ->whereIn('source_id', MoneyEntry::query()->where('type', MoneyEntryType::Transfer)->select('id'))))
+            ->toBase()->selectRaw('coalesce(sum(debit), 0)::text as money_in, coalesce(sum(credit), 0)::text as money_out')->first();
+        $books = $this->profitLines($from, $to)
+            ->selectRaw("coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where {$this->isExpense()}), 0)::text as expenses")->first();
 
-        return [
-            'sales' => Money::add((string) Contract::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(sale_price - discount_amount), 0)::text as total')->value('total'), '0'),
-            'part_sales' => Money::add((string) PartSale::query()->standing()->where('date', $day->toDateString())->selectRaw('coalesce(sum(total), 0)::text as total')->value('total'), '0'),
-            'in' => Money::sum($moves->pluck('debit')),
-            'out' => Money::sum($moves->pluck('credit')),
-        ];
+        return array_map(fn (?string $amount): string => Money::add((string) $amount, '0'), [
+            'sales' => Contract::query()->standing()->whereBetween('date', $days)->selectRaw('coalesce(sum(sale_price - discount_amount), 0)::text as total')->value('total'),
+            'part_sales' => PartSale::query()->standing()->whereBetween('date', $days)->selectRaw('coalesce(sum(total), 0)::text as total')->value('total'),
+            'in' => $moves->money_in, 'out' => $moves->money_out, 'expenses' => $books->expenses, 'profit' => $books->profit,
+        ]);
+    }
+
+    /**
+     * Sales as billed on every day, also the days without any.
+     *
+     * @return array<string, array{cng: string, parts: string}> by day, such as 2026-12-31
+     */
+    public function salesByDay(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $byDay = fn (string $model, string $amount): array => $model::query()->standing()->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->toBase()->groupBy('date')->selectRaw("date::text as day, sum({$amount})::text as total")->pluck('total', 'day')->all();
+        [$cng, $parts, $days] = [$byDay(Contract::class, 'sale_price - discount_amount'), $byDay(PartSale::class, 'total'), []];
+
+        for ($day = $from; $day->lessThanOrEqualTo($to); $day = $day->addDay()) {
+            $key = $day->toDateString();
+            $days[$key] = ['cng' => Money::add($cng[$key] ?? '0', '0'), 'parts' => Money::add($parts[$key] ?? '0', '0')];
+        }
+
+        return $days;
+    }
+
+    /**
+     * The products sold for the most money.
+     *
+     * @return SupportCollection<int, object{part_id: int, qty: string, amount: string, profit: string}>
+     */
+    public function topProducts(CarbonImmutable $from, CarbonImmutable $to, int $most = 5): SupportCollection
+    {
+        return DB::table('part_sale_items')->join('part_sales', 'part_sales.id', '=', 'part_sale_id')->whereNull('cancelled_at')
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->groupBy('part_id')->orderByRaw('sum(line_total) desc, part_id')->limit($most)
+            ->selectRaw('part_id, sum(qty)::text as qty, sum(line_total)::text as amount, sum(line_total - cost_total)::text as profit')->get();
+    }
+
+    /**
+     * The customers billed for the most, CNG and Mobil together. A sale without a customer is nobody's.
+     *
+     * @return SupportCollection<int, object{id: int, amount: string}>
+     */
+    public function topCustomers(CarbonImmutable $from, CarbonImmutable $to, int $most = 5): SupportCollection
+    {
+        $bills = fn (string $table, string $amount): QueryBuilder => DB::table($table)->whereNull('cancelled_at')->whereNotNull('customer_id')
+            ->whereBetween('date', [$from->toDateString(), $to->toDateString()])->selectRaw("customer_id, {$amount} as amount");
+
+        return DB::query()->fromSub($bills('contracts', 'sale_price - discount_amount')->unionAll($bills('part_sales', 'total')), 'bills')
+            ->groupBy('customer_id')->orderByRaw('sum(amount) desc, customer_id')->limit($most)->selectRaw('customer_id as id, sum(amount)::text as amount')->get();
+    }
+
+    /**
+     * The suppliers bought from for the most, without transport and other costs.
+     *
+     * @return SupportCollection<int, object{id: int, amount: string}>
+     */
+    public function topSuppliers(CarbonImmutable $from, CarbonImmutable $to, int $most = 5): SupportCollection
+    {
+        return DB::table('purchases')->whereNull('cancelled_at')->whereBetween('date', [$from->toDateString(), $to->toDateString()])
+            ->groupBy('supplier_id')->orderByRaw('sum(goods_total) desc, supplier_id')->limit($most)->selectRaw('supplier_id as id, sum(goods_total)::text as amount')->get();
     }
 
     /**
@@ -157,7 +222,7 @@ class ReportService
     public function monthSummary(CarbonImmutable $month): array
     {
         $sums = $this->profitLines($month->startOfMonth(), $month->endOfMonth())
-            ->selectRaw('coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where division = ? and account_id in (select account_id from expense_categories)), 0)::text as common', [Division::Common->value])->first();
+            ->selectRaw("coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where division = ? and {$this->isExpense()}), 0)::text as common", [Division::Common->value])->first();
 
         return ['profit' => Money::add($sums->profit, '0'), 'daily_cost' => Money::share($sums->common, '1', (string) $month->daysInMonth)];
     }
@@ -171,10 +236,10 @@ class ReportService
     {
         $of = fn (Division $division): string => "coalesce(sum(debit - credit) filter (where division = '{$division->value}'), 0)::text as {$division->value}";
 
-        return $this->profitLines($from, $to)->whereIn('account_id', ExpenseCategory::query()->select('account_id'))
+        return $this->profitLines($from, $to)->whereRaw($this->isExpense())
             ->groupBy('accounts.id')->havingRaw('sum(debit - credit) <> 0')->orderBy('accounts.name')
-            ->selectRaw('accounts.name, '.implode(', ', array_map($of, Division::cases())).', sum(debit - credit)::text as total')->get()
-            ->map(fn (object $row): array => ['name' => $row->name, 'cng' => Money::add($row->cng, '0'), 'parts' => Money::add($row->parts, '0'), 'common' => Money::add($row->common, '0'), 'total' => $row->total])->all();
+            ->selectRaw('accounts.code, accounts.name, '.implode(', ', array_map($of, Division::cases())).', sum(debit - credit)::text as total')->get()
+            ->map(fn (object $row): array => ['name' => (new Account(['code' => $row->code, 'name' => $row->name]))->label(), 'cng' => Money::add($row->cng, '0'), 'parts' => Money::add($row->parts, '0'), 'common' => Money::add($row->common, '0'), 'total' => $row->total])->all();
     }
 
     /**
@@ -246,6 +311,14 @@ class ReportService
             ->with(['account', 'entry.source' => $this->loadSources(...)])->orderBy('journal_entries.date')->orderBy('journal_entry_id')->orderBy('journal_lines.id');
     }
 
+    /**
+     * What counts as an expense: the names the owner made, and the interest on loans.
+     */
+    private function isExpense(): string
+    {
+        return "(account_id in (select account_id from expense_categories) or code = '".AccountCode::LoanInterest->value."')";
+    }
+
     private function profitLines(CarbonImmutable $from, CarbonImmutable $to): QueryBuilder
     {
         return DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')->join('accounts', 'accounts.id', '=', 'account_id')
@@ -269,6 +342,9 @@ class ReportService
             Expense::class => ['category', 'staff'],
             ExpensePayment::class => ['expense.category', 'expense.staff'],
             StaffAdvance::class => ['staff'],
+            Lending::class => ['borrower'],
+            LendingCollection::class => ['lending.borrower'],
+            LoanEntry::class => ['loan'],
             PartReturn::class => ['partSale.customer'],
             PartSaleWaiver::class => ['partSale.customer'],
             ContractReturn::class => ['contract.customer'],

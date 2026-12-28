@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\LoanEntryType;
 use App\Enums\LogAction;
 use App\Enums\Report;
 use App\Models\ActivityLog;
+use App\Models\Borrower;
 use App\Models\Part;
 use App\Models\Supplier;
 use App\Models\User;
@@ -45,6 +47,8 @@ it('has the same rows and totals as the report', function (Report $report) {
     sellCng($unit);
     buyParts([partRow(Part::factory()->create(), '10.5', '5000')]);
     recordExpense('4000.75', ['pay' => 'none']);
+    loanEntry(LoanEntryType::Repaid, addLoan('5000'), '600', ['principal' => '500', 'interest' => '100']);
+    receiveLending(lendMoney(Borrower::factory()->create(), '1000'), '300', '250', '50');
 
     $table = app(ReportTables::class)->make($report, CarbonImmutable::parse('2026-12-01'), CarbonImmutable::parse('2026-12-20'));
     $rows = exportedRows($report);

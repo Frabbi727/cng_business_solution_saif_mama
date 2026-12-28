@@ -22,11 +22,15 @@ enum MoneyEntryType: string
     }
 
     /**
-     * The question asked before saving an entry of this type.
+     * Who or what is at the other end of the money account. A transfer has a second account there.
      */
-    public function confirmKey(): string
+    public function otherSide(): string
     {
-        return 'money.confirm_'.$this->value;
+        return match ($this) {
+            self::OwnerIn, self::OwnerOut => __('money.the_owner'),
+            self::DepositPaid, self::DepositBack => __('money.the_deposit'),
+            self::OtherIncome, self::Transfer => $this->label(),
+        };
     }
 
     /**

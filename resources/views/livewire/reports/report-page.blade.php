@@ -1,12 +1,12 @@
 <div class="flex flex-col gap-4">
-    @unless ($report->isAboutNow())<x-filter-bar :$preset :error="$dateError" />@endunless
+    @unless ($report->isAboutNow())<x-filter-bar :$preset :error="$dateError">@if ($accounts)<x-field name="account" :label="__('reports.which_account')" :options="$accounts" wire:model.live="account" />@endif</x-filter-bar>@endunless
     @if ($table)
         @php([$name, $texts, $group] = [$table->rowName(), $table->textColumns(), $table->groupedBy()])
         @php($shown = array_filter(array_keys($table->columns), fn (string $column): bool => in_array($column, ['code', $name, ...$texts], true) || $table->isNumber($column)))
         <x-panel :$rows>
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
                 <p class="min-w-0 flex-1 basis-64 text-sm text-mute">{{ $table->hint }}</p>
-                <x-report-links :$report :$from :$to />
+                <x-report-links :$report :$from :$to :account="$accounts ? $account : ''" />
             </div>
             @if ($rows->isEmpty())
                 <x-empty icon="reports">{{ __('filters.no_rows') }}</x-empty>
