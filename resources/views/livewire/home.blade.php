@@ -16,8 +16,8 @@
     @endif
     @if ($isOwner)
         <x-home-buttons />
-        <x-home-right-now :$accounts :$inHand :$baki :$dena :$lent />
-        <x-home-to-do :counts="['kisti' => $toCollectCount, 'lent' => $lentDue->count(), 'low' => $lowCount, 'missing' => $missing->count(), 'below' => $belowCost->count() + $partsBelowCost->count()]" />
+        <x-home-right-now :$accounts :$inHand :$baki :$dena :loans="$loansOwed" :$lent />
+        <x-home-to-do :counts="['kisti' => $toCollectCount, 'loan' => $loansDue->count(), 'lent' => $lentDue->count(), 'low' => $lowCount, 'missing' => $missing->count(), 'below' => $belowCost->count() + $partsBelowCost->count()]" />
         <x-home-summary :$summary />
     @endif
     @if ($toCollect)
@@ -53,6 +53,7 @@
         </x-panel>
     @endif
     @php($notices = array_filter([
+        'loan' => $loansDue->isEmpty() ? null : [__('home.loan_due'), route('loans.taken'), __('menu.loans_taken'), $loansDue->take(10)->map(fn ($row) => [$row['loan']->name.', '.Carbon\CarbonImmutable::parse($row['due_date'])->format('d/m/Y'), route('loans.taken.show', $row['loan']), Money::format($row['amount'])])],
         'lent' => $lentDue->isEmpty() ? null : [__('home.lent_due'), route('loans.lent'), __('loans.lent'), $lentDue->take(10)->map(fn ($row) => [$row['lending']->borrower->name.', '.$row['lending']->return_date->format('d/m/Y'), route('loans.lent.borrowers.show', $row['lending']->borrower_id), Money::format($row['left'])])],
         'missing' => $missing->isEmpty() ? null : [__('expenses.not_entered'), route('expenses.monthly'), __('menu.expenses_monthly'), $missing->map(fn ($item) => [$item->name, null, Money::format($item->amount)])],
         'low' => $lowStock->isEmpty() ? null : [__('home.low_stock'), route('parts.buy'), __('menu.parts_buy'), $lowStock->map(fn ($part) => [$part->fullName(), route('parts.stock.show', $part), App\Support\Quantity::format($part->qty_on_hand).' '.$part->unit->name])],

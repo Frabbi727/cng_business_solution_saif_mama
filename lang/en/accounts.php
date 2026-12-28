@@ -10,6 +10,7 @@ return [
     2000 => 'Accounts payable',
     2100 => 'Interest not yet earned',
     2200 => 'Unpaid bills',
+    2300 => 'Loans taken',
     3000 => 'Owner capital',
     3100 => 'Taken by the owner',
     4000 => 'CNG sales',
@@ -24,4 +25,5 @@ return [
     6900 => 'Settlement loss (waived)',
     6910 => 'Stock loss',
     6920 => 'Cash short or over',
+    6930 => 'Loan interest',
 ];

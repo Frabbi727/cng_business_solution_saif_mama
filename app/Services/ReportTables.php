@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\AccountType;
 use App\Enums\LendingState;
+use App\Enums\LoanEntryType;
 use App\Enums\PaymentPurpose;
 use App\Enums\Report;
 use App\Enums\UnitStatus;
@@ -15,6 +16,7 @@ use App\Models\Expense;
 use App\Models\JournalLine;
 use App\Models\Lending;
 use App\Models\LendingCollection;
+use App\Models\LoanEntry;
 use App\Models\MoneyAccount;
 use App\Models\Part;
 use App\Models\PaymentLine;
@@ -23,6 +25,7 @@ use App\Support\Money;
 use App\Support\Quantity;
 use App\Support\ReportTable;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -38,9 +41,13 @@ class ReportTables
         private ExpenseCalculator $expenses,
         private KistiHistory $kisti,
         private LendingCalculator $lendings,
+        private LoanCalculator $loans,
     ) {}
 
-    public function make(Report $report, CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    /**
+     * @param  int|null  $accountId  only the lines of this account, for the journal
+     */
+    public function make(Report $report, CarbonImmutable $from, CarbonImmutable $to, ?int $accountId = null): ReportTable
     {
         return match ($report) {
             Report::Profit => $this->profit($from, $to),
@@ -53,12 +60,15 @@ class ReportTables
             Report::CngProfit => $this->cngProfit($from, $to),
             Report::KistiCollection => $this->kistiCollection($from, $to),
             Report::KistiContracts => $this->kistiContracts($from, $to),
+            Report::LoansOwed => $this->loansOwed(),
+            Report::LoanPayments => $this->loanPayments($from, $to),
+            Report::LoanInterest => $this->loanInterest($from, $to),
             Report::MoneyLent => $this->moneyLent(),
             Report::MoneyBack => $this->moneyBack($from, $to),
             Report::LendingInterest => $this->lendingInterest($from, $to),
             Report::TrialBalance => $this->trialBalance($from, $to),
             Report::BalanceSheet => $this->balanceSheet($to),
-            Report::Journal => $this->journal($from, $to),
+            Report::Journal => $this->journal($from, $to, $accountId),
         };
     }
 
@@ -213,6 +223,59 @@ class ReportTables
     }
 
     /**
+     * Every loan that still has something owed.
+     */
+    private function loansOwed(): ReportTable
+    {
+        $rows = $this->loans->all()->reject(fn (array $row): bool => Money::isZero($row['details']['owed']))->map(fn (array $row): array => [
+            'name' => $row['loan']->name, 'about' => $row['loan']->lender.', '.$row['loan']->kind->label(), 'next' => $row['details']['next']['due_date'] ?? null,
+            ...array_intersect_key($row['details'], array_flip(['taken', 'repaid', 'overdue', 'owed'])), 'url' => route('loans.taken.show', $row['loan']),
+        ])->sort($this->largestFirst('owed'))->values()->all();
+        $amounts = ['taken', 'repaid', 'overdue', 'owed'];
+
+        return $this->table(['name' => 'text', 'about' => 'text', 'next' => 'date', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
+    }
+
+    private function loanPayments(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $rows = $this->loanEntries($from, $to)->where('type', LoanEntryType::Repaid)->with('paymentLines.moneyAccount')->orderByDesc('date')->orderByDesc('id')->get()
+            ->map(fn (LoanEntry $entry): array => [
+                'name' => $entry->loan->name, 'about' => $entry->loan->lender, 'date' => $entry->date->toDateString(), 'account' => $entry->linesInWords(PaymentPurpose::Payment),
+                'principal' => $entry->principal, 'interest' => $entry->interest, 'total' => $entry->amount, 'url' => $entry->correctionUrl(),
+            ])->all();
+        $amounts = ['principal', 'interest', 'total'];
+
+        return $this->table(['name' => 'text', 'about' => 'text', 'date' => 'date', 'account' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
+    }
+
+    /**
+     * The interest of each loan: paid with an installment, and added by the lender. This is what profit counts.
+     */
+    private function loanInterest(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    {
+        $rows = $this->loanEntries($from, $to)->where('interest', '>', 0)->get()->groupBy('loan_id')->map(function (Collection $entries): array {
+            $of = fn (LoanEntryType $type): string => Money::sum($entries->where('type', $type)->pluck('interest'));
+            [$paid, $added] = [$of(LoanEntryType::Repaid), $of(LoanEntryType::Interest)];
+
+            return [
+                'name' => $entries->first()->loan->name, 'about' => $entries->first()->loan->lender, 'paid' => $paid, 'added' => $added,
+                'total' => Money::add($paid, $added), 'url' => route('loans.taken.show', $entries->first()->loan),
+            ];
+        })->sort($this->largestFirst('total'))->values()->all();
+        $amounts = ['paid', 'added', 'total'];
+
+        return $this->table(['name' => 'text', 'about' => 'text', ...array_fill_keys($amounts, 'money')], $rows, $amounts);
+    }
+
+    /**
+     * @return Builder<LoanEntry>
+     */
+    private function loanEntries(CarbonImmutable $from, CarbonImmutable $to): Builder
+    {
+        return LoanEntry::query()->standing()->with('loan')->whereBetween('date', [$from->toDateString(), $to->toDateString()]);
+    }
+
+    /**
      * Every lending that still has money out.
      */
     private function moneyLent(): ReportTable
@@ -291,9 +354,9 @@ class ReportTables
             hint: $this->upTo($day).' '.__('reports.sheet_sums', ['assets' => $sum('assets'), 'liabilities' => $sum('liabilities'), 'owner' => $sum('owner_part')]));
     }
 
-    private function journal(CarbonImmutable $from, CarbonImmutable $to): ReportTable
+    private function journal(CarbonImmutable $from, CarbonImmutable $to, ?int $accountId): ReportTable
     {
-        $lines = $this->reports->journal($from, $to);
+        $lines = $this->reports->journal($from, $to)->when($accountId !== null, fn ($lines) => $lines->where('account_id', $accountId));
         $sums = (clone $lines)->toBase()->reorder()->select(DB::raw('coalesce(sum(debit), 0)::numeric(16, 2)::text as debit, coalesce(sum(credit), 0)::numeric(16, 2)::text as credit'))->first();
         $show = fn (string $amount): ?string => Money::isZero($amount) ? null : $amount;
 

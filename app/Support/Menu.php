@@ -68,9 +68,9 @@ class Menu
             ['key' => 'parts', 'owner' => false, 'children' => ['parts.sell', 'parts.buy', 'parts.stock', 'parts.sales', 'parts.returns', 'parts.supplier-returns', 'parts.count']],
             ['key' => 'people', 'owner' => false, 'children' => ['people.customers', 'people.suppliers']],
             ['key' => 'money', 'owner' => false, 'children' => ['money.receive', 'money.pay', 'money.owner', 'money.transfer', 'money.day-close', 'money.entries', 'money.accounts']],
-            ['key' => 'loans', 'owner' => true, 'children' => ['loans.lent']],
+            ['key' => 'loans', 'owner' => true, 'children' => ['loans.taken', 'loans.lent']],
             ['key' => 'expenses', 'owner' => true, 'children' => ['expenses.new', 'expenses.monthly', 'expenses.unpaid', 'expenses.list', 'expenses.staff']],
-            ['key' => 'reports', 'owner' => true, 'children' => ['reports.profit', 'reports.cash', 'reports.baki', 'reports.dena', 'reports.cng-stock', 'reports.parts-stock', 'reports.expenses', 'reports.cng-profit', 'reports.kisti-collection', 'reports.kisti-contracts', 'reports.money-lent', 'reports.money-back', 'reports.lending-interest']],
+            ['key' => 'reports', 'owner' => true, 'children' => ['reports.profit', 'reports.cash', 'reports.baki', 'reports.dena', 'reports.cng-stock', 'reports.parts-stock', 'reports.expenses', 'reports.cng-profit', 'reports.kisti-collection', 'reports.kisti-contracts', 'reports.loans-owed', 'reports.loan-payments', 'reports.loan-interest', 'reports.money-lent', 'reports.money-back', 'reports.lending-interest']],
             ['key' => 'activity', 'owner' => true, 'route' => 'activity'],
             ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.lists', 'settings.users', 'settings.money', 'reports.trial-balance', 'reports.balance-sheet', 'reports.journal']],
         ];

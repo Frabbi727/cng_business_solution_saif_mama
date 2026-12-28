@@ -15,12 +15,12 @@ use App\Models\ContractReturn;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\Expense;
-use App\Models\ExpenseCategory;
 use App\Models\ExpensePayment;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Lending;
 use App\Models\LendingCollection;
+use App\Models\LoanEntry;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\PartReturn;
@@ -117,7 +117,7 @@ class ReportService
                     ->whereIn('source_id', MoneyEntry::query()->where('type', MoneyEntryType::Transfer)->select('id'))))
             ->toBase()->selectRaw('coalesce(sum(debit), 0)::text as money_in, coalesce(sum(credit), 0)::text as money_out')->first();
         $books = $this->profitLines($from, $to)
-            ->selectRaw('coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where account_id in (select account_id from expense_categories)), 0)::text as expenses')->first();
+            ->selectRaw("coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where {$this->isExpense()}), 0)::text as expenses")->first();
 
         return array_map(fn (?string $amount): string => Money::add((string) $amount, '0'), [
             'sales' => Contract::query()->standing()->whereBetween('date', $days)->selectRaw('coalesce(sum(sale_price - discount_amount), 0)::text as total')->value('total'),
@@ -222,7 +222,7 @@ class ReportService
     public function monthSummary(CarbonImmutable $month): array
     {
         $sums = $this->profitLines($month->startOfMonth(), $month->endOfMonth())
-            ->selectRaw('coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where division = ? and account_id in (select account_id from expense_categories)), 0)::text as common', [Division::Common->value])->first();
+            ->selectRaw("coalesce(sum(credit - debit), 0)::text as profit, coalesce(sum(debit - credit) filter (where division = ? and {$this->isExpense()}), 0)::text as common", [Division::Common->value])->first();
 
         return ['profit' => Money::add($sums->profit, '0'), 'daily_cost' => Money::share($sums->common, '1', (string) $month->daysInMonth)];
     }
@@ -236,10 +236,10 @@ class ReportService
     {
         $of = fn (Division $division): string => "coalesce(sum(debit - credit) filter (where division = '{$division->value}'), 0)::text as {$division->value}";
 
-        return $this->profitLines($from, $to)->whereIn('account_id', ExpenseCategory::query()->select('account_id'))
+        return $this->profitLines($from, $to)->whereRaw($this->isExpense())
             ->groupBy('accounts.id')->havingRaw('sum(debit - credit) <> 0')->orderBy('accounts.name')
-            ->selectRaw('accounts.name, '.implode(', ', array_map($of, Division::cases())).', sum(debit - credit)::text as total')->get()
-            ->map(fn (object $row): array => ['name' => $row->name, 'cng' => Money::add($row->cng, '0'), 'parts' => Money::add($row->parts, '0'), 'common' => Money::add($row->common, '0'), 'total' => $row->total])->all();
+            ->selectRaw('accounts.code, accounts.name, '.implode(', ', array_map($of, Division::cases())).', sum(debit - credit)::text as total')->get()
+            ->map(fn (object $row): array => ['name' => (new Account(['code' => $row->code, 'name' => $row->name]))->label(), 'cng' => Money::add($row->cng, '0'), 'parts' => Money::add($row->parts, '0'), 'common' => Money::add($row->common, '0'), 'total' => $row->total])->all();
     }
 
     /**
@@ -311,6 +311,14 @@ class ReportService
             ->with(['account', 'entry.source' => $this->loadSources(...)])->orderBy('journal_entries.date')->orderBy('journal_entry_id')->orderBy('journal_lines.id');
     }
 
+    /**
+     * What counts as an expense: the names the owner made, and the interest on loans.
+     */
+    private function isExpense(): string
+    {
+        return "(account_id in (select account_id from expense_categories) or code = '".AccountCode::LoanInterest->value."')";
+    }
+
     private function profitLines(CarbonImmutable $from, CarbonImmutable $to): QueryBuilder
     {
         return DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_entry_id')->join('accounts', 'accounts.id', '=', 'account_id')
@@ -336,6 +344,7 @@ class ReportService
             StaffAdvance::class => ['staff'],
             Lending::class => ['borrower'],
             LendingCollection::class => ['lending.borrower'],
+            LoanEntry::class => ['loan'],
             PartReturn::class => ['partSale.customer'],
             PartSaleWaiver::class => ['partSale.customer'],
             ContractReturn::class => ['contract.customer'],

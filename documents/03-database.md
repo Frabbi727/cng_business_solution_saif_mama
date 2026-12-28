@@ -16,7 +16,7 @@ Allowed stored balances: `parts.qty_on_hand`, `parts.stock_value`, `cng_units.to
 
 **journal_entries**: `operation_id`, `date`, `event` (e.g. `transfer`), `source_type`, `source_id`, `reverses_id` nullable unique → journal_entries, `created_at`. Notes and names stay on the business row and the operation.
 
-**journal_lines**: `journal_entry_id`, `account_id`, `debit` default 0, `credit` default 0, `division` (cng, parts, common). `customer_id`, `supplier_id`, `staff_id` and `borrower_id` are nullable; baki, dena, staff advance and money lent must name theirs.
+**journal_lines**: `journal_entry_id`, `account_id`, `debit` default 0, `credit` default 0, `division` (cng, parts, common). `customer_id`, `supplier_id`, `staff_id`, `borrower_id` and `loan_id` are nullable; baki, dena, staff advance, money lent and loans taken must name theirs.
 - Check: `(debit > 0 AND credit = 0) OR (credit > 0 AND debit = 0)`
 
 Triggers (migration `2026_12_25_000400_create_ledger_tables.php`):
@@ -114,6 +114,17 @@ Purchases, unit costs, contracts and everything on a contract, and everything th
 **expense_payments** (T): `expense_id`, `amount`
 
 **staff_advances** (T): `staff_id`, `amount`
+
+## Loans taken
+**loans**: `name`, `lender`, `kind` (term, cc, business, other), `date`, `approved_amount`, `interest_rate`, `reference`, `end_date` and `closed_at` (CC only), `note`, `deleted_at`, `created_by`. Only the first four are required. A deleted loan keeps its row, because its reversed entries stay in the books.
+
+**loan_plans**: `loan_id`, `starts_on`, `principal`, `interest_rate`, `installments`, `installment_amount`, `every_months` (1, 3, 6, 12), `first_due_date`, `created_by`
+- The newest plan counts. A change adds a new row; the rows of the schedule are calculated.
+
+**loan_entries** (T): `loan_id`, `type` (taken, owed, repaid, interest), `amount`, `principal`, `interest`
+- Check: `amount > 0 AND amount = principal + interest`; taken and owed have no interest, added interest has no principal
+
+What is owed, what is due and whether it is overdue is calculated.
 
 ## Money lent
 **borrowers**: `name`, `phone` nullable, `note` nullable. Kept apart from customers.

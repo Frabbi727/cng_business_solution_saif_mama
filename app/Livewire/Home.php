@@ -17,6 +17,7 @@ use App\Services\AccountsChecker;
 use App\Services\ContractCalculator;
 use App\Services\LedgerService;
 use App\Services\LendingCalculator;
+use App\Services\LoanCalculator;
 use App\Services\ReportService;
 use App\Support\Menu;
 use App\Support\Money;
@@ -49,7 +50,7 @@ class Home extends Component
         $checker->record();
     }
 
-    public function render(ContractCalculator $calculator, LedgerService $ledger, ReportService $reports, LendingCalculator $lendings): View
+    public function render(ContractCalculator $calculator, LedgerService $ledger, ReportService $reports, LendingCalculator $lendings, LoanCalculator $loans): View
     {
         $isOwner = Gate::allows('owner');
         $accounts = $isOwner ? MoneyAccount::inUse()->with('account')->orderBy('id')->get()->map(fn (MoneyAccount $account): array => ['account' => $account, 'balance' => $account->balance()]) : collect();
@@ -69,6 +70,8 @@ class Home extends Component
             'contracts' => Contract::query()->with('customer')->findMany(array_keys($shown))->keyBy('id'),
             'baki' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::CustomerBaki)) : null,
             'dena' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::SupplierDena)) : null,
+            'loansOwed' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::LoansTaken)) : null,
+            'loansDue' => $isOwner ? $loans->dueNow() : collect(),
             'lent' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::MoneyLent)) : null,
             'lentDue' => $isOwner ? $lendings->dueBack() : collect(),
             'missing' => $isOwner ? RecurringExpense::query()->missingIn(Month::current())->orderBy('day_of_month')->orderBy('id')->get() : collect(),

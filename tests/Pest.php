@@ -11,6 +11,8 @@ use App\Actions\Expenses\PayExpense;
 use App\Actions\Expenses\RecordExpense;
 use App\Actions\Lending\LendMoney;
 use App\Actions\Lending\ReceiveLending;
+use App\Actions\Loans\AddLoan;
+use App\Actions\Loans\SaveLoanEntry;
 use App\Actions\Money\RecordMoneyEntry;
 use App\Actions\Money\SaveMoneyAccount;
 use App\Actions\Parts\AdjustStock;
@@ -20,6 +22,7 @@ use App\Actions\Parts\SellParts;
 use App\Actions\Parts\WaivePartSale;
 use App\Enums\AccountCode;
 use App\Enums\Division;
+use App\Enums\LoanEntryType;
 use App\Enums\OperationType;
 use App\Models\Account;
 use App\Models\Borrower;
@@ -35,6 +38,8 @@ use App\Models\ExpenseCategory;
 use App\Models\ExpensePayment;
 use App\Models\Lending;
 use App\Models\LendingCollection;
+use App\Models\Loan;
+use App\Models\LoanEntry;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
@@ -508,4 +513,44 @@ function moneyBackForm(Lending $lending, string $amount, string $principal, stri
 function receiveLending(Lending $lending, string $amount, string $principal, string $interest, array $data = []): LendingCollection
 {
     return app(ReceiveLending::class)->handle((string) Str::uuid(), moneyBackForm($lending, $amount, $principal, $interest, $data));
+}
+
+/**
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function loanForm(string $amount, array $data = []): array
+{
+    return [...[
+        'name' => 'Bank loan', 'lender' => 'BRAC Bank', 'kind' => 'term', 'already_running' => '0', 'amount' => $amount, 'date' => today()->toDateString(), 'owed_on' => today()->toDateString(),
+        'approved_amount' => '', 'interest_rate' => '', 'reference' => '', 'end_date' => '', 'note' => '',
+        'installments' => '', 'installment_amount' => '', 'every_months' => '1', 'first_due_date' => '',
+        'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']],
+    ], ...$data];
+}
+
+/** @param array<string, mixed> $data */
+function addLoan(string $amount, array $data = []): Loan
+{
+    return app(AddLoan::class)->handle((string) Str::uuid(), loanForm($amount, $data));
+}
+
+/**
+ * Without a split, everything paid back is principal.
+ *
+ * @param  array<string, mixed>  $data
+ * @return array<string, mixed>
+ */
+function loanEntryForm(string $amount, array $data = []): array
+{
+    return [...[
+        'amount' => $amount, 'principal' => $amount, 'interest' => '0', 'date' => today()->toDateString(), 'note' => '',
+        'lines' => [['money_account_id' => MoneyAccount::query()->orderBy('id')->value('id'), 'amount' => '']],
+    ], ...$data];
+}
+
+/** @param array<string, mixed> $data */
+function loanEntry(LoanEntryType $type, Loan $loan, string $amount, array $data = [], bool $acceptBelowZero = true): LoanEntry
+{
+    return app(SaveLoanEntry::class)->handle((string) Str::uuid(), $type, $loan->id, loanEntryForm($amount, $data), $acceptBelowZero);
 }

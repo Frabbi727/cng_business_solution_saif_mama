@@ -15,6 +15,7 @@ The owner never sees this. The agent must follow it exactly.
 | 2000 | Supplier dena | liability |
 | 2100 | Interest not yet earned | liability |
 | 2200 | Unpaid bills | liability |
+| 2300 | Loans taken | liability |
 | 3000 | Owner capital | equity |
 | 3100 | Owner drawings | equity |
 | 4000 | CNG sales | income |
@@ -28,6 +29,7 @@ The owner never sees this. The agent must follow it exactly.
 | 6900 | Settlement loss (maf) | expense |
 | 6910 | Stock loss | expense |
 | 6920 | Cash short or over | expense |
+| 6930 | Loan interest | expense |
 
 ## Entries
 Skip any line whose amount is zero.
@@ -50,6 +52,10 @@ Skip any line whose amount is zero.
 | Expense | Expense: full amount | Staff advance: advance used; Unpaid bills: the rest |
 | Pay expense (also when paid at once) | Unpaid bills | Cash |
 | Staff advance | Staff advance | Cash |
+| Take loan money | Cash | Loans taken |
+| A loan already running before the app | Owner capital | Loans taken |
+| Pay back a loan | Loans taken: principal; Loan interest: interest | Cash: amount |
+| Bank adds interest to a loan | Loan interest | Loans taken |
 | Lend money | Money lent | Cash |
 | Money that was already lent before the app | Money lent | Owner capital |
 | Lent money comes back | Cash: amount | Money lent: principal; Interest from lending: interest |
@@ -106,6 +112,17 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 - A return without a name has no baki, so its value goes straight back in money.
 - CNG extra cost is split equally between units; the owner can change the split. The last unit takes the rounding difference.
 
+## Loans taken
+- The principal never touches profit. Interest is an expense on the day it is paid or the bank adds it, and never twice: paying back added interest is principal.
+- What the bank says is the truth. The app only suggests a split. Principal + interest must equal the amount.
+- More principal than was owed at the end of any day is refused, also when it comes from a correction or deletion.
+- Schedule with a rate: interest of a row = what is left × rate ÷ 12 × months between. Without a rate the interest is spread evenly. The last row clears the loan.
+- Payments cover the oldest row first, by their total. Suggested interest: the interest still open in each row, up to the next one to come. Beyond that everything is principal.
+- A new plan starts from what is owed, today or the day after the last payment. Payments from that day on count for it.
+- The plan "does not fit" when what is owed differs from it by one installment or more.
+- Overdue: a row or the end date of a CC has passed and money is owed. Completed: nothing is owed. A CC at zero stays active until it is closed.
+- Everything here has division `common`.
+
 ## Money lent
 - The principal never touches profit. Interest is income on the day it is received; the agreed interest is only an expectation and is not posted.
 - A percentage is of the whole amount, once, not for each year.
@@ -148,8 +165,9 @@ Entered once, on the start date, as one entry. Debit cash, stock, customer baki,
 8. Going through every CNG, contract and product again changes nothing.
 9. Advance given less advance used = account 1300, for each member of staff.
 10. Money lent less principal back = account 1400, for each borrower.
+11. What the entries of a loan say is owed = account 2300, for each loan.
 
-After each correction only the entries, day closes, customers, staff and borrowers it touched are checked. Everything is checked nightly and on the owner's first visit of the day.
+After each correction only the entries, day closes, customers, staff, borrowers and loans it touched are checked. Everything is checked nightly and on the owner's first visit of the day.
 
 ## Golden scenario
 Keep this as one automated test. All amounts in taka.

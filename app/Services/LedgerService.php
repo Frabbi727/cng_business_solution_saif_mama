@@ -171,6 +171,17 @@ class LedgerService
     }
 
     /**
+     * What is owed on each of these loans.
+     *
+     * @param  list<int>  $ids
+     * @return array<int, string> by loan id
+     */
+    public function loanBalances(array $ids): array
+    {
+        return $this->partyBalances('loan_id', AccountCode::LoansTaken, 'credit - debit', $ids);
+    }
+
+    /**
      * @param  list<int>  $ids
      * @return array<int, string>
      */
@@ -199,7 +210,7 @@ class LedgerService
     public function signature(JournalEntry $entry): string
     {
         return EntryDraft::signatureOf($entry->event, $entry->date, $entry->lines->map(
-            fn (JournalLine $line): array => [$line->account_id, $line->debit, $line->credit, $line->division->value, $line->customer_id, $line->supplier_id, $line->staff_id, $line->borrower_id],
+            fn (JournalLine $line): array => [$line->account_id, $line->debit, $line->credit, $line->division->value, $line->customer_id, $line->supplier_id, $line->staff_id, $line->borrower_id, $line->loan_id],
         )->all());
     }
 
@@ -227,6 +238,7 @@ class LedgerService
                 'supplier_id' => $line->supplierId,
                 'staff_id' => $line->staffId,
                 'borrower_id' => $line->borrowerId,
+                'loan_id' => $line->loanId,
             ]);
         }
     }
@@ -252,6 +264,7 @@ class LedgerService
                 'supplier_id' => $line->supplier_id,
                 'staff_id' => $line->staff_id,
                 'borrower_id' => $line->borrower_id,
+                'loan_id' => $line->loan_id,
             ]);
         }
     }

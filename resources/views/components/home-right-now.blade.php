@@ -1,5 +1,5 @@
 {{-- What there is at this moment: money in hand, and what is owed both ways. The loudest block of Home. --}}
-@props(['accounts', 'inHand', 'baki', 'dena', 'lent' => '0'])
+@props(['accounts', 'inHand', 'baki', 'dena', 'loans' => '0', 'lent' => '0'])
 @use('App\Support\Money')
 <section aria-label="{{ __('home.right_now') }}" class="grid gap-4 rounded-lg bg-brand-dark p-4 text-white sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
     <div class="min-w-0">
@@ -14,7 +14,7 @@
         </ul>
     </div>
     <dl class="grid grid-cols-2 gap-6 border-t border-white/25 pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6">
-        @foreach ([[__('people.total_baki'), $baki], [__('home.dena'), $dena], ...(Money::isZero($lent) ? [] : [[__('loans.lent'), $lent]])] as [$label, $amount])
+        @foreach ([[__('people.total_baki'), $baki], [__('home.dena'), $dena], ...(Money::isZero($loans) ? [] : [[__('loans.we_owe'), $loans]]), ...(Money::isZero($lent) ? [] : [[__('loans.lent'), $lent]])] as [$label, $amount])
             <div><dt class="text-sm text-white/80">{{ $label }}</dt><dd class="text-xl font-bold whitespace-nowrap tabular-nums">{{ Money::format($amount) }}</dd></div>
         @endforeach
     </dl>

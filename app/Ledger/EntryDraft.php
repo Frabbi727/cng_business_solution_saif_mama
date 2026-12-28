@@ -45,7 +45,7 @@ final readonly class EntryDraft
     public function signature(): string
     {
         return self::signatureOf($this->event, $this->date, array_map(
-            fn (EntryLine $line): array => [$line->accountId, $line->debit, $line->credit, $line->division->value, $line->customerId, $line->supplierId, $line->staffId, $line->borrowerId],
+            fn (EntryLine $line): array => [$line->accountId, $line->debit, $line->credit, $line->division->value, $line->customerId, $line->supplierId, $line->staffId, $line->borrowerId, $line->loanId],
             $this->lines,
         ));
     }

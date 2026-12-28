@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\LogAction;
 use App\Enums\Report;
+use App\Models\Account;
 use App\Models\ActivityLog;
 use App\Models\CngUnit;
 use App\Models\Contract;
@@ -134,7 +135,9 @@ class PrintController extends Controller
         $to = $report->isAboutNow() ? $from : Day::parse((string) $request->string('to'));
         abort_if($from === null || $to === null || $from->greaterThan($to), 404);
 
-        return [$tables->make($report, $from, $to), $report->days($from, $to)];
+        $account = $report === Report::Journal && $request->filled('account') ? Account::query()->find($request->integer('account')) ?? abort(404) : null;
+
+        return [$tables->make($report, $from, $to, $account?->id), $report->days($from, $to).($account === null ? '' : ', '.$account->label())];
     }
 
     /**

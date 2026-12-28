@@ -64,6 +64,23 @@ return [
         'own' => 'Own dates',
         'all' => 'All',
     ],
+    'loan_kind' => [
+        'term' => 'Term loan',
+        'cc' => 'CC loan',
+        'business' => 'Business loan',
+        'other' => 'Other',
+    ],
+    'loan_entry_type' => [
+        'taken' => 'Loan money taken',
+        'owed' => 'Loan owed from before',
+        'repaid' => 'Loan paid back',
+        'interest' => 'Bank added interest',
+    ],
+    'loan_state' => [
+        'active' => 'Active',
+        'overdue' => 'Overdue',
+        'completed' => 'Completed',
+    ],
     'lending_interest' => [
         'none' => 'No interest',
         'fixed' => 'A fixed amount',
@@ -75,6 +92,8 @@ return [
         'returned' => 'Returned',
     ],
     'item_type' => [
+        'loan' => 'Loan',
+        'loan_entry' => 'Loan',
         'held_cart' => 'Held cart',
         'brand' => 'Brand',
         'cng_color' => 'CNG colour',

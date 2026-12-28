@@ -10,6 +10,7 @@ return [
     'see_all' => 'See all :count',
     'below_cost' => 'Sold below cost, last 30 days',
     'part_sales' => 'Mobil sales',
+    'loan_due' => 'Loan payments due',
     'lent_due' => 'Lent money due back',
     'low_stock' => 'Products running out',
     'bought' => 'Bought',

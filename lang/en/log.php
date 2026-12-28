@@ -69,4 +69,9 @@ return [
         'printed' => 'Printed the report :name, :days',
         'exported' => 'Exported the report :name, :days',
     ],
+    'loan' => [
+        'planned' => 'Installments changed: :name',
+        'closed' => 'Closed: :name',
+        'opened' => 'Opened again: :name',
+    ],
 ];

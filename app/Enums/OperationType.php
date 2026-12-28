@@ -24,6 +24,9 @@ enum OperationType: string
     case StaffAdvance = 'staff_advance';
     case Lending = 'lending';
     case LendingCollection = 'lending_collection';
+    case Loan = 'loan';
+    case LoanEntry = 'loan_entry';
+    case LoanPlan = 'loan_plan';
     case Correction = 'correction';
     case Deletion = 'deletion';
     case DayClose = 'day_close';

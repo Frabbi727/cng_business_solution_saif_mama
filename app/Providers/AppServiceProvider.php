@@ -22,6 +22,8 @@ use App\Models\ExpensePayment;
 use App\Models\HeldCart;
 use App\Models\Lending;
 use App\Models\LendingCollection;
+use App\Models\Loan;
+use App\Models\LoanEntry;
 use App\Models\MoneyAccount;
 use App\Models\MoneyEntry;
 use App\Models\Part;
@@ -103,6 +105,8 @@ class AppServiceProvider extends ServiceProvider
             'borrower' => Borrower::class,
             'lending' => Lending::class,
             'lending_collection' => LendingCollection::class,
+            'loan' => Loan::class,
+            'loan_entry' => LoanEntry::class,
             'part_return' => PartReturn::class,
             'part_adjustment' => PartAdjustment::class,
             'part_sale' => PartSale::class,

@@ -64,6 +64,23 @@ return [
         'own' => 'নিজের তারিখ',
         'all' => 'সব',
     ],
+    'loan_kind' => [
+        'term' => 'টার্ম লোন',
+        'cc' => 'সিসি লোন',
+        'business' => 'ব্যবসার ঋণ',
+        'other' => 'অন্যান্য',
+    ],
+    'loan_entry_type' => [
+        'taken' => 'ঋণের টাকা নেওয়া',
+        'owed' => 'আগের বাকি ঋণ',
+        'repaid' => 'ঋণ শোধ',
+        'interest' => 'ব্যাংকের যোগ করা সুদ',
+    ],
+    'loan_state' => [
+        'active' => 'চলছে',
+        'overdue' => 'সময় পার',
+        'completed' => 'শোধ হয়েছে',
+    ],
     'lending_interest' => [
         'none' => 'সুদ নেই',
         'fixed' => 'নির্দিষ্ট টাকা',
@@ -75,6 +92,8 @@ return [
         'returned' => 'ফেরত এসেছে',
     ],
     'item_type' => [
+        'loan' => 'ঋণ',
+        'loan_entry' => 'ঋণ',
         'held_cart' => 'তুলে রাখা কার্ট',
         'brand' => 'ব্র্যান্ড',
         'cng_color' => 'CNG রং',

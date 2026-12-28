@@ -19,6 +19,9 @@ enum Report: string
     case CngProfit = 'cng-profit';
     case KistiCollection = 'kisti-collection';
     case KistiContracts = 'kisti-contracts';
+    case LoansOwed = 'loans-owed';
+    case LoanPayments = 'loan-payments';
+    case LoanInterest = 'loan-interest';
     case MoneyLent = 'money-lent';
     case MoneyBack = 'money-back';
     case LendingInterest = 'lending-interest';
@@ -37,11 +40,11 @@ enum Report: string
     }
 
     /**
-     * Baki, dena, stock and money lent are always as they are now.
+     * Baki, dena, stock, loans and money lent are always as they are now.
      */
     public function isAboutNow(): bool
     {
-        return in_array($this, [self::Baki, self::Dena, self::CngStock, self::PartsStock, self::MoneyLent], true);
+        return in_array($this, [self::Baki, self::Dena, self::CngStock, self::PartsStock, self::MoneyLent, self::LoansOwed], true);
     }
 
     /**

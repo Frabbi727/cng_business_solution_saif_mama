@@ -12,7 +12,7 @@ use App\Support\Typed;
  */
 trait HasMoneyBackForm
 {
-    use HasPaymentLines;
+    use HasPaymentLines, SplitsPayment;
 
     protected function lineFields(): array
     {
@@ -27,30 +27,11 @@ trait HasMoneyBackForm
         return null;
     }
 
-    /**
-     * Suggest the split for a new amount. When one part is typed, the other one follows.
-     */
-    public function updatedForm(mixed $typed, ?string $key = null): void
+    protected function suggestedSplit(string $amount): ?array
     {
-        $amount = Money::parse(Typed::text($this->form['amount'] ?? null));
+        $lending = $this->chosenLending();
 
-        if ($amount === null) {
-            return;
-        }
-
-        if ($key === 'amount' || $key === 'lending_id') {
-            $lending = $this->chosenLending();
-
-            if ($lending !== null) {
-                $this->form = [...$this->form, ...app(LendingCalculator::class)->suggest($lending, $amount, $this->correctedPayment())];
-            }
-        } elseif ($key === 'principal' || $key === 'interest') {
-            $part = Money::parseOrZero(Typed::text($typed));
-
-            if ($part !== null && Money::compare($part, $amount) <= 0) {
-                $this->form[$key === 'principal' ? 'interest' : 'principal'] = Money::sub($amount, $part);
-            }
-        }
+        return $lending === null ? null : app(LendingCalculator::class)->suggest($lending, $amount, $this->correctedPayment());
     }
 
     private function chosenLending(): ?Lending
