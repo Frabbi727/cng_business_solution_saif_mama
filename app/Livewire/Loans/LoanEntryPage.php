@@ -121,7 +121,7 @@ class LoanEntryPage extends Component
     public function render(LoanCalculator $calculator): View
     {
         return view('livewire.loans.loan-entry-page', [
-            'accounts' => $this->moneyAccounts(), 'details' => $calculator->details($this->loan), 'interestIsIn' => $calculator->hasAddedInterest($this->loan), 'back' => route('loans.taken.show', $this->loan),
+            'accounts' => $this->moneyAccounts(), 'details' => $calculator->details($this->loan), 'interestIsIn' => $calculator->hasInterestInOwed($this->loan), 'back' => route('loans.taken.show', $this->loan),
         ])->title(__('loans.do.'.$this->type->value))->layoutData(['back' => route('loans.taken.show', $this->loan)]);
     }
 }

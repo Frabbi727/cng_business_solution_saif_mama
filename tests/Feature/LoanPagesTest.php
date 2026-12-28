@@ -80,10 +80,19 @@ it('fills in no more than is owed, and refuses more before the review', function
     $loan = addLoan('10000', ['installments' => '2', 'installment_amount' => '5500', 'first_due_date' => '2026-12-25']);
     loanEntry(LoanEntryType::Interest, $loan, '100');
     loanEntry(LoanEntryType::Repaid, $loan, '5500');
+    $this->travelTo(CarbonImmutable::parse('2026-12-26 11:00', 'Asia/Dhaka'));
 
     Livewire::test(LoanEntryPage::class, ['loan' => $loan->fresh(), 'type' => LoanEntryType::Repaid])
-        ->assertSet('form.amount', '4600.00')->assertSet('form.principal', '4600.00')->assertSet('form.interest', '0.00')
+        ->assertSet('form.amount', '5100.00')->assertSet('form.principal', '4600.00')->assertSet('form.interest', '500.00')
         ->set('form.amount', '5000')->set('form.principal', '5000')->call('save')->assertHasErrors('form.principal')->assertSet('confirmReview', null);
+});
+
+it('keeps suggesting the interest of the installments after one bank charge', function () {
+    $loan = addLoan('100000', $this->plan);
+    loanEntry(LoanEntryType::Interest, $loan, '500');
+
+    Livewire::test(LoanEntryPage::class, ['loan' => $loan->fresh(), 'type' => LoanEntryType::Repaid])->assertDontSee(__('loans.interest_is_in'))->assertSee(__('loans.loan_split_hint'))
+        ->assertSet('form.amount', '11000.00')->assertSet('form.principal', '10000.00')->assertSet('form.interest', '1000.00');
 });
 
 it('shows a last installment that is not like the others before saving', function () {

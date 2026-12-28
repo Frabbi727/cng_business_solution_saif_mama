@@ -118,6 +118,7 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 - More principal than was owed at the end of any day is refused, also when it comes from a correction or deletion.
 - Schedule with a rate: interest of a row = what is left × rate ÷ 12 × months between. A one-time repayment that is not whole months counts days ÷ 365. Without a rate the interest is spread evenly. The last row clears the loan.
 - Payments cover the oldest row first, by their total. Suggested interest: the interest still open in each row, up to the next one to come. Beyond that everything is principal, up to what is owed; the app never calls the rest interest.
+- After the bank added interest, a CC or a loan without installments suggests 0 interest. A loan with installments keeps suggesting theirs.
 - A new plan starts from what is owed, today or the day after the last payment. Payments from that day on count for it.
 - The plan "does not fit" when less is owed than planned by a tenth of an installment or more. More owed than planned: the same tenth with a rate; without a rate, when the installments left cannot pay it.
 - Never asks for more than what is owed plus the open interest of the rows that are due.

@@ -106,7 +106,7 @@ class LoanCalculator
         $owed = $this->atLeastZero(Money::sum($entries->map->owedChange()));
 
         // The interest the lender added is already a cost, so paying it back is principal.
-        if ($this->hasAddedInterest($loan)) {
+        if ($this->hasInterestInOwed($loan)) {
             return ['principal' => Money::add(Money::compare($amount, $owed) > 0 ? $owed : $amount, '0'), 'interest' => '0.00'];
         }
 
@@ -115,9 +115,13 @@ class LoanCalculator
         return $rows === [] ? null : LoanSchedule::suggest($rows, $amount, $day, $owed);
     }
 
-    public function hasAddedInterest(Loan $loan): bool
+    /**
+     * Whether the interest is already in what is owed, so a payment is all principal. Installments have their own interest,
+     * so one charge the bank added to such a loan does not change what is suggested.
+     */
+    public function hasInterestInOwed(Loan $loan): bool
     {
-        return $loan->standingEntries->contains('type', LoanEntryType::Interest);
+        return ($loan->isCc() || $loan->plan === null) && $loan->standingEntries->contains('type', LoanEntryType::Interest);
     }
 
     /**
@@ -160,7 +164,7 @@ class LoanCalculator
     private function toPay(Loan $loan, array $rows, string $owed): string
     {
         $left = Money::sum(array_map(fn (array $row): string => Money::sub($row['amount'], $row['covered']), $rows));
-        $interest = $this->hasAddedInterest($loan) ? '0' : Money::sum(array_map(fn (array $row): string => $this->atLeastZero(Money::sub($row['interest'], $row['covered'])), $rows));
+        $interest = $this->hasInterestInOwed($loan) ? '0' : Money::sum(array_map(fn (array $row): string => $this->atLeastZero(Money::sub($row['interest'], $row['covered'])), $rows));
         $most = Money::add($owed, $interest);
 
         return Money::compare($left, $most) > 0 ? $most : $left;

@@ -70,7 +70,7 @@ class EditLoanEntryPage extends Component
         $back = $entry->loan->deleted_at === null ? route('loans.taken.show', $entry->loan) : route('loans.taken');
 
         return view('livewire.loans.edit-loan-entry-page', [
-            'entry' => $entry, 'back' => $back, 'interestIsIn' => $calculator->hasAddedInterest($entry->loan), 'accounts' => $this->moneyAccounts($entry->paymentLines->pluck('money_account_id')),
+            'entry' => $entry, 'back' => $back, 'interestIsIn' => $calculator->hasInterestInOwed($entry->loan), 'accounts' => $this->moneyAccounts($entry->paymentLines->pluck('money_account_id')),
         ])->title($entry->entryTitle())->layoutData(['back' => $back]);
     }
 }

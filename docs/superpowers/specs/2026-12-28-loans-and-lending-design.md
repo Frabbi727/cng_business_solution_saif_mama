@@ -116,7 +116,7 @@ Lending interest is not account 4100, which is CNG kisti interest and belongs to
 
 **Suggested split** when saving a payment: go through the unpaid rows, oldest first, as far as the amount reaches. In each row the interest not yet paid comes first, then principal. Rows whose due date is still to come beyond the next one suggest no interest, because paying early is paying principal. For a loan without a plan, interest is empty and must be typed, 0 allowed.
 
-**Interest is never counted twice.** Interest the bank has added is already an expense and is part of what is owed, so paying it back is principal. When a loan has any "bank added interest", the payment page suggests 0 interest and says why: "The bank's interest is already in what you owe."
+**Interest is never counted twice.** Interest the bank has added is already an expense and is part of what is owed, so paying it back is principal. When a CC or a loan without installments has any "bank added interest", the payment page suggests 0 interest and says why: "The bank's interest is already in what you owe." A loan with installments keeps suggesting the interest of its installments, so one late charge does not hide later interest **[Decided]**.
 
 **A loan that was already running** takes a plan of only the installments still to come, from what is owed now. Its "repaid" and "interest" figures start at zero on the day it was entered, and the page says so.
 
