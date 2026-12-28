@@ -128,7 +128,7 @@ Due D, remaining interest I, agreed value V, refund to customer F.
 ## Money lent
 - The principal never touches profit. Interest is income on the day it is received; the agreed interest is only an expectation and is not posted.
 - A percentage is of the whole amount, once, not for each year.
-- Suggested split of a payment: interest = amount × interest left ÷ (principal left + interest left). The last payment takes all that is left. The owner can type over it, but principal + interest must equal the amount.
+- Suggested split of a payment: interest = amount × interest left ÷ (principal left + interest left). The last payment takes all that is left, and the app never calls more than that interest. The owner can type over it, but principal + interest must equal the amount.
 - More principal than is still out is refused, also when it comes from a correction. Interest above what was agreed is allowed.
 - Overdue means the expected date has passed and principal is still out. Without a date it is never overdue.
 - A lending cannot be deleted while money back on it stands.

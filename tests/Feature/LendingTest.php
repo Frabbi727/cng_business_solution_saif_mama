@@ -149,7 +149,7 @@ it('suggests the interest in proportion, and the rest with the last payment', fu
     ['22000', ['principal' => '20000.00', 'interest' => '2000.00']],
     ['100', ['principal' => '90.91', 'interest' => '9.09']],
     ['55000', ['principal' => '50000.00', 'interest' => '5000.00']],
-    ['56000', ['principal' => '50000.00', 'interest' => '6000.00']],
+    ['56000', ['principal' => '50000.00', 'interest' => '5000.00']],
 ]);
 
 it('saves a double tap once', function () {

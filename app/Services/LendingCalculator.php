@@ -82,12 +82,14 @@ class LendingCalculator
         $all = Money::add($sums['left'], $sums['interest_left']);
         $interest = match (true) {
             Money::isZero($sums['interest_left']) => '0.00',
-            // More than all that is left can only be more interest.
-            Money::compare($amount, $all) >= 0 => Money::sub($amount, $sums['left']),
+            Money::compare($amount, $all) >= 0 => $sums['interest_left'],
             default => Money::share($amount, $sums['interest_left'], $all),
         };
 
-        return ['principal' => Money::sub($amount, $interest), 'interest' => $interest];
+        $principal = Money::sub($amount, $interest);
+
+        // With more than all that is left the parts stay below the amount: only the owner knows whether the rest is more interest or a typing mistake.
+        return ['principal' => Money::compare($principal, $sums['left']) > 0 ? $sums['left'] : $principal, 'interest' => $interest];
     }
 
     /**
