@@ -87,7 +87,7 @@ Go on only when both new files are listed.
 ### 4. Send the code
 
 ```bash
-REL=$(mktemp -d)
+REL=$(mktemp -d); chmod 755 "$REL"     # rsync copies this mode to the app folder
 git archive HEAD | tar -x -C "$REL"
 rm -rf "$REL"/{tests,docs,documents,storage,.ai,.agents,.claude}
 cp -R public/build "$REL/public/"
@@ -140,6 +140,7 @@ The server has PostgreSQL 16 and the Mac has 17, so a backup made on the Mac can
 |---|---|
 | SSH times out but the site opens | This computer's address is blocked. Wait, or the owner presses Unblock in the hosting panel under SSH & SFTP. Do not keep trying. |
 | Page without styles | `public/build` was not sent. Run `npm run build`, then steps 4 and 5. |
+| Error 403 on every page | The app folder is closed to the web server. Run `chmod 755` on the app folder. |
 | Error 503 | The app is still down. Run `artisan up` when the deploy is finished. |
 | Error 500 | Read the end of `storage/logs/laravel.log` on the server. |
 | No nightly backup | Look at the cron job in the hosting panel, then run `artisan shop:backup` by hand. |
