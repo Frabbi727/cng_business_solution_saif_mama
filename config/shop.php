@@ -19,6 +19,8 @@ return [
     'backup' => [
         'folder' => env('BACKUP_FOLDER') ?: storage_path('app/backups'),
         'programs' => env('BACKUP_PROGRAMS', ''),
+        // An empty database to check a backup in, for a server where the app may not make one. Everything in it is erased.
+        'check' => ['database' => env('BACKUP_CHECK_DATABASE'), 'username' => env('BACKUP_CHECK_USERNAME'), 'password' => env('BACKUP_CHECK_PASSWORD')],
     ],
 
 ];

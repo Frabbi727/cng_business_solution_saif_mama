@@ -12,11 +12,12 @@ class PostgresTools
 {
     /**
      * @param  list<string>  $arguments
+     * @param  string|null  $connection  whose server and login to use, null for the app's own
      * @return string what the program wrote
      */
-    public function run(string $program, array $arguments): string
+    public function run(string $program, array $arguments, ?string $connection = null): string
     {
-        $connection = DB::connection()->getConfig();
+        $connection = DB::connection($connection)->getConfig();
         $folder = (string) config('shop.backup.programs');
 
         return Process::timeout(600)

@@ -2,8 +2,8 @@
 
 return [
     'every_night' => 'A backup is made by itself every night at 11:30 PM. The last :keep are kept.',
-    'keep_copy' => 'All files are on this computer. Download one to a USB drive now and then, in case the computer breaks.',
-    'nightly_missing' => 'No nightly backup was made in the last two days. Make one now, and have the computer checked.',
+    'keep_copy' => 'All files are in the same place as the app. Download one to a USB drive now and then, in case that place breaks.',
+    'nightly_missing' => 'No nightly backup was made in the last two days. Make one now, and have the nightly job checked.',
     'make' => 'Back up now',
     'made' => 'Backup made.',
     'failed' => 'The backup could not be made. Try again.',

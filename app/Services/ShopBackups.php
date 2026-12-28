@@ -21,7 +21,7 @@ class ShopBackups
     private const NEEDED_TABLES = ['migrations', 'users', 'shop_settings', 'journal_entries', 'journal_lines', 'activity_logs'];
 
     /** What a backup of this app is made of. Anything else did not come from here. */
-    private const KNOWN_PARTS = '/^\d+; \d+ \d+ (TABLE|TABLE DATA|SEQUENCE|SEQUENCE OWNED BY|SEQUENCE SET|DEFAULT|CONSTRAINT|FK CONSTRAINT|INDEX|FUNCTION|TRIGGER|COMMENT|SCHEMA) /';
+    private const KNOWN_PARTS = '/^\d+; \d+ \d+ (TABLE|TABLE DATA|SEQUENCE|SEQUENCE OWNED BY|SEQUENCE SET|DEFAULT|CONSTRAINT|FK CONSTRAINT|INDEX|FUNCTION|TRIGGER|COMMENT|SCHEMA|ACL) /';
 
     public function __construct(private PostgresTools $postgres) {}
 
@@ -121,7 +121,7 @@ class ShopBackups
     private function keep(BackupKind $kind, CarbonImmutable $madeAt, callable $write): string
     {
         File::ensureDirectoryExists($this->folder(), 0700);
-        $name = $this->database().'-'.$madeAt->format('Ymd-His').'-'.$kind->value.'.dump';
+        $name = $this->database().'-'.($kind === BackupKind::Nightly ? $madeAt->format('Ymd') : $madeAt->format('Ymd-His').'-'.$kind->value).'.dump';
         $file = $this->folder().'/'.$name;
 
         try {

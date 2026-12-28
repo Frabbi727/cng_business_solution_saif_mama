@@ -10,6 +10,7 @@ use App\Services\BackupRestorer;
 use App\Services\PostgresTools;
 use App\Services\ShopBackups;
 use Carbon\CarbonImmutable;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -58,6 +59,37 @@ it('goes back to a backup, and forward again', function () {
     recordMoney('owner_in', '1000');
     expect(fn () => DB::table('activity_logs')->delete())->toThrow(Exception::class)
         ->and(DB::selectOne('select count(*) as count from pg_database where datname = ?', [$this->shop.'_backup_check'])->count)->toBe(0);
+});
+
+it('checks in the given database when the app may not make one, and leaves nothing in it', function () {
+    $given = $this->shop.'_given';
+    $this->tools->run('dropdb', ['-w', '--if-exists', '--force', $given]);
+    $this->tools->run('createdb', ['-w', '-T', 'template0', $given]);
+    config(['shop.backup.check' => ['database' => $given, 'username' => null, 'password' => null]]);
+    DB::statement('grant usage on schema public to public');
+    DB::statement('grant select on users to public');
+
+    try {
+        $old = $this->backups->create();
+        Customer::factory()->create();
+        app(BackupRestorer::class)->restore($old);
+        $left = $this->tools->run('psql', ['-w', '-At', '-c', "select count(*) from pg_tables where schemaname = 'public'", '-d', $given]);
+        expect(Customer::count())->toBe(0)->and(trim($left))->toBe('0');
+
+        config(['shop.backup.check.database' => $this->shop]);
+        expect(fn () => app(BackupRestorer::class)->restore($old))->toThrow(LogicException::class);
+    } finally {
+        $this->tools->run('dropdb', ['-w', '--if-exists', '--force', $given]);
+    }
+});
+
+it('makes one nightly backup a day, at half past eleven', function () {
+    $this->artisan('shop:backup')->assertSuccessful();
+    $this->artisan('shop:backup')->assertSuccessful();
+    expect($this->backups->all())->toHaveCount(1)->and($this->backups->all()->sole()['kind'])->toBe(BackupKind::Nightly)->and($this->backups->nightlyIsMissing())->toBeFalse();
+
+    $event = collect(app(Schedule::class)->events())->first(fn ($event): bool => str_contains((string) $event->command, 'shop:backup'));
+    expect($event->expression)->toBe('30 23 * * *')->and((string) $event->timezone)->toBe('Asia/Dhaka');
 });
 
 it('goes back on the page after the password, and everyone logs in again', function () {

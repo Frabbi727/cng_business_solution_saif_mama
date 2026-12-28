@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 /**
  * Takes the whole shop back to a backup. The backup is loaded and checked in a separate database first,
@@ -16,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 class BackupRestorer
 {
     private const CHECK_CONNECTION = 'backup_check';
+
+    private const EMPTY_DATABASE = ['-c', 'drop schema if exists public cascade', '-c', 'create schema public'];
 
     public function __construct(private ShopBackups $backups, private PostgresTools $postgres) {}
 
@@ -32,22 +35,33 @@ class BackupRestorer
 
         $live = DB::connection();
         $database = $live->getDatabaseName();
-        $check = $database.'_backup_check';
+        $given = array_filter((array) config('shop.backup.check'));
+        $check = $given['database'] ?? $database.'_backup_check';
+
+        if ($check === $database) {
+            throw new LogicException('The database to check backups in must not be the one of the shop.');
+        }
+
         $sql = tempnam(sys_get_temp_dir(), 'shop-restore');
-        config(['database.connections.'.self::CHECK_CONNECTION => ['url' => null, 'database' => $check, ...array_diff_key($live->getConfig(), ['url' => 1, 'database' => 1, 'name' => 1])]]);
+        config(['database.connections.'.self::CHECK_CONNECTION => [...$live->getConfig(), 'url' => null, 'name' => self::CHECK_CONNECTION, ...$given, 'database' => $check]]);
+        DB::purge(self::CHECK_CONNECTION);
 
         try {
-            $this->postgres->run('dropdb', ['-w', '--if-exists', '--force', $check]);
-            $this->postgres->run('createdb', ['-w', '-T', 'template0', $check]);
-            $this->postgres->run('pg_restore', ['-w', '--no-owner', '--no-acl', '--exit-on-error', '--single-transaction', '-d', $check, $path]);
+            if ($given === []) {
+                $this->postgres->run('dropdb', ['-w', '--if-exists', '--force', $check]);
+                $this->postgres->run('createdb', ['-w', '-T', 'template0', $check]);
+            }
+
+            $this->emptyCheck($check);
+            $this->postgres->run('pg_restore', ['-w', '--no-owner', '--no-acl', '--exit-on-error', '--single-transaction', '-d', $check, $path], self::CHECK_CONNECTION);
             $this->prepare();
-            $this->postgres->run('pg_dump', ['-w', '--no-owner', '--no-acl', '-f', $sql, $check]);
+            $this->postgres->run('pg_dump', ['-w', '--no-owner', '--no-acl', '-f', $sql, $check], self::CHECK_CONNECTION);
 
             // From here nobody can save money or stock until the old data is back.
             OperationRunner::holdShop();
             $before = $this->backups->create(BackupKind::BeforeRestore);
             $this->postgres->run('psql', ['-w', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction',
-                '-c', "set lock_timeout = '15s'", '-c', 'drop schema public cascade', '-c', 'create schema public', '-f', $sql, '-d', $database]);
+                '-c', "set lock_timeout = '15s'", ...self::EMPTY_DATABASE, '-f', $sql, '-d', $database]);
 
             return $before;
         } finally {
@@ -55,8 +69,14 @@ class BackupRestorer
             DB::purge($live->getName());
             DB::purge(self::CHECK_CONNECTION);
             File::delete($sql);
-            rescue(fn () => $this->postgres->run('dropdb', ['-w', '--if-exists', '--force', $check]));
+            // No second copy of the shop is left behind.
+            rescue(fn () => $given === [] ? $this->postgres->run('dropdb', ['-w', '--if-exists', '--force', $check]) : $this->emptyCheck($check));
         }
+    }
+
+    private function emptyCheck(string $check): void
+    {
+        $this->postgres->run('psql', ['-w', '-X', '-q', '-v', 'ON_ERROR_STOP=1', '--single-transaction', ...self::EMPTY_DATABASE, '-d', $check], self::CHECK_CONNECTION);
     }
 
     /**
