@@ -29,6 +29,10 @@ After getting new code: `composer install`, `npm install`, `php artisan migrate`
 
 The accounts are also checked on the owner's first visit each day. On a server, run `php artisan schedule:run` every minute for the nightly check.
 
+## Going live
+
+How to put an update on the server is in `docs/DEPLOY.md`.
+
 ## Documents
 
 The approved design is in `docs/superpowers/specs/`. The business rules are in `documents/`.
