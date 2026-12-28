@@ -12,4 +12,13 @@ return [
         'password' => env('OWNER_PASSWORD'),
     ],
 
+    /*
+    | Where the backup files are, and where pg_dump and psql are when they are not on the PATH.
+    | The nightly job on the computer must write into the same folder.
+    */
+    'backup' => [
+        'folder' => env('BACKUP_FOLDER') ?: storage_path('app/backups'),
+        'programs' => env('BACKUP_PROGRAMS', ''),
+    ],
+
 ];

@@ -57,6 +57,30 @@ class LoanCalculator
     }
 
     /**
+     * What comes after today: the next installment of each loan, or the day it ends. No date when money is owed without a plan.
+     *
+     * @return Collection<int, array{loan: Loan, due_date: ?string, amount: string}>
+     */
+    public function upcoming(): Collection
+    {
+        $today = today()->toDateString();
+
+        return $this->all()->reject(fn (array $row): bool => Money::compare($row['details']['owed'], '0') <= 0)->map(function (array $row) use ($today): ?array {
+            ['loan' => $loan, 'details' => $details] = $row;
+            $open = array_filter($details['rows'], fn (array $installment): bool => $installment['state'] !== KistiState::Paid);
+            $next = array_find($open, fn (array $installment): bool => $installment['due_date'] > $today);
+            $ends = $loan->end_date?->toDateString();
+
+            return match (true) {
+                $ends !== null => $ends > $today ? ['loan' => $loan, 'due_date' => $ends, 'amount' => $details['owed']] : null,
+                $next !== null => ['loan' => $loan, 'due_date' => $next['due_date'], 'amount' => $this->toPay($loan, [$next], $details['owed'])],
+                $open === [] => ['loan' => $loan, 'due_date' => null, 'amount' => $details['owed']],
+                default => null,
+            };
+        })->filter()->values();
+    }
+
+    /**
      * @return array{taken: string, repaid: string, waived: string, interest_paid: string, interest_added: string, interest: string, owed: string, was_running: bool,
      *     rows: list<array<string, mixed>>, next: ?array{due_date: string, left: string}, left_count: int, overdue: string, monthly: string, state: LoanState, fits: bool, can_take: ?string}
      */

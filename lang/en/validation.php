@@ -53,6 +53,7 @@ return [
         'email' => 'email',
         'bill_footer' => 'note under the bill',
         'show_logo' => 'logo on bills',
+        'upload' => 'backup file',
         'logo' => 'logo',
         'logo_path' => 'logo file',
         'interest_rate' => 'interest rate',

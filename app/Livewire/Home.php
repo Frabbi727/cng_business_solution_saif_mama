@@ -11,13 +11,10 @@ use App\Models\Customer;
 use App\Models\MoneyAccount;
 use App\Models\Part;
 use App\Models\PartSale;
-use App\Models\RecurringExpense;
 use App\Models\Supplier;
 use App\Services\AccountsChecker;
-use App\Services\ContractCalculator;
 use App\Services\LedgerService;
-use App\Services\LendingCalculator;
-use App\Services\LoanCalculator;
+use App\Services\Reminders;
 use App\Services\ReportService;
 use App\Support\Menu;
 use App\Support\Money;
@@ -50,12 +47,11 @@ class Home extends Component
         $checker->record();
     }
 
-    public function render(ContractCalculator $calculator, LedgerService $ledger, ReportService $reports, LendingCalculator $lendings, LoanCalculator $loans): View
+    public function render(LedgerService $ledger, ReportService $reports, Reminders $reminders): View
     {
         $isOwner = Gate::allows('owner');
         $accounts = $isOwner ? MoneyAccount::inUse()->with('account')->orderBy('id')->get()->map(fn (MoneyAccount $account): array => ['account' => $account, 'balance' => $account->balance()]) : collect();
-        $toCollect = $calculator->toCollect();
-        $shown = array_slice($toCollect, 0, 10, true);
+        $groups = $reminders->groups(Auth::user());
         $lastCheck = $isOwner ? AccountCheck::query()->latest('id')->first() : null;
 
         return view('livewire.home', [
@@ -65,16 +61,12 @@ class Home extends Component
             'accounts' => $accounts,
             'inHand' => Money::sum($accounts->pluck('balance')),
             'summary' => $isOwner ? $this->summary($reports, $ledger) : null,
-            'toCollect' => $shown,
-            'toCollectCount' => count($toCollect),
-            'contracts' => Contract::query()->with('customer')->findMany(array_keys($shown))->keyBy('id'),
+            'reminders' => $groups,
+            'waiting' => collect([$groups['late'] ?? [], $groups['today'] ?? []])->collapse()->countBy('kind'),
             'baki' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::CustomerBaki)) : null,
             'dena' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::SupplierDena)) : null,
             'loansOwed' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::LoansTaken)) : null,
-            'loansDue' => $isOwner ? $loans->dueNow() : collect(),
             'lent' => $isOwner ? $ledger->balance(Account::fixed(AccountCode::MoneyLent)) : null,
-            'lentDue' => $isOwner ? $lendings->dueBack() : collect(),
-            'missing' => $isOwner ? RecurringExpense::query()->missingIn(Month::current())->orderBy('day_of_month')->orderBy('id')->get() : collect(),
             'lowStock' => $isOwner ? Part::query()->low()->where('is_active', true)->with(['brand', 'unit'])->orderBy('name')->orderBy('id')->limit(10)->get() : collect(),
             'lowCount' => $isOwner ? Part::query()->low()->where('is_active', true)->count() : 0,
             'partsBelowCost' => $isOwner ? PartSale::query()->standing()->with('customer')->where('date', '>', today()->subDays(30)->toDateString())

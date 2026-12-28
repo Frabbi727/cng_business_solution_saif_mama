@@ -13,6 +13,7 @@ use App\Models\RecurringExpense;
 use App\Models\Staff;
 use App\Models\User;
 use App\Services\AccountsChecker;
+use App\Services\Reminders;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Str;
@@ -87,9 +88,12 @@ it('takes the open advance off a monthly salary', function () {
 });
 
 it('reminds on Home until it is entered', function () {
+    $waiting = fn (): array => app(Reminders::class)->dueNow(auth()->user())->where('kind', 'missing')->pluck('date')->all();
     Livewire::test(Home::class)->assertSee('Shop rent');
+    expect($waiting())->toBe(['2026-11-05', '2026-12-05']);
     ($this->pay)('2026-12', ['pay' => 'none']);
-    Livewire::test(Home::class)->assertDontSee('Shop rent');
+    ($this->pay)('2026-11');
+    expect($waiting())->toBe([]);
     $this->actingAs(User::factory()->create());
     Livewire::test(Home::class)->assertDontSee('Shop rent');
 });

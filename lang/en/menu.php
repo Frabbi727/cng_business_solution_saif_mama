@@ -9,6 +9,7 @@ return [
     'settings_money' => 'Money rules',
     'settings_lists' => 'Lists',
     'settings_users' => 'Users',
+    'settings_backup' => 'Backup',
     'activity' => 'Activity log',
     'money' => 'Money',
     'money_accounts' => 'Cash and bank',

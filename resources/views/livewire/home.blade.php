@@ -17,45 +17,11 @@
     @if ($isOwner)
         <x-home-buttons />
         <x-home-right-now :$accounts :$inHand :$baki :$dena :loans="$loansOwed" :$lent />
-        <x-home-to-do :counts="['kisti' => $toCollectCount, 'loan' => $loansDue->count(), 'lent' => $lentDue->count(), 'low' => $lowCount, 'missing' => $missing->count(), 'below' => $belowCost->count() + $partsBelowCost->count()]" />
-        <x-home-summary :$summary />
+        <x-home-to-do :counts="[...$waiting, 'low' => $lowCount, 'below' => $belowCost->count() + $partsBelowCost->count()]" />
     @endif
-    @if ($toCollect)
-        <x-panel :title="__('home.kisti_to_collect')" id="todo-kisti" class="scroll-mt-18">
-            @if ($toCollectCount > count($toCollect))<x-slot:actions><a href="{{ route('cng.contracts', ['status' => 'overdue']) }}" class="text-sm font-medium text-brand-dark hover:underline">{{ __('home.see_all', ['count' => $toCollectCount]) }}</a></x-slot:actions> @endif
-            <x-list-table>
-                <x-slot:head>
-                    <th scope="col">{{ __('people.customer') }}</th>
-                    <th scope="col" class="max-sm:hidden">{{ __('reports.column.since') }}</th>
-                    <th scope="col" class="text-right">{{ __('cng.overdue') }}</th>
-                    <th scope="col" class="text-right max-sm:hidden">{{ __('cng.due_today') }}</th>
-                    <th scope="col"><span class="sr-only">{{ __('common.actions') }}</span></th>
-                </x-slot:head>
-                @foreach ($toCollect as $id => $row)
-                    @php($contract = $contracts[$id])
-                    @php($isLate = ! Money::isZero($row['overdue']))
-                    <tr wire:key="collect-{{ $id }}">
-                        <td>
-                            <a href="{{ route('cng.contracts.show', $contract) }}" class="font-medium break-words text-brand-dark hover:underline">{{ $contract->customer->name }}</a>
-                            <p class="text-sm text-mute">{{ $contract->contract_no }}</p>
-                            @unless (Money::isZero($row['today']))<p class="text-sm sm:hidden">{{ __('cng.due_today') }} {{ Money::format($row['today']) }}</p>@endunless
-                        </td>
-                        <td class="whitespace-nowrap text-mute tabular-nums max-sm:hidden">@if ($isLate){{ Carbon\CarbonImmutable::parse($row['since'])->format('d/m/Y') }}@endif</td>
-                        <td class="text-right font-semibold whitespace-nowrap text-act-pay tabular-nums">@if ($isLate){{ Money::format($row['overdue']) }}@endif</td>
-                        <td class="text-right font-semibold whitespace-nowrap tabular-nums max-sm:hidden">@unless (Money::isZero($row['today'])){{ Money::format($row['today']) }}@endunless</td>
-                        <x-row-actions>
-                            <x-icon-button icon="phone" href="tel:{{ $contract->customer->phone }}" :label="__('home.call').' '.$contract->customer->name" />
-                            <x-icon-button icon="money" :href="route('money.receive', ['customer' => $contract->customer_id])" :label="__('menu.money_receive').': '.$contract->customer->name" />
-                        </x-row-actions>
-                    </tr>
-                @endforeach
-            </x-list-table>
-        </x-panel>
-    @endif
+    <x-reminders :groups="$reminders" :limit="5" id="todo-reminders" class="scroll-mt-18" />
+    @if ($isOwner)<x-home-summary :$summary />@endif
     @php($notices = array_filter([
-        'loan' => $loansDue->isEmpty() ? null : [__('home.loan_due'), route('loans.taken'), __('menu.loans_taken'), $loansDue->take(10)->map(fn ($row) => [$row['loan']->name.', '.Carbon\CarbonImmutable::parse($row['due_date'])->format('d/m/Y'), route('loans.taken.show', $row['loan']), Money::format($row['amount'])])],
-        'lent' => $lentDue->isEmpty() ? null : [__('home.lent_due'), route('loans.lent'), __('loans.lent'), $lentDue->take(10)->map(fn ($row) => [$row['lending']->borrower->name.', '.$row['lending']->return_date->format('d/m/Y'), route('loans.lent.borrowers.show', $row['lending']->borrower_id), Money::format($row['left'])])],
-        'missing' => $missing->isEmpty() ? null : [__('expenses.not_entered'), route('expenses.monthly'), __('menu.expenses_monthly'), $missing->map(fn ($item) => [$item->name, null, Money::format($item->amount)])],
         'low' => $lowStock->isEmpty() ? null : [__('home.low_stock'), route('parts.buy'), __('menu.parts_buy'), $lowStock->map(fn ($part) => [$part->fullName(), route('parts.stock.show', $part), App\Support\Quantity::format($part->qty_on_hand).' '.$part->unit->name])],
         'below' => $belowCost->isEmpty() && $partsBelowCost->isEmpty() ? null : [__('home.below_cost'), null, null, collect([
             ...$partsBelowCost->map(fn ($sale) => [$sale->sale_no.', '.$sale->buyerName(), route('parts.sales.show', $sale), Money::format($sale->total)]),

@@ -153,7 +153,7 @@ it('shows lending on Home and in the account, only when there is any', function 
     Livewire::test(Home::class)->assertDontSee(__('loans.lent'));
     lendMoney($this->rahim, '1000', ['date' => '2026-12-01', 'return_date' => '2026-12-20']);
     lendMoney($this->rahim, '700', ['return_date' => '2026-12-21']);
-    Livewire::test(Home::class)->assertSee(__('loans.lent'))->assertSee('৳1,700')->assertSeeHtml('id="todo-lent"')->assertViewHas('lentDue', fn ($due) => $due->count() === 1);
+    Livewire::test(Home::class)->assertSee(__('loans.lent'))->assertSee('৳1,700')->assertViewHas('waiting', fn ($waiting) => $waiting['lent'] === 1);
     Livewire::test(StatementPage::class, ['moneyAccount' => $this->cash])->assertSee(__('enums.item_type.lending'));
 });
 

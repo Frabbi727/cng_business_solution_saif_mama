@@ -53,6 +53,7 @@ return [
         'email' => 'ইমেইল',
         'bill_footer' => 'বিলের নিচের লেখা',
         'show_logo' => 'বিলে লোগো',
+        'upload' => 'ব্যাকআপ ফাইল',
         'logo' => 'লোগো',
         'logo_path' => 'লোগো ফাইল',
         'interest_rate' => 'সুদের হার',

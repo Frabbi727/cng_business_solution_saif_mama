@@ -72,7 +72,7 @@ class Menu
             ['key' => 'expenses', 'owner' => true, 'children' => ['expenses.new', 'expenses.monthly', 'expenses.unpaid', 'expenses.list', 'expenses.staff']],
             ['key' => 'reports', 'owner' => true, 'children' => ['reports.profit', 'reports.cash', 'reports.baki', 'reports.dena', 'reports.cng-stock', 'reports.parts-stock', 'reports.expenses', 'reports.cng-profit', 'reports.kisti-collection', 'reports.kisti-contracts', 'reports.loans-owed', 'reports.loan-payments', 'reports.loan-interest', 'reports.money-lent', 'reports.money-back', 'reports.lending-interest']],
             ['key' => 'activity', 'owner' => true, 'route' => 'activity'],
-            ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.lists', 'settings.users', 'settings.money', 'reports.trial-balance', 'reports.balance-sheet', 'reports.journal']],
+            ['key' => 'settings', 'owner' => true, 'children' => ['settings.shop', 'settings.lists', 'settings.users', 'settings.money', 'settings.backup', 'reports.trial-balance', 'reports.balance-sheet', 'reports.journal']],
         ];
     }
 }

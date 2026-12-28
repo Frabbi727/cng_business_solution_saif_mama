@@ -56,10 +56,20 @@ class LendingCalculator
      */
     public function dueBack(): Collection
     {
-        $due = Lending::query()->standing()->with('borrower')->where('return_date', '<=', today()->toDateString())->orderBy('return_date')->orderBy('id')->get();
-        $sums = $this->sums($due->modelKeys());
+        return $this->open()->filter(fn (array $row): bool => $row['lending']->return_date?->lessThanOrEqualTo(today()) ?? false)->values();
+    }
 
-        return $due->toBase()->map(fn (Lending $lending): array => ['lending' => $lending, 'left' => $sums[$lending->id]['left']])
+    /**
+     * Every lending with money still out, the first to come back on top and those without a date last.
+     *
+     * @return Collection<int, array{lending: Lending, left: string}>
+     */
+    public function open(): Collection
+    {
+        $lendings = Lending::query()->standing()->with('borrower')->orderBy('return_date')->orderBy('id')->get();
+        $sums = $this->sums($lendings->modelKeys());
+
+        return $lendings->toBase()->map(fn (Lending $lending): array => ['lending' => $lending, 'left' => $sums[$lending->id]['left']])
             ->reject(fn (array $row): bool => Money::isZero($row['left']))->values();
     }
 

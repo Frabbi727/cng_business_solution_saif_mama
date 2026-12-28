@@ -106,4 +106,13 @@ class OperationRunner
     {
         DB::select('select pg_advisory_xact_lock(?)', [self::LOCK_KEY]);
     }
+
+    /**
+     * Wait for any change that is being saved, and keep new ones waiting until this connection is closed.
+     */
+    public static function holdShop(): void
+    {
+        DB::statement("set lock_timeout = '15s'");
+        DB::select('select pg_advisory_lock(?)', [self::LOCK_KEY]);
+    }
 }

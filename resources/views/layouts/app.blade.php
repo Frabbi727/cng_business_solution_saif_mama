@@ -15,6 +15,7 @@
             <button type="button" id="menu-toggle" aria-label="{{ __('menu.toggle') }}" aria-controls="side-menu" aria-expanded="false" class="grid size-control shrink-0 place-items-center rounded-md hover:bg-page"><x-icon name="menu" /></button>
             @isset ($back)<x-icon-button icon="back" :href="$back" :label="__('common.back')" class="-mx-1" />@endisset
             <h1 class="min-w-0 flex-1 truncate text-lg font-semibold">{{ $heading ?? $title ?? '' }}</h1>
+            <x-reminder-bell />
             <x-language-switch />
             <div class="hidden text-right leading-tight sm:block">
                 <p class="text-sm font-medium">{{ auth()->user()->name }}</p>

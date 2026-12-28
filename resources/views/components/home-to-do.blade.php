@@ -15,7 +15,7 @@
         <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
             @foreach ($waiting as $kind => $count)
                 @php([$label, $icon, $isUrgent] = $kinds[$kind])
-                <li><a href="#todo-{{ $kind }}" @class(['flex h-full items-center gap-3 rounded-lg px-4 py-3', 'bg-act-pay/10 hover:bg-act-pay/15' => $isUrgent, 'bg-sun hover:brightness-97' => ! $isUrgent])>
+                <li><a href="#todo-{{ in_array($kind, ['low', 'below'], true) ? $kind : 'reminders' }}" @class(['flex h-full items-center gap-3 rounded-lg px-4 py-3', 'bg-act-pay/10 hover:bg-act-pay/15' => $isUrgent, 'bg-sun hover:brightness-97' => ! $isUrgent])>
                     <span @class(['text-3xl font-bold tabular-nums', 'text-act-pay' => $isUrgent, 'text-sun-ink' => ! $isUrgent])>{{ $count }}</span>
                     <span class="min-w-0 flex-1 text-sm leading-snug font-medium">{{ $label }}</span>
                     <x-icon :name="$icon" @class(['size-5 shrink-0 max-sm:hidden', 'text-act-pay' => $isUrgent, 'text-sun-ink' => ! $isUrgent]) />

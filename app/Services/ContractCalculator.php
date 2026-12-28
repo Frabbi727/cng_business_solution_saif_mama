@@ -70,6 +70,16 @@ class ContractCalculator
     }
 
     /**
+     * Contracts that are not finished yet, with what a list needs.
+     *
+     * @return Collection<int, Contract>
+     */
+    public function open(): Collection
+    {
+        return Contract::query()->where('status', ContractStatus::Active)->with(['installments', 'customer'])->orderBy('id')->get();
+    }
+
+    /**
      * Open contracts with a kisti to collect today or from before, the longest waiting first.
      *
      * @return array<int, array{overdue: string, today: string, since: string}> by contract id

@@ -204,7 +204,7 @@ it('shows loans on Home and in the account, only when there are any', function (
     Livewire::test(Home::class)->assertDontSee(__('loans.we_owe'));
     addLoan('100000', [...$this->plan, 'date' => '2026-12-01', 'first_due_date' => '2026-12-20']);
     addLoan('5000', [...$this->plan, 'installments' => '1', 'installment_amount' => '', 'first_due_date' => '2026-12-21']);
-    Livewire::test(Home::class)->assertSee(__('loans.we_owe'))->assertSee('৳1,05,000')->assertSeeHtml('id="todo-loan"')->assertViewHas('loansDue', fn ($due) => $due->count() === 1);
+    Livewire::test(Home::class)->assertSee(__('loans.we_owe'))->assertSee('৳1,05,000')->assertViewHas('waiting', fn ($waiting) => $waiting['loan'] === 1);
     Livewire::test(StatementPage::class, ['moneyAccount' => $this->cash])->assertSee(__('enums.loan_entry_type.taken'));
 });
 

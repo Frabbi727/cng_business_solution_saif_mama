@@ -9,6 +9,7 @@ return [
     'settings_money' => 'টাকার নিয়ম',
     'settings_lists' => 'তালিকা',
     'settings_users' => 'ইউজার',
+    'settings_backup' => 'ব্যাকআপ',
     'activity' => 'কাজের লগ',
     'money' => 'টাকা',
     'money_accounts' => 'ক্যাশ ও ব্যাংক',

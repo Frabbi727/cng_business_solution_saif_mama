@@ -74,4 +74,10 @@ return [
         'closed' => 'Closed: :name',
         'opened' => 'Opened again: :name',
     ],
+    'backup' => [
+        'created' => 'Backup made: :name',
+        'uploaded' => 'Backup uploaded: :name',
+        'downloaded' => 'Backup downloaded: :name',
+        'restored' => ':user took the shop back to the backup of :date',
+    ],
 ];

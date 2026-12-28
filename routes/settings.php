@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Settings\BackupPage;
 use App\Livewire\Settings\ListItemFormPage;
 use App\Livewire\Settings\ListsPage;
 use App\Livewire\Settings\MoneyRulesPage;
@@ -17,4 +18,5 @@ Route::middleware('can:owner')->prefix('settings')->name('settings.')->group(fun
     Route::livewire('/users/new', UserFormPage::class)->name('users.new');
     Route::livewire('/users/{user}/edit', UserFormPage::class)->whereNumber('user')->name('users.edit');
     Route::livewire('/money-rules', MoneyRulesPage::class)->name('money');
+    Route::livewire('/backup', BackupPage::class)->name('backup');
 });
